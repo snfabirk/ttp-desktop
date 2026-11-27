@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.18.6 — 2026-11-27
+
+- What's New pulse (user: keeps blinking although already viewed): stored last-seen was correct (6.18.5), but every release - even refinement/bug-fix-only ones (4 today) - restarted the pulse. Now it only pulses when a version newer than last-seen (up to the running app version) has notable text. Opening marks seen synchronously (CHANGELOG[0]) before the async app-version write; a storage listener stops the pulse in other open windows.
+
 ## 6.18.5 — 2026-11-27
 
 - Arena (user): shrinking the window narrowed the roll reels, but the strip kept its pixel offset from render time, so the gold marker ended up over a different champion. Strip now anchored at left: 50% of the reel and stripX no longer depends on reel width (start position = reel width / 2).

@@ -27,6 +27,12 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.18.6',
+      date: '2026-11-27',
+      notable: [],
+      bugfixes: 1
+    },
+    {
       version: '6.18.5',
       date: '2026-11-27',
       notable: [],
@@ -1437,9 +1443,15 @@
     // bis What's New nach einem Update einmal geoeffnet wurde (explizite
     // Nutzeranfrage 2026-09-30). Gleiche "gesehen"-Logik wie der
     // "New since your last update"-Abschnitt (LAST_SEEN_KEY).
+    // v6.18.6 (Nutzer: "blinkt die ganze Zeit, obwohl schon angeschaut"):
+    // nur noch blinken, wenn seit dem zuletzt gesehenen Stand eine Version mit
+    // echtem notable-Text dazukam - reine Refinements/Bug-Fix-Updates (heute 4
+    // Stueck) loesen kein erneutes Blinken mehr aus.
     function refreshNewsHint() {
       const lastSeen = getLastSeenVersion();
-      const apply = v => btn.classList.toggle('has-news', Boolean(v) && (!lastSeen || compareVersions(v, lastSeen) > 0));
+      const hasNotable = v => CHANGELOG.some(e => (e.notable || []).length
+        && compareVersions(e.version, v) <= 0 && compareVersions(e.version, lastSeen) > 0);
+      const apply = v => btn.classList.toggle('has-news', Boolean(v) && (!lastSeen || hasNotable(v)));
       if (window.ttpMain && window.ttpMain.getAppVersion) {
         window.ttpMain.getAppVersion().then(apply).catch(() => {});
       } else {
@@ -1447,6 +1459,8 @@
       }
     }
     refreshNewsHint();
+    // Gesehen in einem anderen Fenster/Tab -> hier auch sofort aufhoeren
+    window.addEventListener('storage', e => { if (e.key === LAST_SEEN_KEY) refreshNewsHint(); });
 
     function openDrawer() {
       visibleOlderCount = INITIAL_OLDER_COUNT; // jedes Oeffnen startet wieder beim Standard-Ausschnitt
@@ -1457,6 +1471,8 @@
       // newCount ja schon anhand des VORHERIGEN Standes berechnet) - sonst
       // waere "neu seit dem letzten Update" bei jedem Oeffnen sofort leer.
       btn.classList.remove('has-news');
+      // sofort (synchron) markieren, App-Version danach nachziehen
+      if (CHANGELOG[0] && compareVersions(CHANGELOG[0].version, getLastSeenVersion() || '0') > 0) setLastSeenVersion(CHANGELOG[0].version);
       if (window.ttpMain && window.ttpMain.getAppVersion) {
         window.ttpMain.getAppVersion().then(v => { if (v) setLastSeenVersion(v); }).catch(() => {});
       } else if (CHANGELOG[0]) {
