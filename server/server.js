@@ -6,6 +6,7 @@ const express = require('express');
 const { getAccountByRiotId, getAccountByPuuid, getAllMatchIds, getMatch, getMatchTimeline, getLeagueEntriesByPuuid, getSummonerByPuuid, getActiveGame, getPlayerChallenges } = require('./lib/riot');
 const arena = require('./lib/arena');
 const arenaStats = require('./lib/arenaStats');
+const arenaRank = require('./lib/arenaRank');
 const lcu = require('./lib/lcu');
 const { loadPersistedApiKey, savePersistedApiKey } = require('./lib/envStore');
 const { createBucket, addMatchToBucket, finalizeBucket, isRemake, computeStreaks } = require('./lib/stats');
@@ -802,7 +803,7 @@ function buildProfileStats(puuid) {
       firstStarted: entries.length ? entries[entries.length - 1].since : null // listEntries: neueste zuerst
     },
     // v6.13.0: Arena-Widgets - nur Spiele aus Arena-Challenges + Titel
-    arena: puuid ? { ...progression.arenaLifetime(puuid), titles: arenaStats.titles(puuid) } : null
+    arena: puuid ? { ...progression.arenaLifetime(puuid), titles: arenaStats.titles(puuid), rank: arenaRank.view(puuid) } : null
   };
 }
 // Welcher Summoner die Profil-Stats liefert (v6.7.1, Nutzer): die Wahl im
@@ -1291,6 +1292,8 @@ async function runAccountScan() {
   // v6.18.0: Promo-Pruefung im selben Takt - setzt den LP-Zaehlstart direkt nach
   // dem Update und legt neu verdiente Promo-Packs an, ohne dass man ins Album muss
   try { progression.getPromos(promoCtx()); } catch (e) { /* naechster Takt */ }
+  // v6.19.0: Arena-Rang (auch ohne Arena-Challenge)
+  try { await processArenaRank(acc.puuid); } catch (e) { /* naechster Takt */ }
   // v6.13.0: laufende Arena-Challenge im selben Takt mit abarbeiten
   if (challengeRuns.getRun(challengeRuns.runKey(acc.puuid, 'arena'))) {
     try { await processArena(acc.puuid); } catch (e) { /* naechster Takt */ }
@@ -1437,6 +1440,40 @@ function processArena(puuid) {
   return job;
 }
 
+// Arena-Rang (v6.19.0): alle Arena-Spiele des Summoners seit dem Zaehlstart
+// (unabhaengig von der Arena-Challenge), siehe lib/arenaRank.js
+const arenaRankBusy = new Map();
+function processArenaRank(puuid) {
+  if (arenaRankBusy.has(puuid)) return arenaRankBusy.get(puuid);
+  const job = (async () => {
+    const st = arenaRank.ensureStarted(puuid);
+    const startTime = Math.floor(st.since / 1000);
+    const done = new Set(st.processed);
+    const ids = new Set();
+    for (const queueId of arena.arenaQueues()) {
+      (await getAllMatchIds(puuid, { queueId, startTime }, config.apiKey, REGION)).forEach(id => { if (!done.has(id)) ids.add(id); });
+    }
+    if (!ids.size) return false;
+    const riotId = await resolveRiotId(puuid, config.apiKey);
+    const games = [];
+    for (const id of ids) {
+      let m;
+      try { m = await getMatch(id, config.apiKey, REGION); } catch (e) { continue; } // naechster Durchlauf
+      const me = findMeAndOpponent(m, puuid, riotId).me;
+      const parts = m.info.participants || [];
+      const teams = parts.reduce((n, p) => Math.max(n, p.placement || p.subteamPlacement || 0), 0);
+      games.push({
+        matchId: id, at: m.info.gameCreation,
+        placement: me ? (me.placement || me.subteamPlacement || 0) : 0,
+        teams, remake: !me || (m.info.gameDuration || 0) < arena.MIN_GAME_SECONDS
+      });
+    }
+    return arenaRank.processGames(puuid, games);
+  })().finally(() => arenaRankBusy.delete(puuid));
+  arenaRankBusy.set(puuid, job);
+  return job;
+}
+
 // Zeilen fuer "Recent Arena Games" aus Match-V5-Daten
 function arenaGames(matches, findMe) {
     const rolledIds = progression.arenaRolledMatchIds();
@@ -1470,7 +1507,8 @@ function arenaGamesFromCache(puuid, run) {
 async function arenaPayload(puuid, { process = true } = {}) {
   let { run, champs, games } = process ? await processArena(puuid) : { run: await cloud.getChallengeRun(arenaKey(puuid)), champs: await arena.allChampions(), games: [] };
   if (!process && run) games = arenaGamesFromCache(puuid, run);
-  const base = { champions: champs.list, ddragonVersion: champs.version, quests: progression.arenaQuests() };
+  if (process) try { await processArenaRank(puuid); } catch (e) { /* naechster Takt */ }
+  const base = { champions: champs.list, ddragonVersion: champs.version, quests: progression.arenaQuests(), rank: arenaRank.view(puuid) };
   if (!run) return { ...base, run: null };
   let riotGod = null;
   if (process) try {

@@ -1,5 +1,13 @@
 # Internal Changelog
 
+## 6.19.0 — 2026-11-28
+
+- Arena Rank (user idea, "like TFT"): server/lib/arenaRank.js. Own ladder Iron IV..Diamond I (100 LP/division), Master open LP, GM from 200, Challenger from 500. LP per place 1..6 per tier (LP_TABLE): Iron/Bronze still + on 5th, Silver + down to 4th, Gold = TFT line (3rd +, 4th -), Emerald+ only top 2 gain. Simulated 300 games: random placements -> Gold, avg ~2.9 -> Emerald/Diamond, avg ~2.2 -> GM/Challenger, weak -> Silver/Bronze. Everyone starts at Iron IV 0 LP (user: no placement games, the climb is the point; first draft had 5 placements seeding up to Plat IV). TFT-like demotion shield (a loss floors at 0 LP; a loss at 0 LP demotes, landing at 100+delta). 8-team lobbies scaled onto the 6-slot table. Remakes ignored. Counts only from the first run of this version (since; no old match history), all Arena games independent of the Arena challenge. processArenaRank in server.js runs in the account scan + /api/arena/progress; view in arena payload (rank) and profile stats (arena.rank).
+- arena.html: rank card (emblem, LP bar, peak, last 6 games as LP chips, "?" with the LP table of the current tier). With a running challenge it sits next to the challenge progress card (#topRow, user); without one it stands alone above the pick view.
+- arena.html roll card more compact (user): reels left/right with a round 70 px Roll/Reroll button between them, tiles 76 -> 58 px, notes moved into the card header (card ~275 -> ~157 px tall).
+- profile.html: Arena Rank widget (1x1, 2x1, 2x2 like Current Rank).
+- Test-instance safety: cloud.publishProfile, settleTrades and claimBoosterGifts are now no-ops with TTP_TEST_NO_PUSH - a test instance could otherwise overwrite the real public profile or swallow real gifts/trades.
+
 ## 6.18.6 — 2026-11-27
 
 - What's New pulse (user: keeps blinking although already viewed): stored last-seen was correct (6.18.5), but every release - even refinement/bug-fix-only ones (4 today) - restarted the pulse. Now it only pulses when a version newer than last-seen (up to the running app version) has notable text. Opening marks seen synchronously (CHANGELOG[0]) before the async app-version write; a storage listener stops the pulse in other open windows.

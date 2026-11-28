@@ -96,11 +96,11 @@
     .roll-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .roll-head h3 { margin: 0; }
     .roll-head .grow { margin-left: auto; }
-    .reels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .reels { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: start; }
     .reel-wrap { display: flex; flex-direction: column; gap: 6px; }
     .reel {
-      --tile: 76px;
-      position: relative; height: calc(var(--tile) + 16px); overflow: hidden;
+      --tile: 58px;
+      position: relative; height: calc(var(--tile) + 12px); overflow: hidden;
       border: 1px solid var(--border); border-radius: 9px;
       background: color-mix(in srgb, var(--bg) 70%, transparent);
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
@@ -110,11 +110,11 @@
       content: ''; position: absolute; top: 4px; bottom: 4px; left: 50%; width: 2px; transform: translateX(-1px);
       background: var(--gold); box-shadow: 0 0 8px var(--gold); z-index: 2;
     }
-    .strip { position: absolute; top: 8px; left: 50%; display: flex; gap: 6px; will-change: transform; }
+    .strip { position: absolute; top: 6px; left: 50%; display: flex; gap: 6px; will-change: transform; }
     .tile { flex: 0 0 var(--tile); height: var(--tile); border-radius: 7px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-bg); }
     .tile img { width: 100%; height: 100%; display: block; transform: scale(1.08); }
     .tile.hit { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 70%, transparent); }
-    .reel-name { text-align: center; color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 0.95rem; min-height: 1.3em; opacity: 0; transition: opacity 0.3s ease; }
+    .reel-name { text-align: center; color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 0.85rem; min-height: 1.3em; opacity: 0; transition: opacity 0.3s ease; }
     .reel-name.show { opacity: 1; }
     .roll-empty { text-align: center; padding: 14px 0; }
     .tile.unknown { display: flex; align-items: center; justify-content: center; color: var(--text-faint); font-family: 'Cinzel', Georgia, serif; font-size: 1.6rem; }
@@ -123,17 +123,18 @@
     .reels.spent .reel-name { color: var(--text-dim); }
     .reel-check {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3;
-      width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      background: var(--win, #4fbf7f); color: #fff; font-size: 1.5rem; font-weight: bold;
+      width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: var(--win, #4fbf7f); color: #fff; font-size: 1.2rem; font-weight: bold;
       box-shadow: 0 0 14px color-mix(in srgb, var(--win, #4fbf7f) 70%, transparent);
     }
     .reel-check[hidden] { display: none; }
     .reels.spent .reel-wrap.played .strip { opacity: 0.7; }
-    .roll-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 14px; }
-    .btn.big { padding: 10px 46px; font-size: 1.05rem; letter-spacing: 2px; }
-    .btn.big[hidden] { display: none; }
-    .reroll-note { color: var(--text-faint); font-family: Georgia, serif; font-size: 0.75rem; min-height: 1em; }
-    .replace-note { color: var(--accent); font-size: 0.78rem; text-align: center; min-height: 1em; }
+    /* Runder Roll-Knopf zwischen den beiden Rollen, mittig zur Rollenhoehe */
+    .roll-btn { width: 70px; height: 70px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; letter-spacing: 0.5px; align-self: start; }
+    .roll-btn[hidden] { display: none; }
+    .roll-notes { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+    .reroll-note { color: var(--text-faint); font-family: Georgia, serif; font-size: 0.75rem; }
+    .replace-note { color: var(--accent); font-size: 0.78rem; }
 
     /* 3 Spalten nebeneinander (Nutzer): Champions | Quests | Pass + letzte Spiele.
        Unter 1180px rutscht die 3. Spalte unter die Quests, unter 900px alles untereinander. */
@@ -212,10 +213,46 @@
     .place.top4 { color: var(--text); }
     .riot-note { margin: 10px 0 0; color: var(--text-faint); font-family: Georgia, serif; font-size: 0.72rem; }
 
+    /* Arena-Rang (v6.19.0) - immer sichtbar, auch ohne laufende Challenge */
+    .rank-card { display: grid; grid-template-columns: auto minmax(180px, 1fr) auto; gap: 18px; align-items: center; padding-top: 12px; padding-bottom: 12px; min-height: 96px; }
+    .rank-card[hidden] { display: none; }
+    /* v6.19.0 (Nutzer): Rang + Challenge-Fortschritt nebeneinander */
+    .top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+    .top-row > .card { margin-bottom: 0; }
+    .top-row .rank-card { grid-template-columns: auto 1fr; gap: 6px 16px; }
+    .top-row .rk-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+    .rk-emblem { width: 76px; height: 76px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .rk-emblem img { width: 100%; height: 100%; object-fit: contain; transform: scale(3.4); }
+    .rk-emblem.unranked { border: 1px dashed var(--border); border-radius: 50%; color: var(--text-faint); font-family: 'Cinzel', Georgia, serif; font-size: 1.6rem; width: 64px; height: 64px; margin: 6px; }
+    .rk-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .rk-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .rk-kicker { white-space: nowrap; color: var(--text-faint); font-family: 'Cinzel', Georgia, serif; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; }
+    .rk-name { color: var(--gold); font-family: 'Cinzel', Georgia, serif; font-size: 1.3rem; letter-spacing: 1px; }
+    .rk-lp { color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 0.95rem; }
+    .rk-sub { color: var(--text-faint); font-family: Georgia, serif; font-size: 0.75rem; min-height: 1em; }
+    .rk-bar { height: 7px; }
+    .rk-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .rk-recent { display: flex; gap: 5px; }
+    .rk-chip { min-width: 40px; padding: 3px 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); text-align: center; font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; line-height: 1.25; color: var(--text-dim); }
+    .rk-chip small { display: block; font-family: Georgia, serif; font-size: 0.62rem; color: var(--text-faint); }
+    .rk-chip.up { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+    .rk-chip.down { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); }
+    .rk-chip.promo { box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 60%, transparent); border-color: var(--gold); }
+    .rk-table { display: grid; grid-template-columns: repeat(6, auto); gap: 2px 10px; margin-top: 6px; font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; text-align: center; }
+    .rk-table .pos { color: var(--green); }
+    .rk-table .neg { color: var(--red); }
+    .rk-table .zero { color: var(--text-dim); }
+    @media (max-width: 900px) {
+      .top-row { grid-template-columns: 1fr; }
+      .rank-card { grid-template-columns: auto 1fr; }
+      .rk-side { grid-column: 1 / -1; align-items: flex-start; }
+    }
+
     @media (max-width: 900px) {
       .main-grid { grid-template-columns: 1fr; }
       .variant-grid { grid-template-columns: 1fr; }
-      .reels { grid-template-columns: 1fr; }
+      .reels { grid-template-columns: 1fr; justify-items: center; }
+      .reels .reel-wrap { width: 100%; }
     }
   </style>
 </head>
@@ -234,6 +271,24 @@
       <a href="arena.html" class="on">Arena</a>
     </nav>
     <p class="status-line" id="status"></p>
+
+    <!-- Arena-Rang (v6.19.0) -->
+    <div class="card rank-card" id="rankCard" hidden>
+      <div class="rk-emblem" id="rkEmblem"></div>
+      <div class="rk-main">
+        <div class="rk-title">
+          <span class="rk-name" id="rkName"></span>
+          <span class="rk-lp" id="rkLp"></span>
+          <span class="hint" tabindex="0"><span class="info-icon">?</span><span class="hint-pop" id="rkHint"></span></span>
+        </div>
+        <div class="bar rk-bar"><div id="rkBar"></div></div>
+        <div class="rk-sub" id="rkSub"></div>
+      </div>
+      <div class="rk-side">
+        <span class="rk-kicker">Arena Rank</span>
+        <div class="rk-recent" id="rkRecent"></div>
+      </div>
+    </div>
 
     <!-- Arena gerade nicht im Spiel und keine laufende Challenge -->
     <div class="card unavailable" id="unavailable" hidden>
@@ -276,6 +331,7 @@
 
     <!-- Laufende Challenge -->
     <div id="active" hidden>
+      <div class="top-row" id="topRow">
       <div class="card" id="runCard">
         <div class="run-head">
           <span id="runIcon" style="font-size:2rem" aria-hidden="true"></span>
@@ -297,21 +353,21 @@
         </div>
       </div>
 
+      </div>
+
       <div class="card" id="rollCard">
         <div class="roll-head">
           <h3 id="rollTitle">Your next champions</h3>
           <span class="hint" tabindex="0"><span class="info-icon">?</span><span class="hint-pop">Only your next Arena game with one of these two counts - 1st place completes that champion. After a game with one of them, roll a new pair. With the League client open on this PC, the pair is rolled automatically when you enter champ select, and a champion that gets banned or picked by someone else is replaced for free (your own bans don't count). Games with other champions don't count and give level XP only. You can reroll a pair once a day.</span></span>
+          <span class="roll-notes"><span class="replace-note" id="replaceNote"></span><span class="reroll-note" id="rerollNote"></span></span>
         </div>
+        <!-- v6.19.0 (Nutzer): kompakter - Rollen links/rechts, runder Knopf in der Mitte -->
         <div class="reels" id="reels">
           <div class="reel-wrap"><div class="reel"><div class="strip"></div><span class="reel-check" hidden>✓</span></div><div class="reel-name"></div></div>
+          <button type="button" class="btn roll-btn" id="rollBtn">Roll</button>
           <div class="reel-wrap"><div class="reel"><div class="strip"></div><span class="reel-check" hidden>✓</span></div><div class="reel-name"></div></div>
         </div>
         <p class="muted roll-empty" id="rollEmpty" hidden>Nothing left to roll - every champion is done!</p>
-        <div class="roll-actions">
-          <button type="button" class="btn big" id="rollBtn">Roll</button>
-          <span class="reroll-note" id="rerollNote"></span>
-          <span class="replace-note" id="replaceNote"></span>
-        </div>
       </div>
 
       <div class="main-grid">
@@ -394,6 +450,10 @@
     let state = { available: true, run: null, progress: null, champions: [], quests: null, filter: 'all', query: '' };
 
     function show(view) {
+      // Rang-Karte: mit laufender Challenge neben dem Fortschritt, sonst allein oben
+      const rc = $('rankCard');
+      if (view === 'active') { if (rc.parentNode !== $('topRow')) $('topRow').prepend(rc); }
+      else if (rc.nextElementSibling !== $('unavailable')) $('unavailable').before(rc);
       $('unavailable').hidden = view !== 'unavailable';
       $('pick').hidden = view !== 'pick';
       $('active').hidden = view !== 'active';
@@ -618,7 +678,40 @@
       renderRoll();
     }
 
+
+    // ----- Arena-Rang (v6.19.0) -----
+    const rankEmblem = tier => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-${tier.toLowerCase()}.png`;
+    const ordinal = n => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+    function renderRank(rk) {
+      const card = $('rankCard');
+      if (!rk || !rk.rank) { card.hidden = true; return; }
+      card.hidden = false;
+      const r = rk.rank;
+      $('rkEmblem').innerHTML = `<img src="${rankEmblem(r.tier)}" alt="">`;
+      $('rkName').textContent = r.label;
+      $('rkLp').textContent = `${r.lp} LP`;
+      // Balken: Division = 0..100 LP; Master+ bis zur naechsten Stufe
+      const pct = !r.apex ? r.lp : r.tier === 'MASTER' ? r.lp / 2 : r.tier === 'GRANDMASTER' ? ((r.lp - 200) / 300) * 100 : 100;
+      $('rkBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      const peak = rk.peak && (rk.peak.tier !== r.tier || rk.peak.div !== r.div) ? ` · Peak ${rk.peak.label}` : '';
+      $('rkSub').textContent = r.tier === 'MASTER' ? `${200 - r.lp} LP to Grandmaster${peak}`
+        : r.tier === 'GRANDMASTER' ? `${500 - r.lp} LP to Challenger${peak}`
+        : r.tier === 'CHALLENGER' ? `Top of the ladder${peak}`
+        : `${rk.games} game${rk.games === 1 ? '' : 's'}${peak}`;
+      const t = rk.table || [];
+      const cls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero');
+      $('rkHint').innerHTML = `Your own Arena rank (not Riot's), counted from your Arena games since this update. Everyone starts in Iron IV. You gain or lose LP depending on your place - the higher your rank, the better you need to place to gain LP. A loss can only drop you to 0 LP; losing again at 0 LP drops you a division.`
+        + `<div class="rk-table">${t.map((_, i) => `<span>${ordinal(i + 1)}</span>`).join('')}${t.map(v => `<span class="${cls(v)}">${v > 0 ? '+' : ''}${v}</span>`).join('')}</div>`
+        + `<div style="margin-top:4px">LP per place in ${r.label.split(' ')[0]}</div>`;
+      $('rkRecent').innerHTML = (rk.recent || []).slice(0, 6).map(g => {
+        const c = g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : '';
+        const tip = g.change === 'promoted' ? 'Promoted!' : g.change === 'demoted' ? 'Demoted' : '';
+        return `<span class="rk-chip ${c}${g.change === 'promoted' ? ' promo' : ''}" title="${ordinal(g.placement)} place${tip ? ` - ${tip}` : ''}">${g.delta > 0 ? '+' : ''}${g.delta}<small>#${g.placement}</small></span>`;
+      }).join('') || '<span class="rk-sub">No games yet</span>';
+    }
+
     function applyPayload(data) {
+      if (data.rank) renderRank(data.rank);
       if (data.ddragonVersion) ddVersion = data.ddragonVersion;
       state.champions = data.champions || state.champions;
       state.run = data.run;
@@ -752,6 +845,7 @@
         if (seqChanged || playedChanged) {
           // quick = ohne Riot-Abruf, Spiele aus dem lokalen Cache (v6.16.1: komplett)
           const q = await api(`/api/arena/progress?puuid=${encodeURIComponent(puuid)}&quick=1`);
+          if (q.rank) renderRank(q.rank);
           if (!q.progress) return;
           state.progress = q.progress;
           if (seqChanged) { renderActive(true); await animateRoll(); renderGrid(); } else renderActive();
@@ -762,10 +856,11 @@
     // Zurueck im Fenster (v6.16.1): im Hintergrund gewertete Spiele sofort
     // zeigen - die Seite pausiert, solange sie verdeckt ist
     document.addEventListener('visibilitychange', async () => {
-      if (document.hidden || !puuid || !state.run || rolling) return;
+      if (document.hidden || !puuid || rolling) return; // v6.19.0: Rang auch ohne Challenge
       try {
         const q = await api(`/api/arena/progress?puuid=${encodeURIComponent(puuid)}&quick=1`);
-        if (q.progress && !rolling) { state.progress = q.progress; renderActive(); }
+        if (q.rank) renderRank(q.rank);
+        if (state.run && q.progress && !rolling) { state.progress = q.progress; renderActive(); }
       } catch (e) {}
     });
 

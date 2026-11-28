@@ -1137,6 +1137,19 @@
       },
 
       // ----- Arena (v6.13.0): nur Spiele aus Arena-Challenges (Nutzervorgabe) -----
+      // v6.19.0: eigener Arena-Rang (Platzierungen -> LP), siehe arena.html
+      arenaRank: {
+        group: 'Arena', name: 'Arena Rank', desc: 'Your Arena rank (placement-based LP)', sizes: [[2, 1], [1, 1], [2, 2]],
+        render(w) {
+          const rk = S() && S().arena && S().arena.rank;
+          const r = rk && rk.rank;
+          if (!r) return big('–', 'Arena Rank');
+          const text = `${r.label} · ${r.lp} LP`;
+          if (w.w === 1) return `<div class="w-body w-center" title="${text}"><span class="emblem-box big"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="w-label">${r.label}</div></div>`;
+          if (w.h >= 2) return `<div class="w-body w-center"><span class="emblem-box huge"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-text">${text}</div><div class="w-label">Arena${rk.peak && rk.peak.label !== r.label ? ` · Peak ${rk.peak.label}` : ''}</div></div>`;
+          return `<div class="w-body"><div class="rank-row"><span class="emblem-box small"><img src="${emblemUrl(r.tier)}" alt=""></span><div><div class="rank-text">${text}</div><div class="w-label">Arena</div></div></div></div>`;
+        }
+      },
       arenaWins: {
         group: 'Arena', name: 'Arena Wins', desc: '1st places in Arena challenges', sizes: [[1, 1], [2, 1], [3, 1]],
         render(w) {

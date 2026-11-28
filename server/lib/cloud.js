@@ -601,7 +601,7 @@ async function removeFriendship(id) {
 // Momentaufnahme des eigenen Profils, die Freunde sehen (Widgets, Level,
 // Cosmetics, Theme, Rang, Pool) - der Server baut sie, cloud.js laedt hoch.
 async function publishProfile(snapshot) {
-  if (!current) return { ok: false };
+  if (!current || noPush()) return { ok: false }; // Testinstanz: echtes Profil nicht ueberschreiben (v6.19.0)
   try {
     const { error } = await supabase.from('public_profiles')
       .upsert({ user_id: current.id, data: { ...snapshot, username: current.username, avatar: current.avatar || null }, updated_at: new Date().toISOString() });
@@ -765,6 +765,7 @@ async function decideTrade(id, decision) {
 }
 // Eigene entschiedene Angebote genau einmal abrechnen
 async function settleTrades() {
+  if (noPush()) return []; // Testinstanz: echte Tausche nicht hier abrechnen (v6.19.0)
   const { data, error } = await supabase.rpc('settle_sticker_trades');
   if (error) throw error;
   const rows = data || [];
@@ -812,7 +813,7 @@ async function listTrades() {
 
 // Offene Geschenke abholen (atomar in der Datenbank) und lokal gutschreiben
 async function claimBoosterGifts() {
-  if (!current) return { gifts: [] };
+  if (!current || noPush()) return { gifts: [] }; // Testinstanz: echte Geschenke nicht abholen (v6.19.0)
   try {
     const { data, error } = await supabase.rpc('claim_booster_gifts');
     if (error) throw error;

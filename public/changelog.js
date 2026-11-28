@@ -27,6 +27,15 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.19.0',
+      date: '2026-11-28',
+      notable: [
+        'Arena Rank: your own Arena ladder from Iron to Challenger. Every Arena game gives or takes LP depending on your place - the higher you climb, the better you need to place. Everyone starts in Iron IV.',
+        'New profile widget: Arena Rank.'
+      ],
+      bugfixes: 1
+    },
+    {
       version: '6.18.6',
       date: '2026-11-27',
       notable: [],
