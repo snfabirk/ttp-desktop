@@ -169,7 +169,9 @@ function view(puuid) {
     rank: { ...r, label: label(r), apex: isApex(r) },
     peak: s.peak ? { ...s.peak, label: label(s.peak) } : null,
     table: LP_TABLE[r.tier], // LP-Tabelle des aktuellen Tiers (fuer den "?"-Hinweis)
-    recent: s.history.slice(-10).reverse().map(h => ({ at: h.at, placement: h.placement, delta: h.delta, change: h.change || null }))
+    // LP je Spiel fuer die Liste "Recent Arena Games" (v6.19.1)
+    deltas: Object.fromEntries(s.history.map(h => [h.matchId, h.delta])),
+    recent: s.history.slice(-10).reverse().map(h => ({ at: h.at, placement: h.placement, delta: h.delta, change: h.change || null, after: h.after || null }))
   };
 }
 

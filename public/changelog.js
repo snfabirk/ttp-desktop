@@ -27,6 +27,13 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.19.1',
+      date: '2026-11-28',
+      notable: [
+        'Arena Rank: when a new result comes in, your rank card shows the LP you won or lost (and your promotion or demotion) with a short animation. Moving up or down a division gets its own big moment.'
+      ]
+    },
+    {
       version: '6.19.0',
       date: '2026-11-28',
       notable: [

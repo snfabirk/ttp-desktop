@@ -209,35 +209,92 @@
     .game .g-main b { color: var(--text); font-weight: normal; font-family: 'Cinzel', Georgia, serif; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .game .g-main small { color: var(--text-faint); font-family: Georgia, serif; font-size: 0.7rem; }
     .place { font-family: 'Cinzel', Georgia, serif; font-size: 1rem; color: var(--text-dim); }
+    .g-right { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+    .g-lp { font-family: 'Cinzel', Georgia, serif; font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
+    .g-lp.up { color: var(--green); }
+    .g-lp.down { color: var(--red); }
     .place.p1 { color: var(--gold); }
     .place.top4 { color: var(--text); }
     .riot-note { margin: 10px 0 0; color: var(--text-faint); font-family: Georgia, serif; font-size: 0.72rem; }
 
     /* Arena-Rang (v6.19.0) - immer sichtbar, auch ohne laufende Challenge */
-    .rank-card { display: grid; grid-template-columns: auto minmax(180px, 1fr) auto; gap: 18px; align-items: center; padding-top: 12px; padding-bottom: 12px; min-height: 96px; }
+    .rank-card { display: grid; grid-template-columns: auto minmax(180px, 1fr); gap: 18px; align-items: center; padding-top: 12px; padding-bottom: 12px; min-height: 96px; }
     .rank-card[hidden] { display: none; }
+
+    /* v6.19.1 Aufstieg: zentrales Overlay, bleibt bis "Continue" */
+    .rk-promo-ov { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; transition: opacity 0.3s ease; }
+    .rk-promo-ov.on { opacity: 1; }
+    .rk-promo-box { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 40px 30px; }
+    .rk-promo-stage { position: relative; width: 360px; height: 360px; }
+    .rk-promo-rays { position: absolute; inset: -90px; border-radius: 50%; opacity: 0; pointer-events: none;
+      background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gold) 34%, transparent) 0deg 7deg, transparent 7deg 22deg);
+      -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+      animation: rk-rays 14s linear infinite; transition: opacity 0.6s ease; }
+    .rk-promo-ov.tier .rk-promo-rays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gold) 50%, transparent) 0deg 6deg, transparent 6deg 15deg); }
+    .rk-promo-ov.burst .rk-promo-rays { opacity: 1; }
+    @keyframes rk-rays { to { transform: rotate(360deg); } }
+    .rk-promo-flash { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--gold) 80%, transparent) 30%, transparent 68%); }
+    .rk-promo-ov.burst .rk-promo-flash { animation: rk-flash 0.8s ease-out; }
+    @keyframes rk-flash { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+    .rk-promo-em { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .rk-promo-em img { width: 100%; height: 100%; object-fit: contain; transform: scale(3.4); }
+    .rk-promo-em.old { animation: rk-old 1.1s ease-in forwards; }
+    @keyframes rk-old { 0% { opacity: 0; transform: scale(0.8); } 25% { opacity: 1; transform: scale(1); } 55% { transform: scale(1.04) rotate(-2deg); filter: brightness(1.4); } 70% { transform: scale(1.04) rotate(2deg); } 100% { opacity: 0; transform: scale(0.5); filter: brightness(3); } }
+    .rk-promo-em.new { opacity: 0; }
+    .rk-promo-ov.burst .rk-promo-em.new { animation: rk-new 0.9s cubic-bezier(.3, 1.5, .5, 1) forwards; }
+    @keyframes rk-new { 0% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+    .rk-promo-txt { opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease 0.35s, transform 0.5s ease 0.35s; }
+    .rk-promo-ov.burst .rk-promo-txt { opacity: 1; transform: none; }
+    .rk-promo-kicker { color: var(--gold); font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; letter-spacing: 8px; text-transform: uppercase; }
+    .rk-promo-name { color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 3.2rem; letter-spacing: 3px; margin: 6px 0 4px; text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 45%, transparent); }
+    .rk-promo-sub { color: var(--text-faint); font-family: Georgia, serif; font-size: 1rem; }
+    .rk-promo-btn { margin-top: 26px; padding: 10px 44px; font-size: 1.05rem; letter-spacing: 2px; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+    .rk-promo-ov.ready .rk-promo-btn { opacity: 1; pointer-events: auto; }
+    /* Abstieg: rot, keine Strahlen, altes Emblem sackt grau nach unten weg */
+    .rk-promo-ov.down .rk-promo-rays { display: none; }
+    .rk-promo-ov.down .rk-promo-flash { background: radial-gradient(circle, color-mix(in srgb, var(--red) 55%, transparent) 0%, transparent 62%); }
+    .rk-promo-ov.down .rk-promo-em.old { animation: rk-old-down 1.1s ease-in forwards; }
+    @keyframes rk-old-down { 0% { opacity: 0; transform: scale(0.85); } 25% { opacity: 1; transform: scale(1); } 45% { transform: translateX(-4px); } 55% { transform: translateX(4px); } 65% { transform: translateX(-2px); filter: grayscale(0.4); } 100% { opacity: 0; transform: translateY(46px) scale(0.85); filter: grayscale(1) brightness(0.5); } }
+    .rk-promo-ov.down.burst .rk-promo-em.new { animation: rk-new-down 0.8s ease-out forwards; }
+    @keyframes rk-new-down { 0% { opacity: 0; transform: translateY(-30px) scale(0.92); } 100% { opacity: 1; transform: none; } }
+    .rk-promo-ov.down .rk-promo-kicker { color: var(--red); }
+    .rk-promo-ov.down .rk-promo-name { text-shadow: 0 0 16px color-mix(in srgb, var(--red) 35%, transparent); }
+
+    /* v6.19.1 LP-Animation bei neuem Ergebnis (~2,4 s, verschwindet von selbst) */
+    .rank-card { position: relative; }
+    .rk-pop { position: absolute; top: 10px; right: 18px; z-index: 4; pointer-events: none; text-align: right; font-family: 'Cinzel', Georgia, serif; font-size: 1.7rem; letter-spacing: 1px; animation: rk-pop 2.4s ease forwards; }
+    .rk-pop small { display: block; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; }
+    .rk-pop.up { color: var(--green); text-shadow: 0 0 14px color-mix(in srgb, var(--green) 70%, transparent); }
+    .rk-pop.down { color: var(--red); text-shadow: 0 0 14px color-mix(in srgb, var(--red) 60%, transparent); }
+    .rk-pop.promo small { color: var(--gold); }
+    @keyframes rk-pop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.7); }
+      12% { opacity: 1; transform: translateY(0) scale(1.12); }
+      22% { transform: scale(1); }
+      78% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-14px); }
+    }
+    .rank-card.rk-flash-up { animation: rk-glow-up 1.8s ease; }
+    .rank-card.rk-flash-down { animation: rk-glow-down 1.8s ease; }
+    .rank-card.rk-flash-promo { animation: rk-glow-promo 2.2s ease; }
+    @keyframes rk-glow-up { 20% { box-shadow: 0 0 22px color-mix(in srgb, var(--green) 45%, transparent); border-color: color-mix(in srgb, var(--green) 70%, transparent); } }
+    @keyframes rk-glow-down { 20% { box-shadow: 0 0 22px color-mix(in srgb, var(--red) 40%, transparent); border-color: color-mix(in srgb, var(--red) 65%, transparent); } }
+    @keyframes rk-glow-promo { 30%, 55% { box-shadow: 0 0 30px color-mix(in srgb, var(--gold) 60%, transparent); border-color: var(--gold); } }
+    .rk-emblem.rk-bump img { animation: rk-bump 0.7s cubic-bezier(.3, 1.6, .5, 1); }
+    @keyframes rk-bump { 0% { transform: scale(2.2); opacity: 0.2; } 100% { transform: scale(3.4); opacity: 1; } }
     /* v6.19.0 (Nutzer): Rang + Challenge-Fortschritt nebeneinander */
     .top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; margin-bottom: 14px; }
     .top-row > .card { margin-bottom: 0; }
     .top-row .rank-card { grid-template-columns: auto 1fr; gap: 6px 16px; }
-    .top-row .rk-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
     .rk-emblem { width: 76px; height: 76px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .rk-emblem img { width: 100%; height: 100%; object-fit: contain; transform: scale(3.4); }
     .rk-emblem.unranked { border: 1px dashed var(--border); border-radius: 50%; color: var(--text-faint); font-family: 'Cinzel', Georgia, serif; font-size: 1.6rem; width: 64px; height: 64px; margin: 6px; }
     .rk-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .rk-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .rk-kicker { white-space: nowrap; color: var(--text-faint); font-family: 'Cinzel', Georgia, serif; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; }
     .rk-name { color: var(--gold); font-family: 'Cinzel', Georgia, serif; font-size: 1.3rem; letter-spacing: 1px; }
     .rk-lp { color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 0.95rem; }
     .rk-sub { color: var(--text-faint); font-family: Georgia, serif; font-size: 0.75rem; min-height: 1em; }
     .rk-bar { height: 7px; }
-    .rk-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .rk-recent { display: flex; gap: 5px; }
-    .rk-chip { min-width: 40px; padding: 3px 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); text-align: center; font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; line-height: 1.25; color: var(--text-dim); }
-    .rk-chip small { display: block; font-family: Georgia, serif; font-size: 0.62rem; color: var(--text-faint); }
-    .rk-chip.up { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
-    .rk-chip.down { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); }
-    .rk-chip.promo { box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 60%, transparent); border-color: var(--gold); }
     .rk-table { display: grid; grid-template-columns: repeat(6, auto); gap: 2px 10px; margin-top: 6px; font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; text-align: center; }
     .rk-table .pos { color: var(--green); }
     .rk-table .neg { color: var(--red); }
@@ -245,8 +302,7 @@
     @media (max-width: 900px) {
       .top-row { grid-template-columns: 1fr; }
       .rank-card { grid-template-columns: auto 1fr; }
-      .rk-side { grid-column: 1 / -1; align-items: flex-start; }
-    }
+      }
 
     @media (max-width: 900px) {
       .main-grid { grid-template-columns: 1fr; }
@@ -283,10 +339,6 @@
         </div>
         <div class="bar rk-bar"><div id="rkBar"></div></div>
         <div class="rk-sub" id="rkSub"></div>
-      </div>
-      <div class="rk-side">
-        <span class="rk-kicker">Arena Rank</span>
-        <div class="rk-recent" id="rkRecent"></div>
       </div>
     </div>
 
@@ -659,6 +711,11 @@
       $('stGames').textContent = p.totalGames;
       $('stFirsts').textContent = p.firstPlaces;
       $('stAvg').textContent = p.avgPlacement == null ? '–' : p.avgPlacement;
+      // v6.19.1: Arena-Rang-LP je Spiel (nur Spiele seit dem Rang-Start)
+      const lpTag = id => {
+        const d = (state.rankDeltas || {})[id];
+        return d == null ? '' : `<small class="g-lp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} LP</small>`;
+      };
       // v6.16.0: Platzhalter fuer Spiele, die Riot noch nicht liefert
       const waiting = (p.waiting || []).map(w => `<div class="game pending" title="Riot usually needs a few minutes after the game - the result appears here automatically">
             <img src="${icon(w.champId)}" alt="">
@@ -669,7 +726,7 @@
         ? p.recent.map(g => `<div class="game${g.counted ? ' counted' : ''}" title="${esc(`${g.kills}/${g.deaths}/${g.assists}${g.counted ? ' · rolled champion, counted' : ' · not rolled, did not count'}`)}">
             <img src="${icon(g.champId)}" alt="">
             <span class="g-main"><b>${esc(g.champId)}</b><small>${fmtDate(g.at)}${g.partner ? ` · with ${esc(g.partner.champId)}` : ''}${g.counted ? ' · counted' : ''}</small></span>
-            <span class="place ${g.placement === 1 ? 'p1' : g.placement <= 4 ? 'top4' : ''}">#${g.placement}</span>
+            <span class="g-right"><span class="place ${g.placement === 1 ? 'p1' : g.placement <= 4 ? 'top4' : ''}">#${g.placement}</span>${lpTag(g.matchId)}</span>
           </div>`).join('')
         : (waiting ? '' : '<p class="muted">No Arena games since the start yet.</p>'));
       fitRecent();
@@ -682,17 +739,146 @@
     // ----- Arena-Rang (v6.19.0) -----
     const rankEmblem = tier => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-${tier.toLowerCase()}.png`;
     const ordinal = n => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+    const rankPct = r => !r.apex ? r.lp : r.tier === 'MASTER' ? r.lp / 2 : r.tier === 'GRANDMASTER' ? ((r.lp - 200) / 300) * 100 : 100;
+    const DIV_NAMES = ['', 'I', 'II', 'III', 'IV'];
+    const withLabel = r => ({ ...r, apex: ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier), label: r.label || (r.tier.charAt(0) + r.tier.slice(1).toLowerCase() + (r.div ? ` ${DIV_NAMES[r.div]}` : '')) });
+    const sameDiv = (a, b) => a.tier === b.tier && a.div === b.div;
+    const wait = ms => new Promise(res => setTimeout(res, ms));
+    // Kopf der Karte (Emblem, Name, LP) fuer einen bestimmten Rang
+    function setRankHead(r, lp = r.lp) {
+      const img = $('rkEmblem').querySelector('img');
+      const src = rankEmblem(r.tier);
+      if (!img || img.getAttribute('src') !== src) $('rkEmblem').innerHTML = `<img src="${src}" alt="">`;
+      $('rkName').textContent = r.label;
+      $('rkLp').textContent = `${Math.round(lp)} LP`;
+    }
+    function setRankBar(pct, ms) {
+      const bar = $('rkBar');
+      bar.style.transition = ms ? `width ${ms}ms ease-in-out` : 'none';
+      if (!ms) void bar.offsetWidth;
+      bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+    function countLp(from, to, ms) {
+      return new Promise(res => {
+        const t0 = performance.now();
+        const step = now => {
+          const k = Math.min(1, (now - t0) / ms);
+          const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          $('rkLp').textContent = `${Math.round(from + (to - from) * e)} LP`;
+          if (k < 1) requestAnimationFrame(step); else res();
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    // LP-Animation (v6.19.1): from -> to, delta = Summe der neuen Spiele.
+    // Gesamt ~2,4 s, Einblendung verschwindet von selbst.
+    let rankAnimating = false;
+    async function playRankAnim(from, to, delta, change) {
+      rankAnimating = true;
+      try {
+        const card = $('rankCard');
+        from = withLabel(from); to = withLabel(to);
+        const up = delta >= 0;
+        card.classList.remove('rk-flash-up', 'rk-flash-down', 'rk-flash-promo');
+        void card.offsetWidth;
+        card.classList.add(change === 'promoted' ? 'rk-flash-promo' : up ? 'rk-flash-up' : 'rk-flash-down');
+        setTimeout(() => card.classList.remove('rk-flash-up', 'rk-flash-down', 'rk-flash-promo'), 2300);
+        const pop = document.createElement('div');
+        pop.className = `rk-pop ${up ? 'up' : 'down'}${change === 'promoted' ? ' promo' : ''}`;
+        pop.innerHTML = `${up ? '+' : '−'}${Math.abs(delta)} LP${change === 'promoted' ? '<small>Promoted</small>' : change === 'demoted' ? '<small>Demoted</small>' : ''}`;
+        card.appendChild(pop);
+        setTimeout(() => pop.remove(), 2500);
+        setRankHead(from);
+        setRankBar(rankPct(from), 0);
+        await wait(250);
+        if (sameDiv(from, to) || from.apex && to.apex) {
+          setRankBar(rankPct(to), 900);
+          await countLp(from.lp, to.lp, 900);
+        } else {
+          // erst Balken voll/leer, dann die neue Division einblenden
+          const promo = change === 'promoted';
+          setRankBar(promo ? 100 : 0, 550);
+          await countLp(from.lp, promo ? 100 : 0, 550);
+          setRankHead(to, promo ? 0 : 100);
+          $('rkEmblem').classList.remove('rk-bump'); void $('rkEmblem').offsetWidth; $('rkEmblem').classList.add('rk-bump');
+          setRankBar(promo ? 0 : 100, 0);
+          await wait(120);
+          setRankBar(rankPct(to), 600);
+          await countLp(promo ? 0 : 100, to.lp, 600);
+        }
+        setRankHead(to);
+        // Auf-/Abstieg: danach gross in der Mitte, bis man weiterklickt
+        if (change) { await wait(350); await showPromotion(from, to, change === 'demoted'); }
+      } finally {
+        rankAnimating = false;
+      }
+    }
+    window.ttpPlayRankAnim = playRankAnim; // fuer Tests per CDP
+
+    // Auf-/Abstieg (v6.19.1, Nutzer): zentral, bleibt stehen bis "Continue".
+    // Auf: altes Emblem wackelt und vergeht, Blitz, neues mit Strahlen.
+    // Ab: rot, altes Emblem sackt grau weg, neues sinkt ein.
+    function showPromotion(from, to, down = false) {
+      return new Promise(resolve => {
+        from = withLabel(from); to = withLabel(to);
+        const tierUp = from.tier !== to.tier;
+        const ov = document.createElement('div');
+        ov.className = `rk-promo-ov${down ? ' down' : tierUp ? ' tier' : ''}`;
+        ov.innerHTML = `<div class="rk-promo-box" role="dialog" aria-label="${down ? 'Demoted' : 'Promoted'}">
+          <div class="rk-promo-stage">
+            <div class="rk-promo-rays"></div>
+            <div class="rk-promo-flash"></div>
+            <div class="rk-promo-em old"><img src="${rankEmblem(from.tier)}" alt=""></div>
+            <div class="rk-promo-em new"><img src="${rankEmblem(to.tier)}" alt=""></div>
+          </div>
+          <div class="rk-promo-txt">
+            <div class="rk-promo-kicker">${down ? 'Demoted' : tierUp ? 'New tier' : 'Promoted'}</div>
+            <div class="rk-promo-name">${to.label}</div>
+            <div class="rk-promo-sub">${from.label} → ${to.label} · Arena Rank</div>
+          </div>
+          <button type="button" class="btn rk-promo-btn">Continue</button>
+        </div>`;
+        document.body.appendChild(ov);
+        requestAnimationFrame(() => ov.classList.add('on'));
+        // gleiches Tier: nur die Zahl aendert sich -> altes Emblem nur kurz
+        setTimeout(() => ov.classList.add('burst'), tierUp ? 1000 : 750);
+        setTimeout(() => { ov.classList.add('ready'); ov.querySelector('.rk-promo-btn').focus(); }, tierUp ? 2000 : 1700);
+        ov.querySelector('.rk-promo-btn').addEventListener('click', () => {
+          ov.classList.remove('on');
+          setTimeout(() => { ov.remove(); resolve(); }, 300);
+        });
+      });
+    }
+    window.ttpShowPromotion = showPromotion; // fuer Tests per CDP
+
+    const rankSeenKey = () => `ttp_arena_rank_seen_${puuid}`;
     function renderRank(rk) {
       const card = $('rankCard');
       if (!rk || !rk.rank) { card.hidden = true; return; }
       card.hidden = false;
-      const r = rk.rank;
-      $('rkEmblem').innerHTML = `<img src="${rankEmblem(r.tier)}" alt="">`;
-      $('rkName').textContent = r.label;
-      $('rkLp').textContent = `${r.lp} LP`;
-      // Balken: Division = 0..100 LP; Master+ bis zur naechsten Stufe
-      const pct = !r.apex ? r.lp : r.tier === 'MASTER' ? r.lp / 2 : r.tier === 'GRANDMASTER' ? ((r.lp - 200) / 300) * 100 : 100;
-      $('rkBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      // mit laufender Challenge gehoert die Karte neben den Fortschritt - auch
+      // wenn die Schnellabfrage vor dem Umschalten der Ansicht ankommt
+      if (state.run && card.parentNode !== $('topRow')) $('topRow').prepend(card);
+      const r = withLabel(rk.rank);
+      const recent = rk.recent || [];
+      // Neue Ergebnisse seit dem letzten Anschauen -> Animation (erster Besuch: keine)
+      let seen = null;
+      try { seen = Number(localStorage.getItem(rankSeenKey())) || null; } catch (e) {}
+      const latest = recent.length ? recent[0].at : 0;
+      const fresh = seen != null ? recent.filter(g => g.at > seen) : [];
+      let anim = null;
+      if (fresh.length && !rankAnimating) {
+        const prev = recent[fresh.length];
+        const from = prev && prev.after ? prev.after : (rk.games === fresh.length ? { tier: 'IRON', div: 4, lp: 0 } : null);
+        if (from) {
+          const delta = fresh.reduce((n, g) => n + (g.delta || 0), 0);
+          const change = sameDiv(from, r) ? null : (rankValue(r) > rankValue(from) ? 'promoted' : 'demoted');
+          anim = { from, delta, change };
+        }
+      }
+      if (latest && (seen == null || latest > seen)) { try { localStorage.setItem(rankSeenKey(), String(latest)); } catch (e) {} }
+      if (!anim && !rankAnimating) { setRankHead(r); setRankBar(rankPct(r), 400); }
       const peak = rk.peak && (rk.peak.tier !== r.tier || rk.peak.div !== r.div) ? ` · Peak ${rk.peak.label}` : '';
       $('rkSub').textContent = r.tier === 'MASTER' ? `${200 - r.lp} LP to Grandmaster${peak}`
         : r.tier === 'GRANDMASTER' ? `${500 - r.lp} LP to Challenger${peak}`
@@ -703,12 +889,25 @@
       $('rkHint').innerHTML = `Your own Arena rank (not Riot's), counted from your Arena games since this update. Everyone starts in Iron IV. You gain or lose LP depending on your place - the higher your rank, the better you need to place to gain LP. A loss can only drop you to 0 LP; losing again at 0 LP drops you a division.`
         + `<div class="rk-table">${t.map((_, i) => `<span>${ordinal(i + 1)}</span>`).join('')}${t.map(v => `<span class="${cls(v)}">${v > 0 ? '+' : ''}${v}</span>`).join('')}</div>`
         + `<div style="margin-top:4px">LP per place in ${r.label.split(' ')[0]}</div>`;
-      $('rkRecent').innerHTML = (rk.recent || []).slice(0, 6).map(g => {
-        const c = g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : '';
-        const tip = g.change === 'promoted' ? 'Promoted!' : g.change === 'demoted' ? 'Demoted' : '';
-        return `<span class="rk-chip ${c}${g.change === 'promoted' ? ' promo' : ''}" title="${ordinal(g.placement)} place${tip ? ` - ${tip}` : ''}">${g.delta > 0 ? '+' : ''}${g.delta}<small>#${g.placement}</small></span>`;
-      }).join('') || '<span class="rk-sub">No games yet</span>';
+      state.rankDeltas = rk.deltas || {}; // LP stehen in "Recent Arena Games"
+      // erst abspielen, wenn das Fenster sichtbar ist (sonst laeuft sie ungesehen)
+      if (anim) {
+        const go = async () => {
+          // warten, bis die Karte wirklich zu sehen ist (Ansicht noch nicht umgeschaltet)
+          for (let i = 0; i < 150 && card.offsetParent === null; i++) await wait(100);
+          await wait(150);
+          playRankAnim(anim.from, r, anim.delta, anim.change);
+        };
+        if (!document.hidden) go();
+        else document.addEventListener('visibilitychange', function once() {
+          if (document.hidden) return;
+          document.removeEventListener('visibilitychange', once);
+          go();
+        });
+      }
     }
+    const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];
+    const rankValue = r => (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier) ? 2800 + r.lp : TIER_ORDER.indexOf(r.tier) * 400 + (4 - r.div) * 100 + r.lp);
 
     function applyPayload(data) {
       if (data.rank) renderRank(data.rank);
@@ -863,6 +1062,14 @@
         if (state.run && q.progress && !rolling) { state.progress = q.progress; renderActive(); }
       } catch (e) {}
     });
+
+    // v6.19.1: alle 2 min (Fenster sichtbar) neue Ergebnisse fuer den Rang holen -
+    // die LP-Animation laeuft, sobald eins reinkommt
+    setInterval(async () => {
+      if (!puuid || document.hidden || rankAnimating || rolling) return;
+      if (state.run) { if (!(state.progress && (state.progress.waiting || []).length)) loadProgress(true); return; } // sonst pollt der Minutentakt
+      try { const q = await api(`/api/arena/progress?puuid=${encodeURIComponent(puuid)}`); if (q.rank) renderRank(q.rank); } catch (e) {}
+    }, 120000);
 
     // Solange ein Ergebnis aussteht: jede Minute bei Riot nachsehen (v6.16.0)
     setInterval(() => {
