@@ -3,6 +3,7 @@
 ## 6.19.2 — 2026-11-29
 
 - Arena results arrived late (user: "refreshed nicht mehr nach einer Runde"; real data: game ended ~04:01Z, evaluated only at 04:14Z). The page polls pause while the window is occluded (in game / League client in front) and the background scan runs every 15 min - and since v6.18.4 nothing happens server-side at game end anymore. New huntArenaResult in the LCU watcher (server.js): once the client says an Arena game is over, the server itself asks Riot after 45 s and then every 60 s (max 25 min) until the game is there - processArena (challenge) + processArenaRank. Works without an Arena challenge too (watcher now looks at all linked accounts). arena.html: when the window becomes visible again with a pending result, it fetches right away instead of waiting for the minute poll.
+- Second half (user: Refresh button showed the data instantly, also in earlier rounds): the 3 s live poll only reloaded when roll seq/played changed - a newly evaluated game (other champion, or only the rank) never triggered a reload. /api/arena/live now returns a stamp (challenge processed count : rank processed count); the page quick-reloads when it changes, also without a running challenge. Tested in the test instance: game written into the rank data -> animation + new LP within ~3 s without reload.
 
 ## 6.19.1 — 2026-11-28
 

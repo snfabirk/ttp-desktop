@@ -1681,7 +1681,10 @@ setInterval(arenaChampSelectTick, 3000);
 app.get('/api/arena/live', (req, res) => {
   const puuid = String(req.query.puuid || '');
   const run = puuid ? challengeRuns.getRun(arenaKey(puuid)) : null;
-  res.json({ champSelect: Boolean((arenaLive.get(puuid) || {}).champSelect), seq: run && run.roll ? run.roll.seq : null, played: Boolean(run && run.roll && run.roll.played && !run.roll.spent) });
+  // v6.19.2: Datenstand - aendert sich, sobald ein Spiel ausgewertet wurde
+  // (Challenge oder Arena-Rang), damit die Seite von selbst nachlaedt
+  const stamp = `${run ? (run.processed || []).length : 0}:${puuid ? arenaRank.read(puuid).processed.length : 0}`;
+  res.json({ champSelect: Boolean((arenaLive.get(puuid) || {}).champSelect), seq: run && run.roll ? run.roll.seq : null, played: Boolean(run && run.roll && run.roll.played && !run.roll.spent), stamp });
 });
 
 app.get('/api/riot-accounts', cloudRoute(async () => ({ accounts: await cloud.listRiotAccounts() })));

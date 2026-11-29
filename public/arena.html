@@ -1031,17 +1031,25 @@
     // Roll-Champions selbst - hier nur nachladen + Animation, wenn sich die
     // Roll-Nummer aendert. Billiger Abruf ohne Riot-API.
     setInterval(async () => {
-      if (!puuid || !state.run || document.hidden || rolling) return;
+      if (!puuid || document.hidden || rolling) return;
       rolling = true;
       try {
         const live = await api(`/api/arena/live?puuid=${encodeURIComponent(puuid)}`);
+        // v6.19.2: neues Spiel ausgewertet (Challenge oder Rang) -> nachladen,
+        // auch ohne Challenge und bei Spielen mit anderen Champions
+        const stampChanged = state.liveStamp != null && live.stamp !== state.liveStamp;
+        state.liveStamp = live.stamp;
+        if (!state.run) {
+          if (stampChanged) { const q = await api(`/api/arena/progress?puuid=${encodeURIComponent(puuid)}&quick=1`); if (q.rank) renderRank(q.rank); }
+          return;
+        }
         const cur = state.progress && state.progress.roll ? state.progress.roll.seq : null;
         const csChanged = Boolean(live.champSelect) !== Boolean(state.champSelect);
         state.champSelect = Boolean(live.champSelect);
         const curRoll = state.progress && state.progress.roll;
         const playedChanged = Boolean(curRoll) && Boolean(live.played) !== Boolean(curRoll.played && !curRoll.spent);
         const seqChanged = live.seq != null && live.seq !== cur;
-        if (seqChanged || playedChanged) {
+        if (seqChanged || playedChanged || stampChanged) {
           // quick = ohne Riot-Abruf, Spiele aus dem lokalen Cache (v6.16.1: komplett)
           const q = await api(`/api/arena/progress?puuid=${encodeURIComponent(puuid)}&quick=1`);
           if (q.rank) renderRank(q.rank);
