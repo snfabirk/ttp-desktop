@@ -1571,18 +1571,54 @@ function notifyDesktop(title, body) {
   } catch (e) { /* kein Electron (npm start) */ }
 }
 const GAME_PHASES = ['GameStart', 'InProgress', 'Reconnect'];
+// Ergebnis-Jagd (v6.19.2, Nutzer: "refreshed nicht mehr nach einer Runde"):
+// die Arena-Seite pausiert, solange das Fenster verdeckt ist (im Spiel /
+// League-Client davor) - und der Hintergrund-Scan laeuft nur alle 15 min.
+// Darum fragt der Server selbst nach: sobald ein Arena-Spiel laut Client
+// vorbei ist, alle 60 s bei Riot nach (erster Versuch nach 45 s), bis das
+// Spiel da ist (max. 25 min). Wertet Challenge + Arena-Rang.
+const arenaResultHunt = new Map(); // puuid -> { inArena, until, next, busy, seen }
+const IN_GAME_PHASES = ['GameStart', 'InProgress', 'Reconnect', 'FailedToLaunch'];
+function huntArenaResult(puuid, st, isArena) {
+  const now = Date.now();
+  if (IN_GAME_PHASES.includes(st.phase)) {
+    if (isArena) arenaResultHunt.set(puuid, { inArena: true });
+    return;
+  }
+  const h = arenaResultHunt.get(puuid);
+  if (!h) return;
+  if (!h.until) { h.until = now + 25 * 60 * 1000; h.next = now + 45 * 1000; h.seen = arenaRank.read(puuid).processed.length; }
+  if (now > h.until) { arenaResultHunt.delete(puuid); return; }
+  if (h.busy || now < h.next || !config.apiKey) return;
+  h.busy = true;
+  h.next = now + 60 * 1000;
+  (async () => {
+    try {
+      if (challengeRuns.getRun(arenaKey(puuid))) await processArena(puuid);
+      await processArenaRank(puuid);
+    } catch (e) { /* naechster Versuch */ }
+    h.busy = false;
+    if (arenaRank.read(puuid).processed.length > h.seen) arenaResultHunt.delete(puuid); // Spiel ist da
+  })();
+}
+
 async function arenaChampSelectTick() {
   if (liveTicking) return;
   liveTicking = true;
   try {
-    const candidates = cloud.linkedRiotAccounts().filter(a => challengeRuns.getRun(arenaKey(a.puuid)));
-    if (!candidates.length) { arenaLive.clear(); arenaLastPick.clear(); return; }
+    // v6.19.2: auch ohne Arena-Challenge (Arena-Rang) - Ergebnis nach dem Spiel holen
+    const accounts = cloud.linkedRiotAccounts();
+    if (!accounts.length) { arenaLive.clear(); arenaLastPick.clear(); return; }
+    const candidates = accounts.filter(a => challengeRuns.getRun(arenaKey(a.puuid)));
     // Queue-Liste aus dem Client frisch halten (intern max. alle 10 min) -
     // Riot vergibt pro Arena-Version neue IDs (1740 -> 1750 am 2026-11-26)
     try { await arena.availability(); } catch (e) {}
     const st = await lcu.clientState();
-    const acc = st && st.summoner && candidates.find(a => lcu.sameRiotId(st.summoner, a.game_name, a.tag_line));
     const isArena = st && (arena.arenaQueues().includes(st.queueId) || st.gameMode === 'CHERRY');
+    const me = st && st.summoner && accounts.find(a => lcu.sameRiotId(st.summoner, a.game_name, a.tag_line));
+    if (me) huntArenaResult(me.puuid, st, isArena);
+    if (!candidates.length) { arenaLive.clear(); arenaLastPick.clear(); return; }
+    const acc = me && candidates.find(a => a.puuid === me.puuid);
     arenaLive.clear();
     if (!acc) { arenaLastPick.clear(); return; }
     const key = arenaKey(acc.puuid);

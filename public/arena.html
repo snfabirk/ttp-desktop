@@ -1060,6 +1060,8 @@
         const q = await api(`/api/arena/progress?puuid=${encodeURIComponent(puuid)}&quick=1`);
         if (q.rank) renderRank(q.rank);
         if (state.run && q.progress && !rolling) { state.progress = q.progress; renderActive(); }
+        // v6.19.2: Ergebnis steht noch aus -> sofort bei Riot nachsehen statt erst im Minutentakt
+        if (state.run && q.progress && (q.progress.waiting || []).length && !rolling) loadProgress(true);
       } catch (e) {}
     });
 
