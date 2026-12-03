@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.20.1 — 2026-12-03
+
+- Arena chain data in the cloud (user): titles + ever-won champions per summoner moved from the local ttp-data/arena-stats/<puuid>.json into progression.arenaChain[puuid] (= synced to Supabase with the account progression). progression.getArenaChain/mergeArenaChain (add-only, writes only on change). arenaStats reads the old local file once, merges it into the account and deletes it. Unit-tested with an isolated TTP_USER_DATA_DIR: migration, add-only merge, titles/unlocks unchanged.
+
 ## 6.20.0 — 2026-12-03
 
 - Arena challenge chain (user: "die challenge dauert so schon unendlich, 74 games, 12x erster"): Riot God always open, Elder God needs Riot God cleared, Ultimate God needs Elder God (arena.unlockedVariants; cleared = arena-stats titles + run.cleared, which travels with the run to the cloud). Carry-over: arena-stats/<puuid>.json now also keeps won{} = every champion ever won in an arena challenge (survives resets); newRun(variant, champs, now, carried, prefer) builds the pool from carried first (shuffled, capped at target), then prefer, then random fill, and marks the carried ones as won (run.carried = count). Elder = 60 carried + 40 new, Ultimate = all champs with the 100 already won.

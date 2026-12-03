@@ -1015,6 +1015,26 @@ function recordDifficultyClears(mode, levels) {
   return difficultyView(cur);
 }
 
+// Arena-Kette (v6.20.1, Nutzer): Titel + je geschaffte Champions pro Summoner
+// liegen im Fortschritt des Kontos und reisen damit in die Cloud (vorher nur
+// lokal in ttp-data/arena-stats). { [puuid]: { titles: { variant: at }, won: { key: { at, matchId } } } }
+function getArenaChain(puuid) {
+  const c = ((readState().arenaChain) || {})[puuid] || {};
+  return { titles: { ...(c.titles || {}) }, won: { ...(c.won || {}) } };
+}
+// Fuegt nur hinzu (nie entfernen); schreibt nur bei Aenderung
+function mergeArenaChain(puuid, { titles = {}, won = {} } = {}) {
+  if (!puuid) return false;
+  const state = readState();
+  const all = state.arenaChain || {};
+  const cur = { titles: { ...((all[puuid] || {}).titles || {}) }, won: { ...((all[puuid] || {}).won || {}) } };
+  let changed = false;
+  Object.entries(titles).forEach(([k, v]) => { if (v && !cur.titles[k]) { cur.titles[k] = v; changed = true; } });
+  Object.entries(won).forEach(([k, v]) => { if (v && !cur.won[k]) { cur.won[k] = { at: Number(v.at) || 0, matchId: String(v.matchId || '') }; changed = true; } });
+  if (changed) { state.arenaChain = { ...all, [puuid]: cur }; writeState(state); }
+  return changed;
+}
+
 // Fuer electron-main.js: welches App-Icon ist ausgeruestet (nur wenn besessen)
 function getEquippedIcon() {
   const state = readState();
@@ -1981,6 +2001,7 @@ module.exports = {
       avgPlacement: games.length ? Math.round((games.reduce((n, g) => n + (place(g) || 8), 0) / games.length) * 10) / 10 : null
     };
   },
+  getArenaChain, mergeArenaChain,
   arenaRolledMatchIds: () => new Set(readState().ledger.filter(e => e.category === 'arenaRolled').map(e => e.matchId)),
   berlinDayKey: (d = new Date()) => dayKey(d),
   claimPassCoins,

@@ -27,6 +27,13 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.20.1',
+      date: '2026-12-03',
+      notable: [
+        'Your Arena titles and every champion you have won in Arena challenges are now saved with your online account - they carry over even after a reset and on another PC.'
+      ]
+    },
+    {
       version: '6.20.0',
       date: '2026-12-03',
       notable: [

@@ -1,50 +1,58 @@
 // Arena-Profil-Widgets (v6.13.0): nur Daten, die WAEHREND Arena-Challenges
 // gesammelt wurden (Nutzervorgabe: keine Altdaten aus der Match-Historie).
 // Siege/Champions kommen aus dem XP-Ledger (progression.arenaLifetime), hier
-// liegen nur die Titel pro Summoner: Riot God / Elder God / Ultimate God,
-// sobald die jeweilige Arena-Challenge geschafft ist (recordTitle aus
-// server.js processArena). Wie alle Profil-Stats je Summoner.
+// liegen die Titel pro Summoner: Riot God / Elder God / Ultimate God, sobald
+// die jeweilige Arena-Challenge geschafft ist (recordTitle aus server.js
+// processArena), und seit v6.20.0 alle je geschafften Champions (won), die in
+// die naechste Stufe mitgenommen werden.
+//
+// v6.20.1 (Nutzer): beides liegt jetzt im Fortschritt des Kontos
+// (progression.arenaChain) und reist damit in die Cloud - auch nach einem
+// Reset und auf einem anderen PC geht nichts verloren. Die alte lokale Datei
+// (ttp-data/arena-stats/<puuid>.json) wird beim Lesen einmalig mit eingemischt.
 const fs = require('fs');
 const path = require('path');
 const { dataSubdir } = require('./dataPaths');
+const progression = require('./progression');
 
 const TITLE_ORDER = ['riot', 'elder', 'ultimate'];
 
 function fileFor(puuid) {
   return path.join(dataSubdir('arena-stats'), `${String(puuid).replace(/[^\w-]/g, '_')}.json`);
 }
+function readLocal(puuid) {
+  try { return { titles: {}, won: {}, ...JSON.parse(fs.readFileSync(fileFor(puuid), 'utf-8')) }; } catch (e) { return { titles: {}, won: {} }; }
+}
+// Konto-Stand, alte lokale Datei einmalig uebernommen
 function read(puuid) {
-  try { return { titles: {}, ...JSON.parse(fs.readFileSync(fileFor(puuid), 'utf-8')) }; } catch (e) { return { titles: {} }; }
+  const local = readLocal(puuid);
+  if (Object.keys(local.titles).length || Object.keys(local.won).length) {
+    progression.mergeArenaChain(puuid, local);
+    // uebernommen -> lokale Datei weg, sonst wuerde sie bei jedem Lesen erneut gemischt
+    try { fs.rmSync(fileFor(puuid), { force: true }); } catch (e) {}
+  }
+  return progression.getArenaChain(puuid);
 }
 
 function recordTitle(puuid, variant, at = Date.now()) {
   if (!puuid || !TITLE_ORDER.includes(variant)) return false;
-  const s = read(puuid);
-  if (s.titles[variant]) return false;
-  s.titles[variant] = at;
-  try { fs.writeFileSync(fileFor(puuid), JSON.stringify(s)); } catch (e) {}
-  return true;
+  if (read(puuid).titles[variant]) return false;
+  return progression.mergeArenaChain(puuid, { titles: { [variant]: at } });
 }
 
-// v6.20.0: alle je in einer Arena-Challenge geschafften Champions (Platz 1 mit
-// gerolltem Champion) - werden in die naechste Stufe mitgenommen, auch nach
-// einem Reset. { championKey: { at, matchId } }
+// { championKey: { at, matchId } } - nur hinzufuegen
 function rememberWon(puuid, won) {
   if (!puuid || !won) return false;
-  const s = read(puuid);
-  s.won = s.won || {};
-  let changed = false;
-  Object.entries(won).forEach(([k, v]) => { if (!s.won[k]) { s.won[k] = v; changed = true; } });
-  if (changed) try { fs.writeFileSync(fileFor(puuid), JSON.stringify(s)); } catch (e) {}
-  return changed;
+  read(puuid);
+  return progression.mergeArenaChain(puuid, { won });
 }
 function everWon(puuid) {
-  return puuid ? { ...(read(puuid).won || {}) } : {};
+  return puuid ? read(puuid).won : {};
 }
 
 function titles(puuid) {
-  const s = puuid ? read(puuid) : { titles: {} };
-  return TITLE_ORDER.map(id => ({ id, at: s.titles[id] || null }));
+  const t = puuid ? read(puuid).titles : {};
+  return TITLE_ORDER.map(id => ({ id, at: t[id] || null }));
 }
 
 module.exports = { recordTitle, titles, rememberWon, everWon };
