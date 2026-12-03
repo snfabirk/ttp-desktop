@@ -1367,13 +1367,42 @@ app.post('/api/challenge/run/import', cloudRoute(async req => {
 const arenaKey = puuid => challengeRuns.runKey(puuid, 'arena');
 function httpError(status, message) { const e = new Error(message); e.status = status; return e; }
 
+// v6.20.0: Stufen-Kette Riot -> Elder -> Ultimate God. Geschaffte Stufen =
+// Titel beim Summoner + die im Lauf mitgereisten (cloud), mitgenommene
+// Champions = alle je geschafften + die des aktuellen Laufs.
+function arenaCleared(puuid, run) {
+  const s = new Set(arenaStats.titles(puuid).filter(t => t.at).map(t => t.id));
+  ((run && run.cleared) || []).forEach(v => s.add(v));
+  return s;
+}
+const arenaCarry = (puuid, run) => ({ ...arenaStats.everWon(puuid), ...((run && run.won) || {}) });
+// Laeuft noch eine Stufe, die laut Kette gesperrt ist (vor v6.20.0 gestartet),
+// wird sie auf Riot God herabgestuft - der Fortschritt wandert mit.
+async function loadArenaRun(puuid) {
+  const key = arenaKey(puuid);
+  const run = await cloud.getChallengeRun(key);
+  if (!run) return null;
+  arenaStats.rememberWon(puuid, run.won);
+  if (!arena.unlockedVariants(arenaCleared(puuid, run)).includes(run.variant)) {
+    const champs = await arena.allChampions();
+    if (champs.list && champs.list.length >= 100) {
+      arena.downgradeRun(run, champs.list, arenaCarry(puuid, run));
+      challengeRuns.setRun(key, run);
+    }
+  }
+  return run;
+}
+function arenaChain(puuid, run) {
+  return { unlocked: arena.unlockedVariants(arenaCleared(puuid, run)), carry: Object.keys(arenaCarry(puuid, run)).length };
+}
+
 app.get('/api/arena/availability', cloudRoute(async req => arena.availability({ force: req.query.force === '1' })));
 
 app.get('/api/arena/run', cloudRoute(async req => {
   const puuid = String(req.query.puuid || '');
   if (!puuid) throw httpError(400, 'puuid is required.');
-  const run = await cloud.getChallengeRun(arenaKey(puuid));
-  return { run: run ? { variant: run.variant, since: run.since } : null };
+  const run = await loadArenaRun(puuid);
+  return { run: run ? { variant: run.variant, since: run.since } : null, ...arenaChain(puuid, run) };
 }));
 
 app.post('/api/arena/start', cloudRoute(async req => {
@@ -1382,10 +1411,31 @@ app.post('/api/arena/start', cloudRoute(async req => {
   if (!arena.VARIANTS[variant]) throw httpError(400, 'Unknown arena challenge.');
   const avail = await arena.availability();
   if (!avail.arena.available) throw httpError(409, 'Arena is currently not in the game.');
-  if (await cloud.getChallengeRun(arenaKey(puuid))) throw httpError(409, 'This summoner already has an Arena challenge running.');
   const champs = await arena.allChampions();
   if (!champs.list || champs.list.length < 100) throw httpError(503, 'Champion list not available - try again in a moment.');
-  challengeRuns.setRun(arenaKey(puuid), arena.newRun(variant, champs.list));
+  const existing = await loadArenaRun(puuid);
+  const cleared = arenaCleared(puuid, existing);
+  if (!arena.unlockedVariants(cleared).includes(variant)) {
+    const prev = arena.CHAIN[arena.CHAIN.indexOf(variant) - 1];
+    throw httpError(409, `Clear ${arena.VARIANTS[prev].name} first.`);
+  }
+  // v6.20.0: eine geschaffte Stufe darf direkt durch die naechste ersetzt werden
+  if (existing) {
+    const done = arena.view(existing, champs.list, [], progression.berlinDayKey()).completed;
+    if (!done || variant !== arena.nextVariant(existing.variant)) throw httpError(409, 'This summoner already has an Arena challenge running.');
+  }
+  const run = arena.newRun(variant, champs.list, Date.now(), arenaCarry(puuid, existing));
+  run.cleared = [...cleared];
+  challengeRuns.setRun(arenaKey(puuid), run);
+  return { ok: true };
+}));
+
+// Herabstufungs-Hinweis gesehen (v6.20.0)
+app.post('/api/arena/downgrade-seen', cloudRoute(async req => {
+  const { puuid } = req.body || {};
+  if (!puuid) throw httpError(400, 'puuid is required.');
+  const run = await loadArenaRun(puuid);
+  if (run && run.downgraded) { run.downgraded = null; challengeRuns.setRun(arenaKey(puuid), run); }
   return { ok: true };
 }));
 
@@ -1404,7 +1454,7 @@ function processArena(puuid) {
   if (arenaBusy.has(puuid)) return arenaBusy.get(puuid);
   const job = (async () => {
     const key = arenaKey(puuid);
-    const run = await cloud.getChallengeRun(key);
+    const run = await loadArenaRun(puuid);
     const champs = await arena.allChampions();
     if (!run) return { run: null, champs, games: [] };
     const startTime = Math.floor(new Date(run.since).getTime() / 1000);
@@ -1433,7 +1483,12 @@ function processArena(puuid) {
     progression.arenaQuests({ credit: true });
     // Geschafft? -> Titel beim Summoner (Profil-Widget "Arena Titles")
     const doneView = arena.view(run, champs.list, [], progression.berlinDayKey());
-    if (doneView.completed) arenaStats.recordTitle(puuid, run.variant);
+    arenaStats.rememberWon(puuid, run.won);
+    if (doneView.completed) {
+      arenaStats.recordTitle(puuid, run.variant);
+      // v6.20.0: im Lauf mitfuehren (reist mit in die Cloud) -> naechste Stufe frei
+      if (!(run.cleared || []).includes(run.variant)) { run.cleared = [...(run.cleared || []), run.variant]; challengeRuns.setRun(key, run); }
+    }
     return { run, champs, games: arenaGames(matches, findMe) };
   })().finally(() => arenaBusy.delete(puuid));
   arenaBusy.set(puuid, job);
@@ -1505,10 +1560,10 @@ function arenaGamesFromCache(puuid, run) {
 }
 
 async function arenaPayload(puuid, { process = true } = {}) {
-  let { run, champs, games } = process ? await processArena(puuid) : { run: await cloud.getChallengeRun(arenaKey(puuid)), champs: await arena.allChampions(), games: [] };
+  let { run, champs, games } = process ? await processArena(puuid) : { run: await loadArenaRun(puuid), champs: await arena.allChampions(), games: [] };
   if (!process && run) games = arenaGamesFromCache(puuid, run);
   if (process) try { await processArenaRank(puuid); } catch (e) { /* naechster Takt */ }
-  const base = { champions: champs.list, ddragonVersion: champs.version, quests: progression.arenaQuests(), rank: arenaRank.view(puuid) };
+  const base = { champions: champs.list, ddragonVersion: champs.version, quests: progression.arenaQuests(), rank: arenaRank.view(puuid), ...arenaChain(puuid, run) };
   if (!run) return { ...base, run: null };
   let riotGod = null;
   if (process) try {

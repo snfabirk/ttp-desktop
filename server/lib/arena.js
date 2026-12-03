@@ -163,14 +163,66 @@ function roll(run, champions, now = Date.now()) {
   return true;
 }
 
-function newRun(variant, champions, now = Date.now()) {
+// v6.20.0 (Nutzer 2026-12-03): die Stufen sind eine Kette. Riot God ist
+// immer offen, Elder God erst nach Riot God, Ultimate God erst nach Elder God.
+// Jeder schon geschaffte Champion wird in die naechste Stufe mitgenommen:
+// Elder God = die 60 aus Riot God + 40 neue zufaellige, Ultimate God = alle,
+// die 100 aus Elder God schon abgehakt. Ohne das waere die Kette endlos.
+const CHAIN = ['riot', 'elder', 'ultimate'];
+// cleared: Set/Array geschaffter Stufen -> freigeschaltete Stufen
+function unlockedVariants(cleared) {
+  const c = new Set(cleared || []);
+  const out = ['riot'];
+  if (c.has('riot') || c.has('elder') || c.has('ultimate')) out.push('elder');
+  if (c.has('elder') || c.has('ultimate')) out.push('ultimate');
+  return out;
+}
+const nextVariant = v => CHAIN[CHAIN.indexOf(v) + 1] || null;
+
+// carried: { key: { at, matchId } } = alle bisher geschafften Champions.
+// Pool: zuerst die mitgenommenen, dann prefer (z.B. das gerollte Paar), dann
+// zufaellig aufgefuellt. Nur Champions, die es (noch) gibt.
+function newRun(variant, champions, now = Date.now(), carried = {}, prefer = []) {
   const v = VARIANTS[variant] || VARIANTS.riot;
+  const all = champions.map(c => c.key);
+  const exists = new Set(all);
+  const carriedKeys = Object.keys(carried || {}).filter(k => exists.has(k));
+  let pool = null;
+  if (v.target != null) {
+    const picked = shuffled(carriedKeys).slice(0, v.target);
+    const have = new Set(picked);
+    prefer.map(String).filter(k => exists.has(k) && !have.has(k)).forEach(k => { if (picked.length < v.target) { picked.push(k); have.add(k); } });
+    shuffled(all.filter(k => !have.has(k))).slice(0, v.target - picked.length).forEach(k => picked.push(k));
+    pool = picked;
+  }
+  const inPool = new Set(pool || all);
+  const won = {};
+  carriedKeys.filter(k => inPool.has(k)).forEach(k => { won[k] = carried[k]; });
   const run = {
     mode: 'arena', since: new Date(now).toISOString(), variant: v.id,
-    pool: v.target == null ? null : shuffled(champions.map(c => c.key)).slice(0, v.target),
-    won: {}, roll: null, processed: [], rerollDay: null
+    pool, won, roll: null, processed: [], rerollDay: null,
+    carried: Object.keys(won).length
   };
   return run; // erstes Paar rollt der Spieler selbst
+}
+
+// Lauf auf einer noch gesperrten Stufe (vor v6.20.0 gestartet) -> auf Riot God
+// herabstufen. Alle geschafften Champions bleiben (mitgenommen), Zeitraum,
+// gewertete Spiele, Tages-Reroll und ein noch passendes Paar bleiben stehen.
+function downgradeRun(run, champions, carried, now = Date.now()) {
+  const from = run.variant;
+  const keepPair = run.roll && !run.roll.spent ? run.roll.champs : [];
+  const fresh = newRun('riot', champions, now, carried, keepPair);
+  const pool = new Set(fresh.pool);
+  run.variant = 'riot';
+  run.pool = fresh.pool;
+  run.won = { ...carried, ...run.won };
+  run.carried = fresh.carried;
+  // Ein schon gespieltes Paar bleibt (Ergebnis wird nachgewertet und
+  // mitgenommen), ein noch offenes mit Champions ausserhalb des Pools faellt weg
+  if (run.roll && !run.roll.spent && !run.roll.played && run.roll.champs.some(k => !pool.has(k) || run.won[k])) run.roll = null;
+  run.downgraded = { from, carried: fresh.carried, at: now };
+  return run;
 }
 
 // Arbeitet neue Arena-Spiele (aelteste zuerst) gegen den Lauf ab. Veraendert
@@ -217,11 +269,14 @@ function advanceRun(run, matches, findMe, champions) {
   return xpGames;
 }
 
-function canReroll(run, today) {
-  return livePair(run) && run.rerollDay !== today;
+// v6.20.0: nur wenn es ausser dem Paar noch etwas anderes gibt - sonst
+// wuerde ein Reroll dieselben Champions (bzw. den letzten) wieder bringen
+function canReroll(run, today, champions) {
+  if (!livePair(run) || run.rerollDay === today) return false;
+  return !champions || remainingKeys(run, champions).some(k => !run.roll.champs.includes(k));
 }
 function reroll(run, champions, today, now = Date.now()) {
-  if (!canReroll(run, today)) return false;
+  if (!canReroll(run, today, champions)) return false;
   const avoid = run.roll ? run.roll.champs : [];
   rollPair(run, champions, now, avoid);
   run.rerollDay = today;
@@ -287,10 +342,12 @@ function view(run, champions, games, today) {
   return {
     variant: run.variant, variantName: (VARIANTS[run.variant] || VARIANTS.riot).name,
     since: run.since, target, count, completed: target > 0 && count >= target,
+    next: nextVariant(run.variant), carried: run.carried || 0, downgraded: run.downgraded || null,
     hidden, slots,
     roll: run.roll ? { seq: run.roll.seq, at: run.roll.at, spent: run.roll.spent, played: run.roll.played && !run.roll.spent ? { key: run.roll.played.key, name: (byKey.get(run.roll.played.key) || {}).name || '' } : null, replaced: (run.roll.replaced || []).map(r => ({ from: (byKey.get(r.from) || {}).name || '', to: (byKey.get(r.to) || {}).name || '', reason: r.reason })), champs: run.roll.champs.map(k => byKey.get(k) || { key: k, id: '', name: '' }) } : null,
     needsRoll: needsRoll(run, champions),
-    canReroll: canReroll(run, today),
+    canReroll: canReroll(run, today, champions),
+    rerollUsed: run.rerollDay === today,
     totalGames: games.length,
     firstPlaces: games.filter(g => g.placement === 1).length,
     avgPlacement: games.length ? Math.round((games.reduce((s, g) => s + g.placement, 0) / games.length) * 10) / 10 : null,
@@ -299,4 +356,4 @@ function view(run, champions, games, today) {
   };
 }
 
-module.exports = { ARENA_QUEUES, arenaQueues, VARIANTS, MIN_GAME_SECONDS, allChampions, availability, newRun, advanceRun, roll, reroll, replaceUnavailable, hasActivePair, livePair, needsRoll, markPlayed, awaitingResult, view, targetFor };
+module.exports = { CHAIN, unlockedVariants, nextVariant, downgradeRun, ARENA_QUEUES, arenaQueues, VARIANTS, MIN_GAME_SECONDS, allChampions, availability, newRun, advanceRun, roll, reroll, replaceUnavailable, hasActivePair, livePair, needsRoll, markPlayed, awaitingResult, view, targetFor };

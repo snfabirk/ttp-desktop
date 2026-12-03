@@ -27,6 +27,14 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.20.0',
+      date: '2026-12-03',
+      notable: [
+        'Arena challenges now unlock one after another: Riot God first, then Elder God, then Ultimate God. Every champion you already won carries over - Elder God keeps your 60 from Riot God and adds 40 new ones, Ultimate God keeps your 100.',
+        'Already running Elder God or Ultimate God without having cleared the step before? Your challenge continues as Riot God, and every champion you won so far comes with you.'
+      ]
+    },
+    {
       version: '6.19.2',
       date: '2026-11-29',
       notable: [],

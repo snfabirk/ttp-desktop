@@ -70,7 +70,12 @@ function cleanRun(run) {
         champs: p.champs.map(String).slice(0, 2), at: Number(p.at) || 0,
         played: p.played ? { key: String(p.played.key || ''), at: Number(p.played.at) || 0 } : null
       })) : [],
-      rerollDay: run.rerollDay || null
+      rerollDay: run.rerollDay || null,
+      // v6.20.0: Stufen-Kette - mitgenommene Champions, geschaffte Stufen
+      // (reist mit dem Lauf in die Cloud) und Herabstufungs-Hinweis
+      carried: Number(run.carried) || 0,
+      cleared: Array.isArray(run.cleared) ? run.cleared.filter(v => ARENA_VARIANTS.includes(v)) : [],
+      downgraded: run.downgraded && ARENA_VARIANTS.includes(run.downgraded.from) ? { from: run.downgraded.from, carried: Number(run.downgraded.carried) || 0, at: Number(run.downgraded.at) || 0 } : null
     };
   }
   const champions = Array.isArray(run.champions)
