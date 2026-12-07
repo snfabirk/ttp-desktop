@@ -104,11 +104,24 @@ function writeSync(userId, s) { fs.mkdirSync(path.dirname(syncFile(userId)), { r
 
 let pushTimer = null;
 let pushing = false;
+// (v6.22.0) Waehrend ein Geschenk/Tausch online geprueft wird, darf der neue Stand
+// noch nicht hochgehen - die Datenbank prueft den Besitz am Online-Stand VOR der Aktion.
+let pushHold = 0;
+async function withPushHold(fn) {
+  pushHold++;
+  try { return await fn(); } finally {
+    pushHold--;
+    if (!pushHold && current && readSync(current.id).dirty) { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 500); }
+  }
+}
+// Der Plausibilitaets-Waechter (supabase/011) hat den letzten Upload abgelehnt
+let rejectedPush = null;
 // Isolierte Testinstanz (TTP_TEST_NO_PUSH=1): nichts in die Cloud schreiben
 // (v6.10.1) bei jedem Aufruf neu lesen - electron-main setzt es fuer jede Instanz mit eigenem --user-data-dir
 const noPush = () => process.env.TTP_TEST_NO_PUSH === '1';
 async function pushNow() {
   if (!current || pushing || noPush()) return;
+  if (pushHold) { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 1000); return; }
   pushing = true;
   const userId = current.id;
   try {
@@ -118,7 +131,12 @@ async function pushNow() {
       .select('updated_at').single();
     if (error) throw error;
     writeSync(userId, { dirty: false, at: row.updated_at });
+    rejectedPush = null;
   } catch (e) {
+    if (/TTP_IMPLAUSIBLE/.test(String(e && e.message))) {
+      rejectedPush = { at: new Date().toISOString(), reason: String(e.message).replace(/^.*TTP_IMPLAUSIBLE:\s*/, '') };
+      console.warn('Progress upload rejected by the server:', e.message);
+    }
     noteNetworkError(e);
   } finally {
     pushing = false;
@@ -383,7 +401,6 @@ async function updateAccount({ username, password, email }) {
 const pendingVerifications = new Map(); // puuid -> { target, gameName, tagLine, expires }
 // Nutzerwunsch: hoechstens 5 Summoner pro Profil (zusaetzlich per DB-Trigger)
 const MAX_RIOT_ACCOUNTS = 5;
-const STARTER_ICONS = Array.from({ length: 29 }, (_, i) => i); // Icons 0-28 hat jeder Account
 
 async function listRiotAccounts() {
   if (!current) return [];
@@ -401,57 +418,69 @@ async function listRiotAccounts() {
 function limitError() {
   const err = new Error(`You can link up to ${MAX_RIOT_ACCOUNTS} summoners - unlink one first.`); err.status = 400; return err;
 }
-async function linkVerified(puuid, gameName, tagLine) {
-  try {
-    const existing = await listRiotAccounts();
-    if (existing.length >= MAX_RIOT_ACCOUNTS) throw limitError();
-    const { error } = await supabase.from('riot_accounts').insert({
-      user_id: current.id, puuid, game_name: gameName, tag_line: tagLine, is_active: existing.length === 0
-    });
-    if (error) {
-      if (/at most 5/i.test(error.message || '')) throw limitError();
-      if (error.code === '23505') { const err = new Error('This summoner is already linked to another profile.'); err.status = 400; throw err; }
-      throw error;
-    }
-    pendingVerifications.delete(puuid);
-    return { verified: true, accounts: await listRiotAccounts() };
-  } catch (e) { throw friendly(e); }
+// Besitz-Nachweis (v6.22.0): prueft der SERVER (Edge Function riot-link, supabase/
+// functions) ueber das Profil-Icon bei Riot - die App selbst darf keine Summoner mehr
+// eintragen (supabase/011). Ist der League-Client mit genau diesem Account offen,
+// stellt die App das Ziel-Icon selbst ein und danach das alte wieder her.
+async function riotLink(body) {
+  const { data, error } = await supabase.functions.invoke('riot-link', { body });
+  if (error) {
+    let msg = null, status = 500;
+    try {
+      const res = error.context;
+      status = res && res.status ? res.status : 500;
+      msg = (await res.json()).error;
+    } catch (e) {}
+    if (status === 404 && !msg) msg = 'Linking summoners is being updated on the server - please try again later.';
+    const err = new Error(msg || String(error.message || error));
+    err.status = status >= 400 && status < 500 ? 400 : status;
+    if (!msg) noteNetworkError(error);
+    throw err;
+  }
+  return data;
+}
+async function restoreIcon(puuid) {
+  const p = pendingVerifications.get(puuid);
+  if (!p || !p.auto || p.restored) return;
+  p.restored = true;
+  const client = await lcu.currentSummoner();
+  if (lcu.sameRiotId(client, p.gameName, p.tagLine) && client.profileIconId === p.target) await lcu.setProfileIcon(p.originalIcon);
 }
 
-// Besitz-Nachweis (v5.33.0): 1) League-Client auf diesem PC ist mit genau
-// diesem Account eingeloggt -> sofort verknuepft. 2) Sonst Profil-Icon auf ein
-// vorgegebenes aendern; geprueft wird ueber den Client (sofort) und die
-// Riot-Web-API (kann stark verzoegert sein).
 async function startVerification({ gameName, tagLine, riot }) {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
-  const account = await riot.getAccount(gameName, tagLine);
   const existing = await listRiotAccounts();
-  if (existing.some(a => a.puuid === account.puuid)) { const err = new Error('This summoner is already linked to your profile.'); err.status = 400; throw err; }
   if (existing.length >= MAX_RIOT_ACCOUNTS) throw limitError();
+  const r = await riotLink({ action: 'start', gameName, tagLine, platform: riot.platform, region: riot.region });
+  const pending = { target: r.targetIcon, gameName: r.gameName, tagLine: r.tagLine, expires: Date.now() + 30 * 60 * 1000, auto: false, originalIcon: r.currentIcon };
+  // League-Client mit diesem Account offen -> Icon automatisch umstellen
   const client = await lcu.currentSummoner();
-  if (lcu.sameRiotId(client, account.gameName, account.tagLine)) {
-    return { ...(await linkVerified(account.puuid, account.gameName, account.tagLine)), via: 'client' };
+  if (lcu.sameRiotId(client, r.gameName, r.tagLine)) {
+    pending.originalIcon = client.profileIconId;
+    pending.auto = await lcu.setProfileIcon(r.targetIcon);
   }
-  const summoner = await riot.getSummoner(account.puuid);
-  const options = STARTER_ICONS.filter(i => i !== summoner.profileIconId);
-  const target = options[Math.floor(Math.random() * options.length)];
-  pendingVerifications.set(account.puuid, { target, gameName: account.gameName, tagLine: account.tagLine, expires: Date.now() + 30 * 60 * 1000 });
-  return { verified: false, puuid: account.puuid, gameName: account.gameName, tagLine: account.tagLine, currentIcon: summoner.profileIconId, targetIcon: target };
+  pendingVerifications.set(r.puuid, pending);
+  return { verified: false, auto: pending.auto, puuid: r.puuid, gameName: r.gameName, tagLine: r.tagLine, currentIcon: r.currentIcon, targetIcon: r.targetIcon };
 }
 
-async function checkVerification({ puuid, riot }) {
+async function checkVerification({ puuid }) {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
   const pending = pendingVerifications.get(puuid);
-  if (!pending || pending.expires < Date.now()) { const err = new Error('This check expired - please start again.'); err.status = 400; throw err; }
-  const client = await lcu.currentSummoner();
-  if (lcu.sameRiotId(client, pending.gameName, pending.tagLine)) {
-    return { ...(await linkVerified(puuid, pending.gameName, pending.tagLine)), via: 'client' };
+  let r;
+  try { r = await riotLink({ action: 'check', puuid }); } catch (e) {
+    if (/expired/i.test(e.message)) { await restoreIcon(puuid); pendingVerifications.delete(puuid); }
+    throw e;
   }
-  const summoner = await riot.getSummoner(puuid);
-  if (summoner.profileIconId !== pending.target) {
-    return { verified: false, currentIcon: summoner.profileIconId, targetIcon: pending.target };
-  }
-  return { ...(await linkVerified(puuid, pending.gameName, pending.tagLine)), via: 'icon' };
+  if (!r.verified) return { verified: false, auto: !!(pending && pending.auto), currentIcon: r.currentIcon, targetIcon: r.targetIcon };
+  await restoreIcon(puuid);
+  pendingVerifications.delete(puuid);
+  return { verified: true, via: pending && pending.auto ? 'client' : 'icon', accounts: await listRiotAccounts() };
+}
+
+async function cancelVerification({ puuid }) {
+  await restoreIcon(String(puuid || ''));
+  pendingVerifications.delete(String(puuid || ''));
+  return { ok: true };
 }
 
 async function setActiveRiotAccount(id) {
@@ -500,7 +529,7 @@ function linkedRiotAccounts() {
   if (!current) return [];
   return (readAuthFile().ttpRiot || []).filter(a => a.user_id === current.id);
 }
-function getConnection() { return { status: connection, checkedAt: lastCheck }; }
+function getConnection() { return { status: connection, checkedAt: lastCheck, rejectedPush }; }
 
 // ----- Freunde (v6.1.0, supabase/005-friends.sql) -----
 // Gefunden wird nur ueber den TTP-Benutzernamen (Riot-Namen lassen sich
@@ -670,6 +699,7 @@ async function sendBoosterGift({ to, set, qty, message }) {
   const msg = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   if (!to || to === current.id) { const err = new Error('Pick a friend to send it to.'); err.status = 400; throw err; }
   needId(to, 'Pick a friend to send it to.');
+  return withPushHold(async () => {
   const taken = progression.takeBoostersForGift(set, qty);
   if (!taken.ok) { const err = new Error(taken.error); err.status = 400; throw err; }
   try {
@@ -677,6 +707,7 @@ async function sendBoosterGift({ to, set, qty, message }) {
     if (error) {
       // RLS lehnt ab = keine Freunde (mehr)
       if (/row-level security/i.test(error.message || '')) { const err = new Error('You can only send gifts to friends.'); err.status = 400; throw err; }
+      if (/online inventory|sent a lot/i.test(error.message || '')) { const err = new Error(error.message); err.status = 400; throw err; }
       throw error;
     }
     return { ok: true, owned: taken.owned };
@@ -684,6 +715,7 @@ async function sendBoosterGift({ to, set, qty, message }) {
     progression.returnGiftBoosters(set, qty);
     throw friendly(e);
   }
+  });
 }
 // Offene Geschenke beobachten: Supabase Realtime meldet neue Zeilen sofort
 // (RLS: nur eigene), dazu alle 60 s ein Abgleich als Rueckfallebene. Die
@@ -756,19 +788,22 @@ async function createTrade({ to, give, want, message }) {
   if (!to || to === current.id) throw badReq('Pick a friend to trade with.');
   needId(to, 'Pick a friend to trade with.');
   const msg = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
+  return withPushHold(async () => {
   const res = progression.tradeReserve(g, w);
   if (!res.ok) throw badReq(res.error);
   try {
     const { error } = await supabase.from('sticker_trades').insert({ proposer: current.id, partner: to, give: g, want: w, message: msg });
     if (error) {
       if (/row-level security/i.test(error.message || '')) throw badReq('You can only trade with friends.');
+      if (/online collection|too many open|a lot of trade/i.test(error.message || '')) throw badReq(error.message);
       throw error;
     }
     return { ok: true };
   } catch (e) {
     progression.tradeUnreserve(g, w);
-    throw friendly(e);
+    throw e.status === 400 ? e : friendly(e);
   }
+  });
 }
 async function decideTrade(id, decision) {
   needUser();
@@ -781,16 +816,18 @@ async function decideTrade(id, decision) {
     const g = progression.normTradeItems(row.give) || [], w = progression.normTradeItems(row.want) || [];
     if (decision === 'accepted') {
       if (row.partner !== current.id) throw badReq('Only the other player can accept this.');
-      const took = progression.tradeAcceptTake(g, w);
-      if (!took.ok) throw badReq(took.error);
-      let done = null;
-      try {
-        const r = await supabase.rpc('decide_sticker_trade', { trade_id: id, decision });
-        if (r.error) throw r.error;
-        done = (r.data || [])[0];
-      } catch (e) { progression.tradeAcceptRollback(g, w); throw e; }
-      if (!done) { progression.tradeAcceptRollback(g, w); throw badReq('This offer is no longer open.'); }
-      progression.tradeReceive(g);
+      await withPushHold(async () => {
+        const took = progression.tradeAcceptTake(g, w);
+        if (!took.ok) throw badReq(took.error);
+        let done = null;
+        try {
+          const r = await supabase.rpc('decide_sticker_trade', { trade_id: id, decision });
+          if (r.error) throw (/online collection/i.test(r.error.message || '') ? badReq(r.error.message) : r.error);
+          done = (r.data || [])[0];
+        } catch (e) { progression.tradeAcceptRollback(g, w); throw e; }
+        if (!done) { progression.tradeAcceptRollback(g, w); throw badReq('This offer is no longer open.'); }
+        progression.tradeReceive(g);
+      });
     } else {
       const r = await supabase.rpc('decide_sticker_trade', { trade_id: id, decision });
       if (r.error) throw r.error;
@@ -882,7 +919,7 @@ async function getFriendProfile(userId) {
 
 module.exports = {
   restoreSession, signUp, signIn, signOut, requestPasswordReset, completePasswordReset, updateAccount,
-  listRiotAccounts, startVerification, checkVerification, setActiveRiotAccount, removeRiotAccount,
+  listRiotAccounts, startVerification, checkVerification, cancelVerification, setActiveRiotAccount, removeRiotAccount,
   getCurrent, getConnection, checkConnection, linkedRiotAccounts, usernameAvailable, MAX_RIOT_ACCOUNTS, getChallengeRun, activeRiotAccount, setAvatar,
   searchUsers, listFriends, sendFriendRequest, acceptFriendRequest, removeFriendship, publishProfile, getFriendProfile, friendsActivity,
   sendBoosterGift, claimBoosterGifts, onGiftsChange, getPendingGifts, refreshPendingGifts, getNotices,

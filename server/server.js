@@ -1371,7 +1371,10 @@ const riotForCloud = {
     if (!config.apiKey) { const e = new Error('No Riot API key set - add one in Settings first.'); e.status = 400; throw e; }
     return getAccountByRiotId(gameName, tagLine, config.apiKey, REGION);
   },
-  getSummoner: puuid => getSummonerByPuuid(puuid, config.apiKey, PLATFORM)
+  getSummoner: puuid => getSummonerByPuuid(puuid, config.apiKey, PLATFORM),
+  // v6.22.0: die Verknuepfung prueft der Server (Edge Function) - er braucht nur die Region
+  platform: PLATFORM,
+  region: REGION
 };
 function cloudRoute(fn) {
   return async (req, res) => {
@@ -1801,6 +1804,7 @@ app.get('/api/arena/live', (req, res) => {
 app.get('/api/riot-accounts', cloudRoute(async () => ({ accounts: await cloud.listRiotAccounts() })));
 app.post('/api/riot-accounts/verify/start', cloudRoute(async req => cloud.startVerification({ ...(req.body || {}), riot: riotForCloud })));
 app.post('/api/riot-accounts/verify/check', cloudRoute(async req => cloud.checkVerification({ ...(req.body || {}), riot: riotForCloud })));
+app.post('/api/riot-accounts/verify/cancel', cloudRoute(async req => cloud.cancelVerification(req.body || {})));
 app.post('/api/riot-accounts/active', cloudRoute(async req => ({ accounts: await cloud.setActiveRiotAccount((req.body || {}).id) })));
 app.post('/api/riot-accounts/remove', cloudRoute(async req => ({ accounts: await cloud.removeRiotAccount((req.body || {}).id) })));
 

@@ -128,13 +128,13 @@
       <p class="msg" id="riotMsg"></p>
 
       <div class="verify" id="verify" hidden>
-        <p>To prove <b id="vName"></b> is yours, change its profile icon in the League client to the one below. You can switch back right after.</p>
+        <p id="vIntro">To prove <b id="vName"></b> is yours, change its profile icon in the League client to the one below. You can switch back right after.</p>
         <div class="icons">
           <figure><img id="vCurrent" alt="">current</figure>
           <span class="arrow">→</span>
           <figure class="target"><img id="vTarget" alt="">change to this</figure>
         </div>
-        <p>League client: click your profile picture (top right) → pick this icon → save. Or simply log into this account in the League client on this PC. The app checks automatically every 15 seconds.</p>
+        <p id="vHow">League client: click your profile picture (top right) → pick this icon → save. The app checks automatically every 15 seconds - Riot's servers can take a few minutes to show the new icon.</p>
         <div class="row">
           <button class="btn solid" id="verifyBtn">Check now</button>
           <button class="btn danger" id="verifyCancel">Cancel</button>
@@ -216,7 +216,7 @@
       $('verify').hidden = true;
       $('riotInput').value = '';
       say($('riotMsg'), r.via === 'client'
-        ? `${name} is linked - confirmed via your League client.`
+        ? `${name} is linked - your old profile icon is back.`
         : `${name} is linked. You can change your icon back now.`, true);
       pending = null;
       if (wasFirst) window.ttpAdoptSummoner(accounts[0]);
@@ -231,7 +231,9 @@
         if (r.verified) { linked(r, name); return; }
         $('vCurrent').src = window.ttpProfileIcon(r.currentIcon);
         const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        say($('verifyMsg'), `Not seen yet (last check ${at}). Riot's servers can be slow to show a new icon - logging into this account in the League client links it instantly.`);
+        say($('verifyMsg'), r.auto
+          ? `Waiting for Riot to confirm the new icon (last check ${at}). This can take a few minutes - you can keep using the app.`
+          : `Not seen yet (last check ${at}). Riot's servers can take a few minutes to show a new icon.`);
       } catch (e) {
         say($('verifyMsg'), e.message);
         if (/expired/i.test(e.message)) { clearInterval(pollTimer); pollTimer = null; }
@@ -248,6 +250,10 @@
           linked(r, `${parts[0].trim()}#${parts[1].trim()}`);
         } else {
           pending = r;
+          $('vIntro').innerHTML = r.auto
+            ? 'Your League client is open with <b id="vName"></b> - the app has set the icon below for you. Riot now confirms it, then your old icon comes back automatically.'
+            : 'To prove <b id="vName"></b> is yours, change its profile icon in the League client to the one below. You can switch back right after.';
+          $('vHow').hidden = !!r.auto;
           $('vName').textContent = `${pending.gameName}#${pending.tagLine}`;
           $('vCurrent').src = window.ttpProfileIcon(pending.currentIcon);
           $('vTarget').src = window.ttpProfileIcon(pending.targetIcon);
@@ -259,7 +265,10 @@
       } catch (e) { say($('riotMsg'), e.message); }
       $('riotStartBtn').disabled = false;
     });
-    $('verifyCancel').addEventListener('click', () => { clearInterval(pollTimer); pollTimer = null; pending = null; $('verify').hidden = true; });
+    $('verifyCancel').addEventListener('click', () => {
+      if (pending) api('/api/riot-accounts/verify/cancel', { puuid: pending.puuid }).catch(() => {});
+      clearInterval(pollTimer); pollTimer = null; pending = null; $('verify').hidden = true;
+    });
     $('verifyBtn').addEventListener('click', async () => {
       const btn = $('verifyBtn');
       btn.disabled = true;

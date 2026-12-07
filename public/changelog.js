@@ -27,6 +27,14 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.22.0',
+      date: '2026-12-07',
+      notable: [
+        'Linking a summoner is now confirmed by the online server. If your League client is open with that account, the app changes the profile icon for you and puts your old one back afterwards - Riot can take a few minutes to confirm.',
+        'Gifts and sticker trades are now checked online: you can only give away boosters and stickers that are really in your collection.'
+      ]
+    },
+    {
       version: '6.21.0',
       date: '2026-12-07',
       notable: [

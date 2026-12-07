@@ -483,9 +483,10 @@ document.addEventListener('load', e => {
 
   // Banner, wenn der Online-Server nicht erreichbar ist (Nutzerwunsch: damit
   // der Entwickler es mitbekommt und die Verbindung wiederherstellt).
-  function showConnBanner(status) {
+  // (v6.22.0) rejected = der Plausibilitaets-Waechter hat den letzten Upload abgelehnt
+  function showConnBanner(status, rejected) {
     let el = document.getElementById('connBanner');
-    if (status !== 'offline' && status !== 'unreachable') { if (el) el.remove(); return; }
+    if (status !== 'offline' && status !== 'unreachable' && !rejected) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement('div');
       el.id = 'connBanner';
@@ -494,7 +495,9 @@ document.addEventListener('load', e => {
     }
     el.textContent = status === 'offline'
       ? "You're offline - your progress is saved on this PC and syncs when you're back online."
-      : '⚠ Online server unreachable - profile sync is paused. The developer needs to restore the server connection.';
+      : status === 'unreachable'
+        ? '⚠ Online server unreachable - profile sync is paused. The developer needs to restore the server connection.'
+        : '⚠ The online server did not accept your latest progress (it grew faster than usual). It is safe on this PC - please tell the developer.';
   }
 
   async function initAccount() {
@@ -531,12 +534,12 @@ document.addEventListener('load', e => {
         try { if (await syncRun(active.puuid)) { location.reload(); return; } } catch (e) {}
       }
       renderSwitcher(me);
-      showConnBanner(me.connection && me.connection.status);
+      showConnBanner(me.connection && me.connection.status, me.connection && me.connection.rejectedPush);
       document.dispatchEvent(new CustomEvent('ttp-account', { detail: me }));
       window.ttpPublishProfile(false);
     } catch (e) {}
     window.ttpEveryMinute(async () => {
-      try { showConnBanner((await (await fetch('/api/cloud/status')).json()).status); } catch (e) {}
+      try { const c = await (await fetch('/api/cloud/status')).json(); showConnBanner(c.status, c.rejectedPush); } catch (e) {}
     });
   }
 

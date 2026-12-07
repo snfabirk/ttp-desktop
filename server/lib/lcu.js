@@ -59,6 +59,25 @@ async function currentSummoner() {
   return { gameName: s.gameName, tagLine: s.tagLine, profileIconId: s.profileIconId };
 }
 
+// Profil-Icon im Client setzen (v6.22.0, Summoner-Verknuepfung): die App stellt das
+// vom Server vorgegebene Icon selbst ein und danach das alte wieder her. true = ok
+async function setProfileIcon(profileIconId) {
+  const creds = await clientCredentials();
+  if (!creds || !Number.isInteger(profileIconId) || profileIconId < 0) return false;
+  return new Promise(resolve => {
+    const body = JSON.stringify({ profileIconId });
+    const req = https.request({
+      host: '127.0.0.1', port: creds.port, path: '/lol-summoner/v1/current-summoner/icon', method: 'PUT',
+      rejectUnauthorized: false, // der Client nutzt ein selbstsigniertes Zertifikat (nur 127.0.0.1)
+      headers: { Authorization: 'Basic ' + Buffer.from(`riot:${creds.token}`).toString('base64'), 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+      timeout: 5000
+    }, res => { res.resume(); res.on('end', () => resolve(res.statusCode >= 200 && res.statusCode < 300)); });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.end(body);
+  });
+}
+
 function sameRiotId(a, gameName, tagLine) {
   return !!a && a.gameName.toLowerCase() === String(gameName).toLowerCase() && String(a.tagLine).toLowerCase() === String(tagLine).toLowerCase();
 }
@@ -153,4 +172,4 @@ function parseChampSelect(flow, session, disabled, me) {
   };
 }
 
-module.exports = { currentSummoner, sameRiotId, gameQueues, champSelect, clientState, parseChampSelect };
+module.exports = { currentSummoner, setProfileIcon, sameRiotId, gameQueues, champSelect, clientState, parseChampSelect };
