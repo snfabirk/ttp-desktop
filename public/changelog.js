@@ -27,6 +27,13 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.24.0',
+      date: '2026-12-07',
+      notable: [
+        'Linking a summoner no longer needs you to keep clicking "Check now": the app checks on its own in the background - even if you leave the page - and tells you when it’s done. Riot takes about 3-5 minutes to show a new icon.'
+      ]
+    },
+    {
       version: '6.23.0',
       date: '2026-12-07',
       notable: [

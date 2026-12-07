@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.24.0 — 2026-12-07
+
+- Summoner linking UX (user: "5 mins alle 10 sekunden auf check now klicken ist abturnend"; RSO/third-party-code discussed and rejected - keep the icon method): the icon check now runs in the app process (cloud.js runVerifyCheck: every 10 s for the first 5 min, then every 20 s, until the 30-min expiry), independent of the account page; a Windows notification ("Summoner linked") fires on success. /verify/check without `manual` only returns the local state (no Riot call); `manual: true` forces a check (max every 5 s). New GET /api/riot-accounts/verify/status so the account page restores a running check after page changes. Account page: calm waiting box (spinner, elapsed timer, progress bar towards ~5 min, "This takes about 3-5 minutes", last check time, hint after 7 min), "Check now"/"Cancel" demoted to small buttons. Pending checks are cleared on sign-out.
+
 ## 6.23.0 — 2026-12-07
 
 - Developer contact (user request: "alle Spieler sollen mich als Dev als Freund haben, nicht löschbar, zählt nicht als Freund sondern Rubrik Dev"): supabase/013 ttp_dev_id() (= the user's account) and is_friend() is true for any pair containing the dev, so profile visits, gifts, trades and chat work without a friendship row. listFriends returns it as `dev` (filtered out of friends/requests, no remove button, own "Developer" section); the dev himself gets "Player chats" (chat_partners() minus friends) instead. Privacy note: the dev can open every player's public profile snapshot.

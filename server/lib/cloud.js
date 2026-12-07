@@ -331,6 +331,7 @@ async function signIn({ username, password }) {
 
 async function signOut() {
   unwatchGifts();
+  clearVerifications();
   if (current) { clearTimeout(pushTimer); await pushNow(); }
   try { await supabase.auth.signOut(); } catch (e) {}
   fileStorage.removeItem('ttpProfile');
@@ -447,12 +448,78 @@ async function restoreIcon(puuid) {
   if (lcu.sameRiotId(client, p.gameName, p.tagLine) && client.profileIconId === p.target) await lcu.setProfileIcon(p.originalIcon);
 }
 
+// Hintergrund-Pruefung (v6.24.0, Nutzer: "5 min alle 10 s auf Check now klicken
+// ist abturnend"): Riot zeigt ein neues Icon erst nach ca. 3-5 min. Darum prueft
+// der App-Prozess selbst - erst alle 10 s, nach 5 min alle 20 s - weiter, auch
+// wenn die Account-Seite verlassen wird; Erfolg meldet eine Windows-Nachricht.
+const VERIFY_FAST_MS = 10_000, VERIFY_SLOW_MS = 20_000, VERIFY_FAST_PHASE_MS = 5 * 60_000;
+const VERIFY_KEEP_DONE_MS = 10 * 60_000;
+let riotLinkedListener = null;
+function onRiotLinked(fn) { riotLinkedListener = fn; }
+
+function verificationSnapshot(puuid, p) {
+  return {
+    verified: p.status === 'linked', status: p.status, auto: p.auto, puuid, gameName: p.gameName, tagLine: p.tagLine,
+    currentIcon: p.currentIcon, targetIcon: p.target, startedAt: p.startedAt, lastCheck: p.lastCheck,
+    error: p.error || null, via: p.auto ? 'client' : 'icon', accounts: p.status === 'linked' ? p.accounts : undefined
+  };
+}
+function scheduleVerifyPoll(puuid) {
+  const p = pendingVerifications.get(puuid);
+  if (!p || p.status !== 'waiting') return; // fertig: p.timer ist dann der Aufraeum-Timer
+  clearTimeout(p.timer);
+  if (Date.now() > p.expires) { finishVerification(puuid, 'expired'); restoreIcon(puuid).catch(() => {}); return; }
+  const delay = Date.now() - p.startedAt < VERIFY_FAST_PHASE_MS ? VERIFY_FAST_MS : VERIFY_SLOW_MS;
+  p.timer = setTimeout(() => { runVerifyCheck(puuid).catch(() => {}); }, delay);
+}
+function finishVerification(puuid, status) {
+  const p = pendingVerifications.get(puuid);
+  if (!p) return;
+  clearTimeout(p.timer);
+  p.status = status;
+  // kurz behalten, damit die Account-Seite das Ergebnis noch anzeigen kann
+  p.timer = setTimeout(() => { if (pendingVerifications.get(puuid) === p) pendingVerifications.delete(puuid); }, VERIFY_KEEP_DONE_MS);
+}
+async function runVerifyCheck(puuid) {
+  const p = pendingVerifications.get(puuid);
+  if (!p || p.status !== 'waiting') return p;
+  if (!current || current.id !== p.userId) { pendingVerifications.delete(puuid); clearTimeout(p.timer); return null; }
+  if (p.busy) return p.busy;
+  p.busy = (async () => {
+    try {
+      const r = await riotLink({ action: 'check', puuid });
+      p.lastCheck = Date.now();
+      p.error = null;
+      if (!r.verified) { p.currentIcon = r.currentIcon; return; }
+      await restoreIcon(puuid);
+      p.accounts = await listRiotAccounts();
+      finishVerification(puuid, 'linked');
+      if (riotLinkedListener) { try { riotLinkedListener(`${p.gameName}#${p.tagLine}`, p.auto); } catch (e) {} }
+    } catch (e) {
+      p.lastCheck = Date.now();
+      p.error = e.message;
+      if (/expired/i.test(e.message)) { await restoreIcon(puuid); finishVerification(puuid, 'expired'); }
+      // sonst (Riot ausgelastet, Netz weg): einfach weiter warten
+    } finally {
+      p.busy = null;
+      scheduleVerifyPoll(puuid);
+    }
+  })();
+  await p.busy;
+  return p;
+}
+
 async function startVerification({ gameName, tagLine, riot }) {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
   const existing = await listRiotAccounts();
   if (existing.length >= MAX_RIOT_ACCOUNTS) throw limitError();
   const r = await riotLink({ action: 'start', gameName, tagLine, platform: riot.platform, region: riot.region });
-  const pending = { target: r.targetIcon, gameName: r.gameName, tagLine: r.tagLine, expires: Date.now() + 30 * 60 * 1000, auto: false, originalIcon: r.currentIcon };
+  const old = pendingVerifications.get(r.puuid);
+  if (old) clearTimeout(old.timer);
+  const pending = {
+    userId: current.id, target: r.targetIcon, gameName: r.gameName, tagLine: r.tagLine, expires: Date.now() + 30 * 60 * 1000,
+    auto: false, originalIcon: r.currentIcon, currentIcon: r.currentIcon, startedAt: Date.now(), lastCheck: null, status: 'waiting'
+  };
   // League-Client mit diesem Account offen -> Icon automatisch umstellen
   const client = await lcu.currentSummoner();
   if (lcu.sameRiotId(client, r.gameName, r.tagLine)) {
@@ -460,27 +527,42 @@ async function startVerification({ gameName, tagLine, riot }) {
     pending.auto = await lcu.setProfileIcon(r.targetIcon);
   }
   pendingVerifications.set(r.puuid, pending);
-  return { verified: false, auto: pending.auto, puuid: r.puuid, gameName: r.gameName, tagLine: r.tagLine, currentIcon: r.currentIcon, targetIcon: r.targetIcon };
+  scheduleVerifyPoll(r.puuid);
+  return verificationSnapshot(r.puuid, pending);
 }
 
-async function checkVerification({ puuid }) {
+// manual = "Check now": sofort fragen (hoechstens alle 5 s), sonst nur den
+// Stand der Hintergrund-Pruefung liefern.
+async function checkVerification({ puuid, manual }) {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
-  const pending = pendingVerifications.get(puuid);
-  let r;
-  try { r = await riotLink({ action: 'check', puuid }); } catch (e) {
-    if (/expired/i.test(e.message)) { await restoreIcon(puuid); pendingVerifications.delete(puuid); }
-    throw e;
-  }
-  if (!r.verified) return { verified: false, auto: !!(pending && pending.auto), currentIcon: r.currentIcon, targetIcon: r.targetIcon };
-  await restoreIcon(puuid);
-  pendingVerifications.delete(puuid);
-  return { verified: true, via: pending && pending.auto ? 'client' : 'icon', accounts: await listRiotAccounts() };
+  const p = pendingVerifications.get(puuid);
+  if (!p || p.userId !== current.id) { const err = new Error('This check expired - please start again.'); err.status = 400; throw err; }
+  if (manual && p.status === 'waiting' && (!p.lastCheck || Date.now() - p.lastCheck > 5000)) await runVerifyCheck(puuid);
+  return verificationSnapshot(puuid, p);
+}
+
+// laufende Pruefungen des angemeldeten Profils (Account-Seite nach Neuladen/Seitenwechsel)
+function verificationStatus() {
+  if (!current) return { pending: [] };
+  return {
+    pending: [...pendingVerifications.entries()]
+      .filter(([, p]) => p.userId === current.id)
+      .map(([puuid, p]) => verificationSnapshot(puuid, p))
+  };
 }
 
 async function cancelVerification({ puuid }) {
-  await restoreIcon(String(puuid || ''));
-  pendingVerifications.delete(String(puuid || ''));
+  const id = String(puuid || '');
+  const p = pendingVerifications.get(id);
+  if (p) clearTimeout(p.timer);
+  await restoreIcon(id);
+  pendingVerifications.delete(id);
   return { ok: true };
+}
+
+function clearVerifications() {
+  for (const p of pendingVerifications.values()) clearTimeout(p.timer);
+  pendingVerifications.clear();
 }
 
 async function setActiveRiotAccount(id) {
@@ -1023,7 +1105,7 @@ async function sendChat({ to, body }) {
 
 module.exports = {
   restoreSession, signUp, signIn, signOut, requestPasswordReset, completePasswordReset, updateAccount,
-  listRiotAccounts, startVerification, checkVerification, cancelVerification, setActiveRiotAccount, removeRiotAccount,
+  listRiotAccounts, startVerification, checkVerification, cancelVerification, verificationStatus, onRiotLinked, setActiveRiotAccount, removeRiotAccount,
   getCurrent, getConnection, checkConnection, linkedRiotAccounts, usernameAvailable, MAX_RIOT_ACCOUNTS, getChallengeRun, activeRiotAccount, setAvatar,
   searchUsers, listFriends, sendFriendRequest, acceptFriendRequest, removeFriendship, publishProfile, getFriendProfile, friendsActivity,
   sendBoosterGift, claimBoosterGifts, onGiftsChange, getPendingGifts, refreshPendingGifts, getNotices,

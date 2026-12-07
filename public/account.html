@@ -60,6 +60,17 @@
     .icons img { display: block; width: 72px; height: 72px; border-radius: 10px; border: 1px solid var(--border); margin: 0 auto 5px; }
     .icons .target img { width: 96px; height: 96px; border: 2px solid var(--gold); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 40%, transparent); }
     .icons .arrow { color: var(--gold); font-size: 1.4rem; }
+    .wait { margin: 0 0 12px; padding: 12px 14px; border-radius: 9px; background: color-mix(in srgb, var(--input-bg) 60%, transparent); border: 1px solid var(--border); }
+    .wait-head { display: flex; align-items: center; gap: 10px; color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 0.92rem; }
+    .wait-time { margin-left: auto; color: var(--gold); font-family: Georgia, serif; font-variant-numeric: tabular-nums; }
+    .spinner { width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--gold) 25%, transparent); border-top-color: var(--gold); animation: vspin 0.9s linear infinite; }
+    .wait.done .spinner { animation: none; border-color: var(--green); }
+    @keyframes vspin { to { transform: rotate(360deg); } }
+    .wait-bar { height: 4px; margin: 10px 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--border) 70%, transparent); }
+    .wait-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width 1s linear; }
+    .verify .wait-note { margin: 0 0 4px; font-size: 0.8rem; }
+    .verify .wait-sub { margin: 0; min-height: 1.2em; color: var(--text-faint); font-size: 0.72rem; font-style: italic; }
+    .btn.small { padding: 4px 11px; font-size: 0.78rem; }
     .next-cta { display: inline-block; margin-top: 10px; }
     .live { min-height: 1em; font-size: 0.72rem; font-style: italic; color: var(--text-faint); }
     .live.ok { color: var(--green); } .live.bad { color: var(--red); }
@@ -134,10 +145,16 @@
           <span class="arrow">→</span>
           <figure class="target"><img id="vTarget" alt="">change to this</figure>
         </div>
-        <p id="vHow">League client: click your profile picture (top right) → pick this icon → save. The app checks automatically every 15 seconds - Riot's servers can take a few minutes to show the new icon.</p>
+        <p id="vHow">League client: click your profile picture (top right) → pick this icon → save.</p>
+        <div class="wait">
+          <div class="wait-head"><span class="spinner" aria-hidden="true"></span><span id="vWaitTitle">Waiting for Riot</span><span class="wait-time" id="vElapsed">0:00</span></div>
+          <div class="wait-bar"><span id="vBar"></span></div>
+          <p class="wait-note"><b>This takes about 3-5 minutes</b> - Riot's servers only show a new icon after a delay. You don't need to click anything: the app checks on its own, even if you leave this page, and lets you know as soon as it's done.</p>
+          <p class="wait-sub" id="vLast"></p>
+        </div>
         <div class="row">
-          <button class="btn solid" id="verifyBtn">Check now</button>
-          <button class="btn danger" id="verifyCancel">Cancel</button>
+          <button class="btn small" id="verifyBtn">Check now</button>
+          <button class="btn danger small" id="verifyCancel">Cancel</button>
         </div>
         <p class="msg" id="verifyMsg"></p>
       </div>
@@ -206,11 +223,18 @@
 
     // ----- Summoner verknuepfen -----
     // Sofort, wenn der League-Client mit dem Account eingeloggt ist; sonst
-    // Icon-Wechsel, automatisch alle 15 s geprueft, "Check now" mit 10 s
-    // Abklingzeit (Nutzerwunsch: nicht stur warten/klicken muessen).
-    let pending = null, pollTimer = null, cooldownTimer = null;
-    function linked(r, name) {
+    // Icon-Wechsel. v6.24.0 (Nutzer: "5 min alle 10 s auf Check now klicken ist
+    // abturnend"): der App-Prozess prueft selbst im Hintergrund weiter, auch
+    // ohne diese Seite (server/lib/cloud.js); hier nur eine ruhige Warteanzeige
+    // mit Timer + ehrlicher Ansage "ca. 3-5 Minuten". "Check now" ist Nebensache.
+    let pending = null, pollTimer = null, tickTimer = null, cooldownTimer = null;
+    const EXPECTED_MS = 5 * 60 * 1000;
+    function stopWaiting() {
       clearInterval(pollTimer); pollTimer = null;
+      clearInterval(tickTimer); tickTimer = null;
+    }
+    function linked(r, name) {
+      stopWaiting();
       accounts = r.accounts;
       const wasFirst = accounts.length === 1;
       $('verify').hidden = true;
@@ -222,23 +246,72 @@
       if (wasFirst) window.ttpAdoptSummoner(accounts[0]);
       renderRiot();
     }
+    const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    function tick() {
+      if (!pending) return;
+      const el = Date.now() - pending.startedAt;
+      $('vElapsed').textContent = mmss(el);
+      // fuellt sich bis ~5 min auf 90 %, danach nur noch langsam
+      const pct = el < EXPECTED_MS ? (el / EXPECTED_MS) * 90 : 90 + 9 * (1 - Math.exp(-(el - EXPECTED_MS) / EXPECTED_MS));
+      $('vBar').style.width = `${pct.toFixed(1)}%`;
+      $('vWaitTitle').textContent = el > 7 * 60 * 1000 ? 'Still waiting for Riot' : 'Waiting for Riot';
+      const ago = pending.lastCheck ? Math.max(0, Math.round((Date.now() - pending.lastCheck) / 1000)) : null;
+      let sub = ago === null ? 'First check in a few seconds' : ago < 3 ? 'Checked just now' : `Last checked ${ago} s ago`;
+      if (pending.error) sub += ` - ${pending.error}`;
+      else if (el > 7 * 60 * 1000 && !pending.auto) sub += ' - taking longer than usual: is the icon really saved in the client?';
+      $('vLast').textContent = sub;
+    }
+    function apply(r) {
+      if (r.status === 'linked') { linked(r, `${r.gameName}#${r.tagLine}`); return; }
+      if (r.status === 'expired') {
+        stopWaiting(); pending = null; $('verify').hidden = true;
+        say($('riotMsg'), 'The check expired after 30 minutes - please start again.');
+        return;
+      }
+      pending = r;
+      $('vCurrent').src = window.ttpProfileIcon(r.currentIcon);
+      tick();
+    }
+    function showWaiting(r) {
+      pending = r;
+      $('vIntro').innerHTML = r.auto
+        ? 'Your League client is open with <b id="vName"></b> - the app has set the icon below for you. Riot now confirms it, then your old icon comes back automatically.'
+        : 'To prove <b id="vName"></b> is yours, change its profile icon in the League client to the one below. You can switch back right after.';
+      $('vHow').hidden = !!r.auto;
+      $('vName').textContent = `${r.gameName}#${r.tagLine}`;
+      $('vCurrent').src = window.ttpProfileIcon(r.currentIcon);
+      $('vTarget').src = window.ttpProfileIcon(r.targetIcon);
+      say($('verifyMsg'), '');
+      $('verify').hidden = false;
+      renderRiot();
+      stopWaiting();
+      tick();
+      tickTimer = setInterval(tick, 1000);
+      // nur der lokale Stand der Hintergrund-Pruefung - kostet Riot nichts
+      pollTimer = setInterval(async () => {
+        if (!pending) return;
+        try { apply(await api('/api/riot-accounts/verify/check', { puuid: pending.puuid })); }
+        catch (e) { stopWaiting(); pending = null; $('verify').hidden = true; say($('riotMsg'), e.message); renderRiot(); }
+      }, 3000);
+    }
     async function check(manual) {
       if (!pending) return;
-      if (manual) say($('verifyMsg'), 'Checking …', true);
+      say($('verifyMsg'), 'Checking …', true);
       try {
-        const name = `${pending.gameName}#${pending.tagLine}`;
-        const r = await api('/api/riot-accounts/verify/check', { puuid: pending.puuid });
-        if (r.verified) { linked(r, name); return; }
-        $('vCurrent').src = window.ttpProfileIcon(r.currentIcon);
-        const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        say($('verifyMsg'), r.auto
-          ? `Waiting for Riot to confirm the new icon (last check ${at}). This can take a few minutes - you can keep using the app.`
-          : `Not seen yet (last check ${at}). Riot's servers can take a few minutes to show a new icon.`);
-      } catch (e) {
-        say($('verifyMsg'), e.message);
-        if (/expired/i.test(e.message)) { clearInterval(pollTimer); pollTimer = null; }
-      }
+        const r = await api('/api/riot-accounts/verify/check', { puuid: pending.puuid, manual });
+        $('verifyMsg').textContent = r.status === 'waiting' ? 'Not visible at Riot yet - the app keeps checking for you.' : '';
+        $('verifyMsg').className = 'msg';
+        apply(r);
+      } catch (e) { say($('verifyMsg'), e.message); }
     }
+    // laufende Pruefung nach Seitenwechsel/Neuladen wieder anzeigen
+    (async () => {
+      try {
+        const s = await api('/api/riot-accounts/verify/status');
+        const w = (s.pending || []).find(p => p.status === 'waiting');
+        if (w && !pending) showWaiting(w);
+      } catch (e) {}
+    })();
     $('riotStartBtn').addEventListener('click', async () => {
       const parts = $('riotInput').value.trim().split('#');
       say($('riotMsg'), '');
@@ -246,28 +319,14 @@
       $('riotStartBtn').disabled = true;
       try {
         const r = await api('/api/riot-accounts/verify/start', { gameName: parts[0].trim(), tagLine: parts[1].trim() });
-        if (r.verified) {
-          linked(r, `${parts[0].trim()}#${parts[1].trim()}`);
-        } else {
-          pending = r;
-          $('vIntro').innerHTML = r.auto
-            ? 'Your League client is open with <b id="vName"></b> - the app has set the icon below for you. Riot now confirms it, then your old icon comes back automatically.'
-            : 'To prove <b id="vName"></b> is yours, change its profile icon in the League client to the one below. You can switch back right after.';
-          $('vHow').hidden = !!r.auto;
-          $('vName').textContent = `${pending.gameName}#${pending.tagLine}`;
-          $('vCurrent').src = window.ttpProfileIcon(pending.currentIcon);
-          $('vTarget').src = window.ttpProfileIcon(pending.targetIcon);
-          say($('verifyMsg'), '');
-          $('verify').hidden = false;
-          clearInterval(pollTimer);
-          pollTimer = setInterval(() => check(false), 15000);
-        }
+        if (r.verified) linked(r, `${parts[0].trim()}#${parts[1].trim()}`);
+        else showWaiting(r);
       } catch (e) { say($('riotMsg'), e.message); }
       $('riotStartBtn').disabled = false;
     });
     $('verifyCancel').addEventListener('click', () => {
       if (pending) api('/api/riot-accounts/verify/cancel', { puuid: pending.puuid }).catch(() => {});
-      clearInterval(pollTimer); pollTimer = null; pending = null; $('verify').hidden = true;
+      stopWaiting(); pending = null; $('verify').hidden = true; renderRiot();
     });
     $('verifyBtn').addEventListener('click', async () => {
       const btn = $('verifyBtn');

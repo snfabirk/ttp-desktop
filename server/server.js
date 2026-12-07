@@ -1808,6 +1808,11 @@ app.get('/api/riot-accounts', cloudRoute(async () => ({ accounts: await cloud.li
 app.post('/api/riot-accounts/verify/start', cloudRoute(async req => cloud.startVerification({ ...(req.body || {}), riot: riotForCloud })));
 app.post('/api/riot-accounts/verify/check', cloudRoute(async req => cloud.checkVerification({ ...(req.body || {}), riot: riotForCloud })));
 app.post('/api/riot-accounts/verify/cancel', cloudRoute(async req => cloud.cancelVerification(req.body || {})));
+app.get('/api/riot-accounts/verify/status', cloudRoute(async () => cloud.verificationStatus()));
+// v6.24.0: Verknuepfung wird im Hintergrund fertig -> Windows-Hinweis
+cloud.onRiotLinked((name, auto) => notifyDesktop('Summoner linked', auto
+  ? `${name} is now linked to your profile - your old icon is back.`
+  : `${name} is now linked to your profile. You can change your icon back now.`));
 app.post('/api/riot-accounts/active', cloudRoute(async req => ({ accounts: await cloud.setActiveRiotAccount((req.body || {}).id) })));
 app.post('/api/riot-accounts/remove', cloudRoute(async req => ({ accounts: await cloud.removeRiotAccount((req.body || {}).id) })));
 
