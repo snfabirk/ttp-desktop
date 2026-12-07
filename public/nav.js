@@ -335,6 +335,21 @@ document.addEventListener('load', e => {
     document.body.appendChild(dock);
     document.body.classList.add('has-friends-dock');
     initFriends(dock);
+    // (v6.23.0) Auf einem besuchten Profil: kleiner Chat-Knopf unten rechts
+    const visitId = file === 'profile.html' ? new URLSearchParams(location.search).get('u') : null;
+    if (visitId && /^[0-9a-f-]{36}$/i.test(visitId)) {
+      friendsApi('/api/friends').then(st => {
+        const p = [...(st.dev ? [st.dev] : []), ...st.friends, ...(st.chats || [])].find(x => x.userId === visitId);
+        if (!p) return;
+        const fab = document.createElement('button');
+        fab.type = 'button'; fab.className = 'chat-fab';
+        fab.title = p.isDev ? 'Message the developer' : `Chat with ${p.username}`;
+        fab.setAttribute('aria-label', fab.title);
+        fab.innerHTML = `💬${p.unread ? `<b class="fp-unread">${p.unread}</b>` : ''}`;
+        fab.addEventListener('click', () => { const b = fab.querySelector('.fp-unread'); if (b) b.remove(); openChat(p); });
+        document.body.appendChild(fab);
+      }).catch(() => {});
+    }
     const parent = PARENTS[file];
     if (parent) {
       const back = document.createElement('a');
@@ -640,20 +655,25 @@ document.addEventListener('load', e => {
     clearBtn.addEventListener('click', () => { clearSearch(); input.focus(); });
     let state = null;
 
-    const row = (f, actions, clickable) => `<div class="fp-row${clickable ? ' link' : ''}"${clickable ? ` data-open="${f.userId}" title="Show ${esc(f.username)}"` : ''}>
+    const unreadPill = f => (f.unread ? `<b class="fp-unread" title="${f.unread} unread message${f.unread > 1 ? 's' : ''}">${f.unread > 99 ? '99+' : f.unread}</b>` : '');
+    const row = (f, actions, clickable) => `<div class="fp-row${clickable ? ' link' : ''}${f.isDev ? ' dev' : ''}"${clickable ? ` data-open="${f.userId}" title="Show ${esc(f.username)}"` : ''}>
         <img src="${avatarSrc(f.avatar)}" alt="" data-fallback="avatar-placeholder.svg">
-        <span class="fp-name">${esc(f.username)}${f.level ? `<small>Lv ${f.level}</small>` : ''}</span>${actions}</div>`;
+        <span class="fp-name">${esc(f.username)}${f.isDev ? '<small class="fp-devtag">DEV</small>' : f.level ? `<small>Lv ${f.level}</small>` : ''}</span>${unreadPill(f)}${actions}</div>`;
+    // (v6.23.0) Freunde, der Entwickler und (nur beim Entwickler) alle uebrigen Spieler
+    const people = () => (state ? [...(state.dev ? [state.dev] : []), ...state.friends, ...(state.players || [])] : []);
+    const findPerson = id => people().find(x => x.userId === id);
     // Detail-Ansicht eines Freundes (v6.13.0): Profil besuchen, Geschenk,
     // Tausch und seine laufenden Challenges - alles hier statt auf dem Profil.
     let detail = null; // userId der offenen Detail-Ansicht
     async function openDetail(userId) {
-      const f = state && state.friends.find(x => x.userId === userId);
+      const f = findPerson(userId);
       if (!f) return;
       detail = userId;
       const head = `<button type="button" class="fd-back" data-back="1">← Friends</button>
-        <div class="fd-head"><img src="${avatarSrc(f.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><div><b>${esc(f.username)}</b>${f.level ? `<small>Level ${f.level}</small>` : ''}</div></div>
+        <div class="fd-head"><img src="${avatarSrc(f.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><div><b>${esc(f.username)}</b>${f.isDev ? '<small>🛠 Developer of Three-Trick-Pony</small>' : f.level ? `<small>Level ${f.level}</small>` : ''}</div></div>
         <div class="fd-actions">
           <a class="fd-btn main" href="profile.html?u=${encodeURIComponent(userId)}">Visit profile</a>
+          <button type="button" class="fd-btn" data-chat="${userId}">💬 ${f.isDev ? 'Message the developer' : 'Chat'}${f.unread ? ` <b class="fp-unread">${f.unread}</b>` : ''}</button>
           <button type="button" class="fd-btn" data-gift="1">🎁 Gift a booster</button>
           <a class="fd-btn" href="album.html?trade=${encodeURIComponent(userId)}">⇄ Trade stickers</a>
         </div>`;
@@ -672,17 +692,41 @@ document.addEventListener('load', e => {
       if (!state) return;
       if (detail) return; // Detail-Ansicht offen - Liste nicht drueberzeichnen
       const n = state.incoming.length;
-      badge.hidden = !n;
-      badge.textContent = n;
+      updateBadge();
       let html = '';
+      if (state.dev) html += '<div class="fp-sub">Developer</div>' + row(state.dev, '', true);
       if (n) html += '<div class="fp-sub">Requests</div>' + state.incoming.map(f => row(f,
         `<button type="button" class="fp-btn ok" data-accept="${f.id}" title="Accept">✓</button><button type="button" class="fp-btn" data-remove="${f.id}" title="Decline">✕</button>`)).join('');
-      if (state.friends.length) html += `<div class="fp-sub">Friends · ${state.friends.length}</div>` + state.friends.map(f => row(f,
-        `<button type="button" class="fp-btn rm" data-remove="${f.id}" data-confirm="1" title="Remove friend">✕</button>`, true)).join('');
       if (state.outgoing.length) html += '<div class="fp-sub">Sent</div>' + state.outgoing.map(f => row(f,
         `<button type="button" class="fp-btn" data-remove="${f.id}" title="Withdraw request">✕</button>`)).join('');
+      if (state.friends.length) html += `<div class="fp-sub">Friends · ${state.friends.length}</div>` + state.friends.map(f => row(f,
+        `<button type="button" class="fp-btn rm" data-remove="${f.id}" data-confirm="1" title="Remove friend">✕</button>`, true)).join('');
+      // nur der Entwickler: alle uebrigen Spieler, ein-/ausklappbar (Zustand bleibt gemerkt)
+      if (state.players && state.players.length) {
+        let openList = false;
+        try { openList = localStorage.getItem('ttp_players_open') === '1'; } catch (e) {}
+        const unreadAll = state.players.reduce((a, p) => a + (p.unread || 0), 0);
+        html += `<button type="button" class="fp-sub fp-fold${openList ? ' open' : ''}" data-fold="1" aria-expanded="${openList}"><span class="fp-caret">▸</span> All players · ${state.players.length}${unreadAll ? ` <b class="fp-unread">${unreadAll}</b>` : ''}</button>`;
+        if (openList) html += state.players.map(f => row(f, '', true)).join('');
+      }
       body.innerHTML = html || '<div class="friends-empty"><span class="friends-empty-ic" aria-hidden="true">👥</span>No friends yet.<small>Add one with the + above.</small></div>';
     }
+    // Reiter-Zahl: offene Anfragen + ungelesene Nachrichten
+    let unreadTotal = 0;
+    function updateBadge() {
+      const n = (state ? state.incoming.length : 0) + unreadTotal;
+      badge.hidden = !n;
+      badge.textContent = n > 99 ? '99+' : n;
+      badge.title = n ? 'Friend requests / unread messages' : '';
+    }
+    window.addEventListener('ttp:notices', e => {
+      const d = e.detail || {};
+      const total = Number(d.chats) || 0;
+      if (total === unreadTotal) return;
+      unreadTotal = total;
+      updateBadge();
+      if (dock.classList.contains('open') && !detail) load(true);
+    });
     let lastJson = '';
     async function load(onlyIfChanged) {
       try {
@@ -730,9 +774,26 @@ document.addEventListener('load', e => {
     dock.addEventListener('click', async e => {
       const add = e.target.closest('[data-add]'), acc = e.target.closest('[data-accept]'), rm = e.target.closest('[data-remove]');
       const open = !add && !acc && !rm && e.target.closest('[data-open]');
-      if (e.target.closest('[data-back]')) { detail = null; render(); return; }
+      if (e.target.closest('[data-back]')) { detail = null; load(); return; }
+      if (e.target.closest('[data-fold]')) {
+        let o = false;
+        try { o = localStorage.getItem('ttp_players_open') === '1'; localStorage.setItem('ttp_players_open', o ? '0' : '1'); } catch (err) {}
+        render();
+        return;
+      }
+      const chatBtn = e.target.closest('[data-chat]');
+      if (chatBtn) {
+        const p = findPerson(chatBtn.dataset.chat);
+        if (!p) return;
+        p.unread = 0;
+        // (Nutzerwunsch) Liste einklappen, sobald ein Chat startet
+        dock.classList.remove('open'); tab.setAttribute('aria-expanded', 'false');
+        clearSearch(); search.hidden = true; detail = null; render();
+        openChat(p);
+        return;
+      }
       if (e.target.closest('[data-gift]')) {
-        const f = state && state.friends.find(x => x.userId === detail);
+        const f = findPerson(detail);
         if (f) openGiftDialog(f.userId, f.username);
         return;
       }
@@ -753,6 +814,180 @@ document.addEventListener('load', e => {
     setTimeout(load, 1500);
   }
 
+  // ===== Chat (v6.23.0) =====
+  // Ein offenes Fenster unten rechts; "–" legt es als Namensschild in die
+  // Leiste darunter (mit Zahl neuer Nachrichten), "✕" schliesst es ganz - der
+  // Verlauf bleibt online. Offen/klein ueberlebt den Seitenwechsel
+  // (localStorage). Fremder Text wird nur per textContent eingesetzt.
+  const CHAT_KEY = 'ttp_chats';
+  const UUID_OK = id => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id);
+  function chatState() {
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem(CHAT_KEY) || '{}') || {}; } catch (e) {}
+    const people = {};
+    Object.values(s.people && typeof s.people === 'object' ? s.people : {}).forEach(p => {
+      if (p && UUID_OK(p.userId)) people[p.userId] = { userId: p.userId, username: String(p.username || '?').slice(0, 20), avatar: typeof p.avatar === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(p.avatar) ? p.avatar : null, isDev: !!p.isDev };
+    });
+    const mini = [...new Set(Array.isArray(s.mini) ? s.mini : [])].filter(id => people[id]).slice(0, 8);
+    return { open: people[s.open] ? s.open : null, mini, people };
+  }
+  function saveChats(s) {
+    if (s.open && !s.mini.includes(s.open)) s.mini.push(s.open); // neue Chats hinten anhaengen - die alten bleiben, wo sie sind
+    Object.keys(s.people).forEach(id => { if (!s.mini.includes(id)) delete s.people[id]; });
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(s)); } catch (e) {}
+  }
+  let chatBox = null, chatUnread = {};
+  function dropBox() {
+    if (!chatBox) return;
+    clearInterval(chatBox.poll);
+    window.removeEventListener('ttp:notices', chatBox.onNotice);
+    const b = chatBox; chatBox = null;
+    b.classList.remove('on'); setTimeout(() => b.remove(), 180);
+  }
+  // Leiste mit den kleingemachten Chats
+  function renderChatBar() {
+    const s = chatState();
+    let bar = document.querySelector('.chat-bar');
+    const shown = s.mini.filter(id => id !== s.open);
+    if (!shown.length) { if (bar) bar.remove(); document.body.classList.remove('has-chat-bar'); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'chat-bar';
+      bar.setAttribute('aria-label', 'Minimized chats');
+      bar.addEventListener('click', e => {
+        const x = e.target.closest('[data-chat-close]'), pill = e.target.closest('[data-chat-open]');
+        if (x) { const st = chatState(); st.mini = st.mini.filter(id => id !== x.dataset.chatClose); saveChats(st); renderChatBar(); return; }
+        if (pill) { const st = chatState(); const p = st.people[pill.dataset.chatOpen]; if (p) openChat(p); }
+      });
+      document.body.appendChild(bar);
+    }
+    document.body.classList.add('has-chat-bar');
+    bar.innerHTML = shown.map(id => {
+      const p = s.people[id], n = chatUnread[id] || 0;
+      return `<div class="chat-pill${n ? ' new' : ''}" data-chat-open="${id}" title="Open chat with ${esc(p.username)}">
+        <img src="${avatarSrc(p.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><span>${esc(p.username)}</span>${n ? `<b class="fp-unread">${n > 99 ? '99+' : n}</b>` : ''}
+        <button type="button" class="chat-pill-x" data-chat-close="${id}" title="Close chat" aria-label="Close chat">✕</button></div>`;
+    }).join('');
+  }
+  window.addEventListener('ttp:notices', e => {
+    const next = (e.detail && e.detail.chatFrom) || {};
+    if (JSON.stringify(next) === JSON.stringify(chatUnread)) return;
+    chatUnread = next;
+    renderChatBar();
+  });
+  function minimizeChat() {
+    const s = chatState();
+    if (s.open) { s.open = null; saveChats(s); }
+    dropBox(); renderChatBar();
+  }
+  function closeChat() {
+    const s = chatState();
+    s.mini = s.mini.filter(id => id !== s.open);
+    s.open = null; saveChats(s);
+    dropBox(); renderChatBar();
+  }
+  function chatTime(iso) {
+    const d = new Date(iso), now = new Date();
+    const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString([], { day: '2-digit', month: '2-digit' })} ${t}`;
+  }
+  function openChat(p) {
+    if (!p || !UUID_OK(p.userId)) return;
+    if (chatBox && chatBox.dataset.user === p.userId) { chatBox.querySelector('textarea').focus(); return; }
+    // Reihenfolge in der Leiste bleibt fest: neue Chats kommen links dazu
+    const s = chatState();
+    s.open = p.userId; // ein anderer offener Chat erscheint wieder an seinem Platz in der Leiste
+    s.people[p.userId] = { userId: p.userId, username: p.username, avatar: p.avatar || null, isDev: !!p.isDev };
+    saveChats(s);
+    dropBox();
+    renderChatBar();
+    const box = document.createElement('div');
+    box.className = 'chat-box';
+    box.dataset.user = p.userId;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', `Chat with ${p.username}`);
+    box.innerHTML = `<div class="chat-head"><img src="${avatarSrc(p.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><b>${esc(p.username)}</b>${p.isDev ? '<small class="fp-devtag">DEV</small>' : ''}<button type="button" class="chat-min" title="Minimize" aria-label="Minimize chat">–</button><button type="button" class="chat-x" title="Close" aria-label="Close chat">✕</button></div>
+      <div class="chat-log"><div class="chat-empty">Loading …</div></div>
+      <div class="chat-err" hidden></div>
+      <form class="chat-form"><textarea maxlength="500" rows="1" placeholder="Write a message …" aria-label="Message"></textarea><button type="submit" class="chat-send" title="Send (Enter)" aria-label="Send">➤</button></form>
+      <div class="chat-count" hidden></div>`;
+    document.body.appendChild(box);
+    chatBox = box;
+    requestAnimationFrame(() => box.classList.add('on'));
+    const log = box.querySelector('.chat-log'), ta = box.querySelector('textarea'), err = box.querySelector('.chat-err');
+    const count = box.querySelector('.chat-count'), sendBtn = box.querySelector('.chat-send');
+    let lastId = 0, loading = false;
+    const emptyText = p.isDev ? 'Found a bug or have a wish? Write it here - the developer reads every message.' : 'No messages yet - say hi!';
+    const showErr = m => { err.textContent = m || ''; err.hidden = !m; };
+    function add(msgs) {
+      if (!msgs.length) { if (!lastId) log.innerHTML = `<div class="chat-empty">${esc(emptyText)}</div>`; return; }
+      const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      const empty = log.querySelector('.chat-empty'); if (empty) empty.remove();
+      msgs.forEach(m => {
+        if (m.id <= lastId || log.querySelector(`[data-id="${m.id}"]`)) return;
+        const el = document.createElement('div');
+        el.className = `chat-msg ${m.mine ? 'mine' : 'theirs'}`;
+        el.dataset.id = m.id;
+        const txt = document.createElement('div'); txt.className = 'chat-text'; txt.textContent = m.body;
+        const tm = document.createElement('small'); tm.className = 'chat-time'; tm.textContent = chatTime(m.at);
+        el.append(txt, tm);
+        log.appendChild(el);
+        lastId = Math.max(lastId, m.id);
+      });
+      if (atBottom || msgs.some(m => m.mine)) log.scrollTop = log.scrollHeight;
+    }
+    async function fetchNew() {
+      if (loading || chatBox !== box) return;
+      loading = true;
+      try {
+        const r = await friendsApi(`/api/chat?${new URLSearchParams({ with: p.userId, after: String(lastId) })}`);
+        if (chatBox !== box) return;
+        add(r.messages || []);
+        if (!lastId) log.scrollTop = log.scrollHeight;
+        showErr('');
+      } catch (e) { if (chatBox === box) { showErr(e.message); if (!lastId) log.innerHTML = ''; } }
+      finally { loading = false; }
+    }
+    fetchNew();
+    box.poll = setInterval(() => { if (!document.hidden) fetchNew(); }, 15000);
+    let ping = null;
+    box.onNotice = e => { const d = e.detail || {}; if (d.chatPing && d.chatPing !== ping) { if (ping !== null) fetchNew(); ping = d.chatPing; } };
+    window.addEventListener('ttp:notices', box.onNotice);
+    const autosize = () => {
+      ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 96) + 'px';
+      const n = ta.value.length; count.hidden = n < 400; count.textContent = `${n} / 500`;
+    };
+    ta.addEventListener('input', autosize);
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); box.querySelector('form').requestSubmit(); }
+      if (e.key === 'Escape') minimizeChat();
+    });
+    box.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = ta.value.trim();
+      if (!body || sendBtn.disabled) return;
+      sendBtn.disabled = true;
+      try {
+        const r = await friendsApi('/api/chat/send', { to: p.userId, body });
+        if (chatBox !== box) return;
+        ta.value = ''; autosize(); showErr('');
+        await fetchNew();
+        if (r.message) add([r.message]);
+      } catch (e2) { if (chatBox === box) showErr(e2.message); }
+      finally { sendBtn.disabled = false; if (chatBox === box) ta.focus(); }
+    });
+    box.querySelector('.chat-min').addEventListener('click', minimizeChat);
+    box.querySelector('.chat-x').addEventListener('click', closeChat);
+    setTimeout(() => ta.focus(), 50);
+  }
+  // nach einem Seitenwechsel: offenen Chat + Leiste wiederherstellen
+  function restoreChats() {
+    const s = chatState();
+    renderChatBar();
+    if (s.open) openChat(s.people[s.open]);
+  }
+  window.ttpOpenChat = openChat;
+
   // Eigene Profil-Momentaufnahme fuer Freunde hochladen (hoechstens alle
   // 10 min, nach Profil-Aenderungen sofort: window.ttpPublishProfile(true)).
   window.ttpPublishProfile = force => {
@@ -767,6 +1002,7 @@ document.addEventListener('load', e => {
 
   function init() {
     build();
+    restoreChats();
     initAccount();
     // Animierte Pass-Themes (z.B. Haunted Night) - schlaeft, solange kein
     // animiertes Theme aktiv ist.

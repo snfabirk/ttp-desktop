@@ -965,6 +965,9 @@ app.get('/api/trades', cloudRoute(async () => cloud.listTrades()));
 app.post('/api/trades/create', cloudRoute(async req => cloud.createTrade(req.body || {})));
 app.post('/api/trades/decide', cloudRoute(async req => cloud.decideTrade(String((req.body || {}).id || ''), String((req.body || {}).decision || ''))));
 app.post('/api/trades/warnings', cloudRoute(async req => ({ warnings: cloud.tradeWarnings((req.body || {}).items) })));
+// Chat (v6.23.0): Verlauf mit einer Person (after = nur neuere) und Senden
+app.get('/api/chat', cloudRoute(async req => cloud.chatHistory(String(req.query.with || ''), req.query.after)));
+app.post('/api/chat/send', cloudRoute(async req => cloud.sendChat({ to: String((req.body || {}).to || ''), body: (req.body || {}).body })));
 // Live-Hinweise an die Seiten (Server-Sent Events): zurzeit "gifts" = Anzahl
 // offener geschenkter Booster; leuchtet sofort, wenn ein Freund etwas schickt.
 app.get('/api/events', (req, res) => {

@@ -27,6 +27,15 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.23.0',
+      date: '2026-12-07',
+      notable: [
+        'Chat: open a friend in the friends list (or the 💬 button on their profile) and write to them - handy for agreeing on trades and challenges. Minimize a chat with – and it waits as a name tag at the bottom, showing new messages.',
+        'The developer is now in everyone’s friends list under "Developer". Found a bug or have a wish? Send a message right there.'
+      ],
+      bugfixes: 1
+    },
+    {
       version: '6.22.0',
       date: '2026-12-07',
       notable: [

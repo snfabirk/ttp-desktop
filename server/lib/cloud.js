@@ -585,7 +585,13 @@ async function listFriends() {
     const { data: rows, error } = await supabase.from('friendships').select('*')
       .or(`requester.eq.${current.id},addressee.eq.${current.id}`).order('created_at');
     if (error) throw error;
-    const otherIds = [...new Set((rows || []).map(r => (r.requester === current.id ? r.addressee : r.requester)))];
+    // (v6.23.0) der Entwickler ist fester Kontakt aller Spieler (supabase/013) - keine Freundschaft
+    const [dev, unread, partners] = await Promise.all([getDevId(), chatUnreadMap(), chatPartnerIds()]);
+    const isDev = !!dev && dev === current.id;
+    // der Entwickler bleibt als normaler Freund hinzufuegbar (Nutzerwunsch) - dann steht er zusaetzlich unter Friends
+    const friendRows = rows || [];
+    const friendIds = new Set(friendRows.map(r => (r.requester === current.id ? r.addressee : r.requester)));
+    const otherIds = [...new Set([...friendIds, ...(dev && !isDev ? [dev] : [])])];
     let profiles = [], snaps = [];
     if (otherIds.length) {
       const p = await supabase.from('profiles').select('id, username, avatar').in('id', otherIds);
@@ -598,18 +604,31 @@ async function listFriends() {
     const byId = new Map(profiles.map(p => [p.id, p]));
     const snapBy = new Map(snaps.map(s => [s.user_id, s]));
     const view = r => {
-      const otherId = r.requester === current.id ? r.addressee : r.requester;
+      const otherId = r.userId || (r.requester === current.id ? r.addressee : r.requester);
       const p = byId.get(otherId) || {};
       const snap = snapBy.get(otherId);
       const st = snap && snap.data && snap.data.stats;
       return {
         id: r.id, userId: otherId, username: cleanName(p.username), avatar: cleanAvatar(p.avatar),
         level: st && st.level && Number.isFinite(Number(st.level.level)) ? Math.floor(Number(st.level.level)) : null,
-        lastSeen: snap ? snap.updated_at : null
+        lastSeen: snap ? snap.updated_at : null,
+        unread: unread[otherId] || 0,
+        isDev: otherId === dev
       };
     };
-    const out = { friends: [], incoming: [], outgoing: [] };
-    (rows || []).forEach(r => {
+    const out = { friends: [], incoming: [], outgoing: [], dev: null, isDev, players: [] };
+    if (dev && !isDev) out.dev = view({ id: null, userId: dev });
+    // (v6.23.0) nur der Entwickler: ein-/ausklappbare Liste ALLER uebrigen Spieler
+    // (Name + Avatar; wer ihm geschrieben hat, steht oben)
+    if (isDev) {
+      const { data: all, error: e2 } = await supabase.from('profiles').select('id, username, avatar').neq('id', current.id).order('username').limit(1000);
+      if (e2) throw e2;
+      const rank = new Map(partners.map((id, i) => [id, i]));
+      out.players = (all || []).filter(p => !friendIds.has(p.id) && UUID_RE.test(String(p.id)))
+        .map(p => ({ id: null, userId: p.id, username: cleanName(p.username), avatar: cleanAvatar(p.avatar), level: null, lastSeen: null, unread: unread[p.id] || 0, chatted: rank.has(p.id) }))
+        .sort((a, b) => (b.unread - a.unread) || ((rank.has(a.userId) ? rank.get(a.userId) : 1e9) - (rank.has(b.userId) ? rank.get(b.userId) : 1e9)) || a.username.localeCompare(b.username));
+    }
+    friendRows.forEach(r => {
       if (r.status === 'accepted') out.friends.push(view(r));
       else if (r.addressee === current.id) out.incoming.push(view(r));
       else out.outgoing.push(view(r));
@@ -724,7 +743,10 @@ let pendingGifts = 0, pendingTrades = 0, giftChannel = null, giftTimer = null;
 const giftListeners = new Set();
 function onGiftsChange(fn) { giftListeners.add(fn); return () => giftListeners.delete(fn); }
 function getPendingGifts() { return pendingGifts; }
-function getNotices() { return { gifts: pendingGifts, trades: pendingTrades }; }
+function getNotices() {
+  const chats = Object.values(unreadChats).reduce((a, n) => a + n, 0);
+  return { gifts: pendingGifts, trades: pendingTrades, chats, chatFrom: unreadChats, chatPing: lastIncomingChat };
+}
 const emitNotices = () => giftListeners.forEach(fn => { try { fn(getNotices()); } catch (e) {} });
 function setPending(n) {
   if (n === pendingGifts) return;
@@ -762,14 +784,18 @@ async function watchGifts() {
   unwatchGifts();
   if (!current) return;
   const me = current.id;
-  refreshPendingGifts(); refreshPendingTrades();
-  giftTimer = setInterval(() => { refreshPendingGifts(); refreshPendingTrades(); }, 60000);
+  refreshPendingGifts(); refreshPendingTrades(); refreshUnreadChats();
+  giftTimer = setInterval(() => { refreshPendingGifts(); refreshPendingTrades(); refreshUnreadChats(); }, 60000);
   try {
     try { await supabase.realtime.setAuth(); } catch (e) {}
     giftChannel = supabase.channel(`gifts-${me}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'booster_gifts', filter: `recipient=eq.${me}` }, () => refreshPendingGifts())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sticker_trades', filter: `partner=eq.${me}` }, () => refreshPendingTrades())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sticker_trades', filter: `proposer=eq.${me}` }, () => refreshPendingTrades())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `recipient=eq.${me}` }, () => {
+        lastIncomingChat = Date.now(); // offene Chatfenster holen daraufhin nach
+        unreadChats = {}; refreshUnreadChats().then(emitNotices);
+      })
       .subscribe();
   } catch (e) { /* Realtime nicht verfuegbar - der 60-s-Abgleich reicht */ }
 }
@@ -777,6 +803,7 @@ function unwatchGifts() {
   clearInterval(giftTimer); giftTimer = null;
   if (giftChannel) { try { supabase.removeChannel(giftChannel); } catch (e) {} giftChannel = null; }
   setPending(0); setPendingTrades(0);
+  unreadChats = {}; lastIncomingChat = 0; devId = undefined;
 }
 
 // ----- Sticker tauschen (v6.6.0, supabase/009-sticker-trades.sql) -----
@@ -917,11 +944,88 @@ async function getFriendProfile(userId) {
   } catch (e) { throw e.status === 404 ? e : friendly(e); }
 }
 
+// ----- Entwickler-Kontakt + Chat (v6.23.0, supabase/013-dev-and-chat.sql) -----
+let devId; // undefined = noch nicht gefragt, '' = (noch) kein 013 auf dem Server
+async function getDevId() {
+  if (devId) return devId;
+  try {
+    const { data, error } = await supabase.rpc('ttp_dev_id');
+    if (error) throw error;
+    devId = UUID_RE.test(String(data)) ? String(data) : '';
+  } catch (e) { devId = ''; }
+  return devId || null;
+}
+async function chatUnreadMap() {
+  try {
+    const { data, error } = await supabase.rpc('chat_unread');
+    if (error) throw error;
+    const out = {};
+    (data || []).forEach(r => { if (UUID_RE.test(String(r.sender))) out[r.sender] = Math.max(0, Math.floor(Number(r.unread) || 0)); });
+    return out;
+  } catch (e) { return {}; }
+}
+async function chatPartnerIds() {
+  try {
+    const { data, error } = await supabase.rpc('chat_partners');
+    if (error) throw error;
+    return (data || []).map(r => String(r.partner)).filter(id => UUID_RE.test(id));
+  } catch (e) { return []; }
+}
+// fremde Nachrichten: nur Text, ohne Steuerzeichen (die Seite setzt sie per textContent)
+const cleanChat = b => (typeof b === 'string' ? b.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 500) : '');
+let unreadChats = {}, lastIncomingChat = 0;
+async function refreshUnreadChats() {
+  if (!current) { unreadChats = {}; return; }
+  const next = await chatUnreadMap();
+  if (JSON.stringify(next) === JSON.stringify(unreadChats)) return;
+  unreadChats = next;
+  emitNotices();
+}
+async function chatHistory(userId, after) {
+  needUser();
+  needId(userId, 'Unknown player.');
+  const me = current.id;
+  try {
+    let q = supabase.from('chat_messages').select('id, sender, body, created_at, read_at')
+      .or(`and(sender.eq.${me},recipient.eq.${userId}),and(sender.eq.${userId},recipient.eq.${me})`)
+      .order('id', { ascending: false }).limit(80);
+    const afterId = Math.floor(Number(after) || 0);
+    if (afterId > 0) q = q.gt('id', afterId);
+    const { data, error } = await q;
+    if (error) throw error;
+    const messages = (data || []).reverse().map(m => ({ id: Number(m.id), mine: m.sender === me, body: cleanChat(m.body), at: m.created_at, read: !!m.read_at }));
+    if (messages.some(m => !m.mine && !m.read)) {
+      await supabase.rpc('mark_chat_read', { other: userId });
+      refreshUnreadChats();
+    }
+    return { messages };
+  } catch (e) { throw friendly(e); }
+}
+async function sendChat({ to, body }) {
+  needUser();
+  needId(to, 'Pick someone to write to.');
+  if (to === current.id) throw badReq('You cannot write to yourself.');
+  const text = String(body || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
+    .replace(/\n{3,}/g, '\n\n').trim();
+  if (!text) throw badReq('Write something first.');
+  if (text.length > 500) throw badReq('Messages can be at most 500 characters.');
+  try {
+    const { data, error } = await supabase.from('chat_messages').insert({ sender: current.id, recipient: to, body: text }).select('id, created_at').single();
+    if (error) {
+      if (/row-level security/i.test(error.message || '')) throw badReq('You can only chat with friends.');
+      if (/TTP_CHAT_LIMIT/.test(error.message || '')) throw badReq(String(error.message).replace(/^.*TTP_CHAT_LIMIT:\s*/, ''));
+      if (/relation .* does not exist|could not find the table/i.test(error.message || '')) throw badReq('Chat is being set up on the server - please try again later.');
+      throw error;
+    }
+    return { message: { id: Number(data.id), mine: true, body: text, at: data.created_at, read: false } };
+  } catch (e) { throw e.status === 400 ? e : friendly(e); }
+}
+
 module.exports = {
   restoreSession, signUp, signIn, signOut, requestPasswordReset, completePasswordReset, updateAccount,
   listRiotAccounts, startVerification, checkVerification, cancelVerification, setActiveRiotAccount, removeRiotAccount,
   getCurrent, getConnection, checkConnection, linkedRiotAccounts, usernameAvailable, MAX_RIOT_ACCOUNTS, getChallengeRun, activeRiotAccount, setAvatar,
   searchUsers, listFriends, sendFriendRequest, acceptFriendRequest, removeFriendship, publishProfile, getFriendProfile, friendsActivity,
   sendBoosterGift, claimBoosterGifts, onGiftsChange, getPendingGifts, refreshPendingGifts, getNotices,
-  createTrade, decideTrade, listTrades, tradeWarnings: items => progression.tradeWarnings(progression.normTradeItems(items) || [])
+  createTrade, decideTrade, listTrades, chatHistory, sendChat, tradeWarnings: items => progression.tradeWarnings(progression.normTradeItems(items) || [])
 };

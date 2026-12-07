@@ -1,5 +1,13 @@
 # Internal Changelog
 
+## 6.23.0 — 2026-12-07
+
+- Developer contact (user request: "alle Spieler sollen mich als Dev als Freund haben, nicht löschbar, zählt nicht als Freund sondern Rubrik Dev"): supabase/013 ttp_dev_id() (= the user's account) and is_friend() is true for any pair containing the dev, so profile visits, gifts, trades and chat work without a friendship row. listFriends returns it as `dev` (filtered out of friends/requests, no remove button, own "Developer" section); the dev himself gets "Player chats" (chat_partners() minus friends) instead. Privacy note: the dev can open every player's public profile snapshot.
+- Chat (user request): table chat_messages (RLS read own / insert only to is_friend; no update/delete grants; created_at forced, read_at only via mark_chat_read(); 1-500 chars, no control characters; 15/minute + 500/day via ttp_rate_limits; Realtime). chat_unread() for badges. App: /api/chat (history, after=id), /api/chat/send; nav.js chat window (bottom right, Enter = send, Shift+Enter = new line, text only via textContent), "💬 Chat" in the friends detail view, 💬 button on a visited profile, unread counts per row + on the Friends tab, live via Realtime -> SSE chatPing and a 15 s poll while open.
+- Chat window UX (user feedback in the test instance): starting a chat collapses the friends list; "–" minimizes to a name tag in a bottom bar (unread count, red border), "✕" closes (history stays online); bar order is fixed (first chat rightmost, new ones added to the left, a reopened chat returns to its slot); open/minimized chats survive page changes (localStorage ttp_chats, sanitized on read). Friends dock order: Developer, Requests, Sent, Friends. The dev stays addable as a normal friend (then also listed under Friends); the dev himself gets a collapsible "All players" list (profiles minus friends/requests, chat partners + unread first).
+- Fix (server only, supabase/012): the plausibility guard counted the whole state as growth on the INSERT pass of the app's upsert ("items grew by 32"); now skipped when the row exists, budgets reset.
+- PGlite suite now runs the app's real upsert: 66/66 (20 new chat/dev cases incl. spoofed sender, backdating, editing/deleting, reading others' chats, rate limit).
+
 ## 6.22.0 — 2026-12-07
 
 - Anti-cheat (user chose "Icon + Auto" and "Plausibilitäts-Wächter"):
