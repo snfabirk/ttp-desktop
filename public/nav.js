@@ -1,3 +1,15 @@
+// (v6.21.0) Ersatz fuer Inline-Handler (onerror=/onload=), die die Content-Security-
+// Policy blockiert: <img data-fallback="x.svg"> laedt bei Fehler einmal das Ersatzbild,
+// <img data-loaded-class="loaded"> bekommt nach dem Laden die Klasse. Bild-Events
+// blubbern nicht, deshalb in der Capture-Phase am Dokument.
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.dataset.fallback && !t.dataset.fellBack) { t.dataset.fellBack = '1'; t.src = t.dataset.fallback; }
+}, true);
+document.addEventListener('load', e => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.dataset.loadedClass) t.classList.add(t.dataset.loadedClass);
+}, true);
 // (v6.11.0) Der Hauptprozess fragt jede Minute neue Spiele ab und meldet sich
 // danach ('stats-refreshed'). Seiten melden sich hier an und laden nur neu,
 // wenn sich wirklich etwas getan hat (neues Spiel / XP / LP Bank) - sonst
@@ -626,7 +638,7 @@
     let state = null;
 
     const row = (f, actions, clickable) => `<div class="fp-row${clickable ? ' link' : ''}"${clickable ? ` data-open="${f.userId}" title="Show ${esc(f.username)}"` : ''}>
-        <img src="${avatarSrc(f.avatar)}" alt="" onerror="this.src='avatar-placeholder.svg'">
+        <img src="${avatarSrc(f.avatar)}" alt="" data-fallback="avatar-placeholder.svg">
         <span class="fp-name">${esc(f.username)}${f.level ? `<small>Lv ${f.level}</small>` : ''}</span>${actions}</div>`;
     // Detail-Ansicht eines Freundes (v6.13.0): Profil besuchen, Geschenk,
     // Tausch und seine laufenden Challenges - alles hier statt auf dem Profil.
@@ -636,7 +648,7 @@
       if (!f) return;
       detail = userId;
       const head = `<button type="button" class="fd-back" data-back="1">← Friends</button>
-        <div class="fd-head"><img src="${avatarSrc(f.avatar)}" alt="" onerror="this.src='avatar-placeholder.svg'"><div><b>${esc(f.username)}</b>${f.level ? `<small>Level ${f.level}</small>` : ''}</div></div>
+        <div class="fd-head"><img src="${avatarSrc(f.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><div><b>${esc(f.username)}</b>${f.level ? `<small>Level ${f.level}</small>` : ''}</div></div>
         <div class="fd-actions">
           <a class="fd-btn main" href="profile.html?u=${encodeURIComponent(userId)}">Visit profile</a>
           <button type="button" class="fd-btn" data-gift="1">🎁 Gift a booster</button>
@@ -705,7 +717,7 @@
           if (my !== seq) return;
           const known = new Set(state ? [...state.friends, ...state.incoming, ...state.outgoing].map(f => f.userId) : []);
           results.innerHTML = r.users.length
-            ? r.users.map(u => `<div class="fp-row"><img src="${avatarSrc(u.avatar)}" alt="" onerror="this.src='avatar-placeholder.svg'"><span class="fp-name">${esc(u.username)}</span>${known.has(u.id)
+            ? r.users.map(u => `<div class="fp-row"><img src="${avatarSrc(u.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><span class="fp-name">${esc(u.username)}</span>${known.has(u.id)
               ? '<small class="fp-known">added</small>'
               : `<button type="button" class="fp-btn ok" data-add="${u.id}" title="Send friend request">＋</button>`}</div>`).join('')
             : '<div class="fp-hint">No player with that name</div>';

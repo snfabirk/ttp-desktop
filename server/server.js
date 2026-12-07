@@ -46,7 +46,63 @@ const championsPath = path.join(__dirname, '..', 'public', 'data', 'champions.js
 const champions = JSON.parse(fs.readFileSync(championsPath, 'utf-8'));
 const championByKey = new Map(champions.map(c => [c.key, c]));
 
-app.use(express.static(path.join(__dirname, '..', 'public')));
+// ----- Sicherheit (v6.21.0) -----
+// Der Server ist nur fuer die eigene App auf diesem PC da:
+// 1) Host-Pruefung: nur localhost/127.0.0.1 auf unserem Port (blockt DNS-Rebinding,
+//    bei dem eine fremde Webseite ihren Namen auf 127.0.0.1 umbiegt)
+// 2) /api nur von unseren eigenen Seiten (oder ohne Browser-Herkunft, z.B. electron-main):
+//    eine geoeffnete Webseite im Browser kann so keine Aktionen ausloesen (CSRF)
+// 3) HTML-Seiten bekommen eine strikte Content-Security-Policy mit Nonce: eingeschleuste
+//    Skripte/Event-Handler (z.B. aus Freundes-Daten) werden nie ausgefuehrt
+const crypto = require('crypto');
+app.disable('x-powered-by');
+const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`]);
+const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map(h => `http://${h}`));
+app.use((req, res, next) => {
+  if (!ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) return res.status(403).send('Forbidden');
+  if (req.path.startsWith('/api')) {
+    const origin = req.headers.origin;
+    const site = req.headers['sec-fetch-site'];
+    if ((origin && !ALLOWED_ORIGINS.has(origin)) || (site && site !== 'same-origin' && site !== 'none')) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  next();
+});
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+function cspHeader(nonce) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://ddragon.leagueoflegends.com https://raw.communitydragon.org",
+    "connect-src 'self' https://ddragon.leagueoflegends.com https://raw.communitydragon.org",
+    "media-src 'self' data: blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-src 'none'",
+    "frame-ancestors 'none'"
+  ].join('; ');
+}
+app.get(/^\/$|^\/[A-Za-z0-9_-]+\.html$/, (req, res, next) => {
+  const file = path.join(PUBLIC_DIR, req.path === '/' ? 'index.html' : req.path.slice(1));
+  fs.readFile(file, 'utf-8', (err, html) => {
+    if (err) return next();
+    const nonce = crypto.randomBytes(16).toString('base64');
+    res.setHeader('Content-Security-Policy', cspHeader(nonce));
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('html').send(html.replace(/<script(?=[\s>])/gi, `<script nonce="${nonce}"`));
+  });
+});
+
+app.use(express.static(PUBLIC_DIR));
 // Nur fuer statische Assets aus build/ (z.B. das App-Icon), die auch von
 // Seiten benoetigt werden, die ueber diesen Server ausgeliefert werden
 // (siehe public/update-window.html) - keine Server-Logik, nur Dateien.
@@ -1759,7 +1815,14 @@ process.on('unhandledRejection', (err) => {
 let resolveReady;
 const ready = new Promise(resolve => { resolveReady = resolve; });
 
-const server = app.listen(PORT, () => {
+// v6.21.0: nur auf diesem PC erreichbar (vorher alle Netzwerk-Interfaces - jeder im
+// selben WLAN haette die API aufrufen koennen). IPv6-Loopback zusaetzlich, weil
+// "localhost" je nach System auf ::1 aufloest; fehlt IPv6, wird das ignoriert.
+const server6 = require('http').createServer(app);
+server6.on('error', () => {});
+server6.listen(PORT, '::1');
+server6.requestTimeout = 0; server6.headersTimeout = 0; server6.keepAliveTimeout = 0;
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log(`Three-Trick-Pony Server running at http://localhost:${PORT}`);
   if (!config.apiKey) {
     console.warn('WARNING: No RIOT_API_KEY set. Enter one in the "Riot API Key" box.');

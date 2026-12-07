@@ -880,7 +880,7 @@
           const icon = viewAvatar(); // Profilbild des Profil-Accounts, nicht das Riot-Icon
           const col = w.h >= 2;
           return `<div class="w-body identity${col ? ' col' : ''}">
-            <span class="cos-border id-frame cos-${border}"><img src="${icon}" alt="" onload="this.classList.add('loaded')"></span>
+            <span class="cos-border id-frame cos-${border}"><img src="${icon}" alt="" data-loaded-class="loaded"></span>
             <div class="id-main">
               <div class="id-top">
                 <div class="id-name">${esc(viewName())}</div>

@@ -11,6 +11,35 @@ const ICON_PATH = path.join(__dirname, 'build', 'icon.ico');
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = false;
 
+// ----- Sicherheit (v6.21.0) -----
+// Die Fenster zeigen nur Seiten des eigenen lokalen Servers. Alles andere wird
+// geblockt: Navigation woandershin, neue Fenster, <webview>, Berechtigungen
+// (Kamera, Mikro, Standort ...) und IPC-Nachrichten von fremden Seiten.
+function isAppUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && serverPort && String(u.port) === String(serverPort);
+  } catch (e) { return false; }
+}
+const ipcFromApp = event => Boolean(event && event.senderFrame && isAppUrl(event.senderFrame.url));
+const ipcOn = ipcMain.on.bind(ipcMain);
+const ipcHandle = ipcMain.handle.bind(ipcMain);
+ipcMain.on = (channel, fn) => ipcOn(channel, (event, ...args) => { if (ipcFromApp(event)) return fn(event, ...args); });
+ipcMain.handle = (channel, fn) => ipcHandle(channel, (event, ...args) => {
+  if (!ipcFromApp(event)) throw new Error('Blocked');
+  return fn(event, ...args);
+});
+app.on('web-contents-created', (event, contents) => {
+  contents.on('will-navigate', (e, url) => { if (!isAppUrl(url)) e.preventDefault(); });
+  contents.on('will-redirect', (e, url) => { if (!isAppUrl(url)) e.preventDefault(); });
+  contents.on('will-attach-webview', e => e.preventDefault());
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+});
+app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
+});
+
 // Nur eine laufende Instanz gleichzeitig - wichtig jetzt, wo die App per
 // Autostart UND manuell gestartet werden kann: ohne Sperre wuerde ein
 // zweiter Prozess versuchen, denselben Server-Port zu belegen (EADDRINUSE).
@@ -241,7 +270,8 @@ function showUpdateWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'build', 'update-preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true
     }
   });
   updateWin.once('ready-to-show', () => updateWin.show());
@@ -342,7 +372,8 @@ function showSettingsWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'build', 'settings-preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true
     }
   });
   settingsWin.loadURL(`http://localhost:${serverPort}/settings.html`);
@@ -759,7 +790,8 @@ function createWindow(port) {
     webPreferences: {
       preload: path.join(__dirname, 'build', 'main-preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true
     }
   });
 

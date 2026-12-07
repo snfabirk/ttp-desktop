@@ -456,6 +456,7 @@ async function checkVerification({ puuid, riot }) {
 
 async function setActiveRiotAccount(id) {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
+  needId(id);
   try {
     const { error: e1 } = await supabase.from('riot_accounts').update({ is_active: false }).eq('user_id', current.id).eq('is_active', true);
     if (e1) throw e1;
@@ -467,6 +468,7 @@ async function setActiveRiotAccount(id) {
 
 async function removeRiotAccount(id) {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
+  needId(id);
   try {
     const before = await listRiotAccounts();
     const removed = before.find(a => a.id === id);
@@ -507,6 +509,35 @@ function needUser() {
   if (!current) { const err = new Error('Not signed in.'); err.status = 401; throw err; }
 }
 
+// ----- Daten anderer Nutzer absichern (v6.21.0) -----
+// Alles, was von anderen Profilen kommt (Freundesprofil, Activity, Tausch-/Geschenk-
+// Nachrichten, Avatar), kann jeder ueber die Datenbank frei befuellen. Die Seiten bauen
+// vieles per innerHTML - deshalb hier < > " ` entfernen (kein HTML/Attribut-Ausbruch
+// moeglich) und IDs/Avatare streng pruefen. Zusaetzlich blockt die CSP jedes Skript.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function needId(id, msg = 'Unknown entry.') {
+  if (typeof id !== 'string' || !UUID_RE.test(id)) { const err = new Error(msg); err.status = 400; throw err; }
+  return id;
+}
+function cleanForeign(v, depth = 0) {
+  if (depth > 12) return null;
+  if (typeof v === 'string') return v.replace(/[<>"`]/g, '');
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (Array.isArray(v)) return v.slice(0, 5000).map(x => cleanForeign(x, depth + 1));
+  if (v && typeof v === 'object') {
+    const out = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      out[cleanForeign(k)] = cleanForeign(x, depth + 1);
+    }
+    return out;
+  }
+  return typeof v === 'boolean' || v === null ? v : null;
+}
+const cleanAvatar = a => (typeof a === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(a) ? a : null);
+const cleanName = n => (typeof n === 'string' && /^[A-Za-z0-9_]{1,20}$/.test(n) ? n : '?');
+const cleanMsg = m => (typeof m === 'string' ? m.replace(/[<>"`]/g, '').slice(0, 80) : null);
+
 async function searchUsers(q) {
   needUser();
   const term = String(q || '').trim();
@@ -515,7 +546,7 @@ async function searchUsers(q) {
     const { data, error } = await supabase.from('profiles').select('id, username, avatar')
       .ilike('username', `${term.replace(/_/g, '\\_')}%`).neq('id', current.id).order('username').limit(8);
     if (error) throw error;
-    return data || [];
+    return (data || []).map(u => ({ id: u.id, username: cleanName(u.username), avatar: cleanAvatar(u.avatar) }));
   } catch (e) { throw friendly(e); }
 }
 
@@ -543,8 +574,8 @@ async function listFriends() {
       const snap = snapBy.get(otherId);
       const st = snap && snap.data && snap.data.stats;
       return {
-        id: r.id, userId: otherId, username: p.username || '?', avatar: p.avatar || null,
-        level: st && st.level ? st.level.level : null,
+        id: r.id, userId: otherId, username: cleanName(p.username), avatar: cleanAvatar(p.avatar),
+        level: st && st.level && Number.isFinite(Number(st.level.level)) ? Math.floor(Number(st.level.level)) : null,
         lastSeen: snap ? snap.updated_at : null
       };
     };
@@ -561,6 +592,7 @@ async function listFriends() {
 
 async function sendFriendRequest(userId) {
   needUser();
+  needId(userId, 'Unknown player.');
   if (!userId || userId === current.id) { const err = new Error('You cannot add yourself.'); err.status = 400; throw err; }
   try {
     // Hat der andere schon angefragt? Dann einfach annehmen.
@@ -581,6 +613,7 @@ async function sendFriendRequest(userId) {
 
 async function acceptFriendRequest(id) {
   needUser();
+  needId(id);
   try {
     const { error } = await supabase.from('friendships').update({ status: 'accepted' }).eq('id', id).eq('addressee', current.id);
     if (error) throw error;
@@ -591,6 +624,7 @@ async function acceptFriendRequest(id) {
 // Ablehnen, zurueckziehen oder Freundschaft beenden
 async function removeFriendship(id) {
   needUser();
+  needId(id);
   try {
     const { error } = await supabase.from('friendships').delete().eq('id', id);
     if (error) throw error;
@@ -622,9 +656,10 @@ async function friendsActivity() {
     const out = [];
     (data || []).forEach(row => {
       const f = byId.get(row.user_id);
-      ((row.data && row.data.activity) || []).forEach(ev => out.push({ ...ev, userId: row.user_id, username: f.username, avatar: f.avatar }));
+      const acts = row.data && Array.isArray(row.data.activity) ? row.data.activity.slice(0, 100) : [];
+      acts.forEach(ev => { if (ev && typeof ev === 'object') out.push({ ...cleanForeign(ev), userId: row.user_id, username: f.username, avatar: f.avatar }); });
     });
-    return out.sort((a, b) => b.at - a.at).slice(0, 30);
+    return out.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 30);
   } catch (e) { throw friendly(e); }
 }
 
@@ -634,6 +669,7 @@ async function sendBoosterGift({ to, set, qty, message }) {
   qty = Math.floor(Number(qty) || 1);
   const msg = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   if (!to || to === current.id) { const err = new Error('Pick a friend to send it to.'); err.status = 400; throw err; }
+  needId(to, 'Pick a friend to send it to.');
   const taken = progression.takeBoostersForGift(set, qty);
   if (!taken.ok) { const err = new Error(taken.error); err.status = 400; throw err; }
   try {
@@ -718,6 +754,7 @@ async function createTrade({ to, give, want, message }) {
   const g = progression.normTradeItems(give), w = progression.normTradeItems(want);
   if (!g || !w) throw badReq('Pick 1 to 10 stickers on each side.');
   if (!to || to === current.id) throw badReq('Pick a friend to trade with.');
+  needId(to, 'Pick a friend to trade with.');
   const msg = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   const res = progression.tradeReserve(g, w);
   if (!res.ok) throw badReq(res.error);
@@ -736,6 +773,7 @@ async function createTrade({ to, give, want, message }) {
 async function decideTrade(id, decision) {
   needUser();
   if (!['accepted', 'declined', 'cancelled'].includes(decision)) throw badReq('Unknown action.');
+  needId(id, 'This offer is no longer open.');
   try {
     const { data: row, error } = await supabase.from('sticker_trades').select('*').eq('id', id).maybeSingle();
     if (error) throw error;
@@ -791,9 +829,9 @@ async function listTrades() {
       const g = progression.normTradeItems(r.give) || [], w = progression.normTradeItems(r.want) || [];
       // aus MEINER Sicht: was ich gebe / bekomme
       const iGive = mine ? g : w, iGet = mine ? w : g;
-      const out = { id: r.id, mine, with: { id: mine ? r.partner : r.proposer, username: other.username || '?', avatar: other.avatar || null },
+      const out = { id: r.id, mine, with: { id: mine ? r.partner : r.proposer, username: cleanName(other.username), avatar: cleanAvatar(other.avatar) },
         give: iGive, get: iGet, myFee: progression.tradeFee(g, w), theirFee: progression.tradeFee(g, w),
-        message: r.message, status: r.status, at: r.created_at, decidedAt: r.decided_at, justSettled: newly.has(r.id) };
+        message: cleanMsg(r.message), status: r.status, at: r.created_at, decidedAt: r.decided_at, justSettled: newly.has(r.id) };
       if (!mine && r.status === 'open') {
         out.missing = progression.missingStickers(iGive);
         out.warnings = progression.tradeWarnings(iGive);
@@ -824,17 +862,21 @@ async function claimBoosterGifts() {
     const ids = [...new Set(rows.map(r => r.sender))];
     const { data: profs } = await supabase.from('profiles').select('id, username, avatar').in('id', ids);
     const by = new Map((profs || []).map(p => [p.id, p]));
-    return { gifts: rows.map(r => ({ id: r.id, from: (by.get(r.sender) || {}).username || 'A friend', avatar: (by.get(r.sender) || {}).avatar || null, set: r.set_id, setName: (require('./stickers').getSet(r.set_id) || {}).name || r.set_id, qty: r.qty, message: r.message, at: r.created_at })) };
+    return { gifts: rows.map(r => ({ id: r.id, from: by.get(r.sender) ? cleanName(by.get(r.sender).username) : 'A friend', avatar: cleanAvatar((by.get(r.sender) || {}).avatar), set: r.set_id, setName: (require('./stickers').getSet(r.set_id) || {}).name || cleanForeign(r.set_id), qty: r.qty, message: cleanMsg(r.message), at: r.created_at })) };
   } catch (e) { noteNetworkError(e); return { gifts: [], error: String(e.message || e) }; }
 }
 
 async function getFriendProfile(userId) {
   needUser();
+  needId(userId, 'Unknown player.');
   try {
     const { data, error } = await supabase.from('public_profiles').select('data, updated_at').eq('user_id', userId).maybeSingle();
     if (error) throw error;
     if (!data) { const err = new Error("This profile isn't available - you may not be friends (yet), or they haven't opened the app since."); err.status = 404; throw err; }
-    return { ...data.data, updatedAt: data.updated_at };
+    const snap = cleanForeign(data.data && typeof data.data === 'object' ? data.data : {});
+    snap.username = cleanName(snap.username);
+    snap.avatar = cleanAvatar(snap.avatar);
+    return { ...snap, updatedAt: data.updated_at };
   } catch (e) { throw e.status === 404 ? e : friendly(e); }
 }
 

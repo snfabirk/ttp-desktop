@@ -590,7 +590,14 @@ function returnGiftBoosters(setId, qty) {
 function receiveGiftBoosters(gifts) {
   if (!gifts.length) return;
   const state = readState();
-  gifts.forEach(g => gainBoosters(state, g.set_id, g.qty));
+  // v6.21.0: Geschenke kommen von anderen Nutzern - nur saubere Set-IDs (kein
+  // "constructor"/"__proto__" o.ae., das den Spielstand kaputt machen wuerde) und 1-10 Stueck
+  gifts.forEach(g => {
+    const id = String((g && g.set_id) || ''), qty = Math.floor(Number(g && g.qty));
+    if (!/^[a-z0-9_-]{1,24}$/.test(id) || id in Object.prototype || !(qty >= 1 && qty <= 10)) return;
+    if (!Object.prototype.hasOwnProperty.call(state.boosters, id) && !STICKERS.getSet(id)) return;
+    gainBoosters(state, id, qty);
+  });
   writeState(state);
 }
 function newBoostersCount() { return readState().newBoosters || 0; }

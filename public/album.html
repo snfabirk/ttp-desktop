@@ -1971,7 +1971,7 @@ function tradeCard(t) {
     btns = `<button type="button" class="dupe-sell${tradeConfirm === t.id + 'c' ? ' confirm' : ''}" data-decide="cancelled" data-id="${t.id}">${tradeConfirm === t.id + 'c' ? 'Really cancel?' : 'Cancel offer'}</button>`;
   }
   return `<div class="tcard${t.mine ? ' out' : ' in'}">
-    <div class="tc-head"><img src="${avatarOf(t.with.avatar)}" alt="" onerror="this.src='avatar-placeholder.svg'"><b>${name}</b><span>${t.mine ? 'your offer' : 'offers you a trade'} · ${ago(t.at)}</span></div>
+    <div class="tc-head"><img src="${avatarOf(t.with.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><b>${name}</b><span>${t.mine ? 'your offer' : 'offers you a trade'} · ${ago(t.at)}</span></div>
     ${t.message ? `<q class="tc-msg">${escT(t.message)}</q>` : ''}
     <div class="tc-body">
       <div class="tc-side"><small>You give <span class="rsums">${raritySum(t.give)}</span></small><div class="tc-items">${t.give.map(it => miniHtml(it)).join('')}</div></div>
@@ -2031,7 +2031,7 @@ async function openTradeBuilder(friendId) {
   try { friends = (await (await fetch('/api/friends')).json()).friends || []; } catch (e) {}
   if (!friendId) {
     ov.innerHTML = `<div class="tb-box small"><button type="button" class="tb-x" aria-label="Close">✕</button><h3>Trade with …</h3>
-      ${friends.length ? `<div class="tb-friends">${friends.map(f => `<button type="button" data-friend="${f.userId}"><img src="${avatarOf(f.avatar)}" alt="" onerror="this.src='avatar-placeholder.svg'"><b>${escT(f.username)}</b></button>`).join('')}</div>` : '<p class="t-empty">Add friends first (Friends tab on the right).</p>'}</div>`;
+      ${friends.length ? `<div class="tb-friends">${friends.map(f => `<button type="button" data-friend="${f.userId}"><img src="${avatarOf(f.avatar)}" alt="" data-fallback="avatar-placeholder.svg"><b>${escT(f.username)}</b></button>`).join('')}</div>` : '<p class="t-empty">Add friends first (Friends tab on the right).</p>'}</div>`;
     ov.addEventListener('click', function pickF(e) {
       if (e.target === ov || e.target.closest('.tb-x')) { close(); return; }
       const b = e.target.closest('[data-friend]'); if (!b) return;

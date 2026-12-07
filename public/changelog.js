@@ -27,6 +27,14 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.21.0',
+      date: '2026-12-07',
+      notable: [
+        'Security update: the app is now only reachable from your own PC, and content from other players (profiles, messages, trades, gifts) can no longer run anything in your app. Recommended for everyone.'
+      ],
+      bugfixes: 4
+    },
+    {
       version: '6.20.1',
       date: '2026-12-03',
       notable: [
