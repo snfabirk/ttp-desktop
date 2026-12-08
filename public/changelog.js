@@ -27,6 +27,15 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.25.0',
+      date: '2026-12-08',
+      notable: [
+        'Forgot your password? "Forgot password?" on the sign-in page is back: we e-mail you a code to set a new one (needs an e-mail on your account - add one on the account page).',
+        'Support address: support.threetrickpony@gmail.com - at the top of the Settings and on the sign-in page.'
+      ],
+      bugfixes: 1
+    },
+    {
       version: '6.24.0',
       date: '2026-12-07',
       notable: [

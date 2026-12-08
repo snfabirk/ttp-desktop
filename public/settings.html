@@ -281,6 +281,7 @@
     #accountResetBtn {
       margin-top: 10px;
     }
+    .support-mail { align-self: center; color: var(--text); font-size: 0.85rem; user-select: all; }
     .danger-hint {
       margin: 5px 0 0;
       font-size: 0.72rem;
@@ -291,6 +292,15 @@
 </head>
 <body>
   <h1>Settings</h1>
+
+  <div class="setting-group">
+    <label>Contact &amp; Support</label>
+    <div class="backup-row">
+      <span class="support-mail" id="supportMail">support.threetrickpony@gmail.com</span>
+      <button type="button" id="supportCopyBtn">Copy</button>
+    </div>
+    <p class="danger-hint">Forgot your password, found a bug or need help? Write to this address - or message the Developer in your friends list.</p>
+  </div>
 
   <div class="setting-group">
     <label>Updates</label>
@@ -369,6 +379,13 @@
   </div>
 
   <script>
+    // Support-Adresse kopieren (v6.25.0)
+    document.getElementById('supportCopyBtn').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      try { await navigator.clipboard.writeText(document.getElementById('supportMail').textContent); btn.textContent = 'Copied ✓'; }
+      catch (err) { btn.textContent = 'Select & copy'; }
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+    });
     // ----- Backup -----
     (() => {
       const status = document.getElementById('backupStatus');

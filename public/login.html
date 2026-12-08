@@ -54,6 +54,7 @@
     .auth-link[hidden] { display: none; }
     .live { min-height: 1em; font-size: 0.72rem; font-style: italic; color: var(--text-faint); }
     .live.ok { color: var(--green); } .live.bad { color: var(--red); }
+    .support-mail { color: var(--text-dim); user-select: all; }
     .conn-note { margin: -24px 0 0; color: var(--text-dim); font-family: Georgia, serif; font-size: 0.8rem; text-align: center; min-height: 1.2em; }
   </style>
 </head>
@@ -74,22 +75,22 @@
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
       <p class="auth-error" id="signinError"></p>
       <button class="auth-submit" type="submit">Sign in</button>
-      <!-- Passwort-Reset per Mail vorerst ausgeblendet, bis der Mail-Versand (SMTP) in Supabase eingerichtet ist -->
-      <button class="auth-link" type="button" id="forgotLink" hidden>Forgot password?</button>
+      <!-- v6.25.0: Passwort-Reset wieder sichtbar - Mailversand ueber support.threetrickpony@gmail.com (Supabase Custom SMTP) -->
+      <button class="auth-link" type="button" id="forgotLink">Forgot password?</button>
     </form>
 
     <form class="auth-form" id="signupForm" hidden autocomplete="off">
       <label>Username <small>8-20 characters: letters, numbers, _</small><input name="username" maxlength="20" autocomplete="username" required><span class="live" id="nameLive"></span></label>
       <label>Password <small>at least 8 characters</small><input name="password" type="password" autocomplete="new-password" required><span class="live" id="pwLive"></span></label>
       <label>Repeat password<input name="password2" type="password" autocomplete="new-password" required><span class="live" id="pw2Live"></span></label>
-      <label>E-mail <small>optional - for resetting a forgotten password (coming soon), never shown to anyone</small><input name="email" type="email" autocomplete="email"></label>
+      <label>E-mail <small>optional - lets you reset a forgotten password, never shown to anyone</small><input name="email" type="email" autocomplete="email"></label>
       <p class="auth-error" id="signupError"></p>
       <button class="auth-submit" type="submit">Create account</button>
       <p class="auth-note">Your level, coins, cosmetics and pass are saved online with this account. Your summoners are linked afterwards.</p>
     </form>
 
     <form class="auth-form" id="resetForm" hidden autocomplete="off">
-      <p class="auth-note">Only works if you added an e-mail to your account. We send you a code.</p>
+      <p class="auth-note">Only works if you added an e-mail to your account. We send you a code - if it isn't in your inbox after a minute, check your spam folder.</p>
       <label>E-mail<input name="email" type="email" required></label>
       <button class="auth-submit" type="button" id="sendCodeBtn">Send code</button>
       <label>Code from the e-mail<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
@@ -97,6 +98,7 @@
       <label>Repeat new password<input name="password2" type="password" autocomplete="new-password"><span class="live" id="resetPwLive"></span></label>
       <p class="auth-error" id="resetError"></p>
       <button class="auth-submit" type="submit">Set new password</button>
+      <p class="auth-note">No e-mail on your account, or no code arriving? Write to <span class="support-mail">support.threetrickpony@gmail.com</span> from any address and tell us your username.</p>
       <button class="auth-link" type="button" id="backLink">Back to sign in</button>
     </form>
   </div>
@@ -189,7 +191,7 @@
       try {
         await post('/api/auth/reset-password', { email: resetForm.email.value });
         resetError.textContent = '';
-        sendCodeBtn.textContent = 'Code sent - check your inbox';
+        sendCodeBtn.textContent = 'Code sent - check inbox and spam';
       } catch (e) { resetError.textContent = e.message; sendCodeBtn.disabled = false; }
     });
     resetForm.addEventListener('submit', e => {

@@ -235,6 +235,22 @@ function pushCurrentStateToUpdateWindow(win) {
   }
 }
 
+// Kindfenster mittig UEBER DEM APP-FENSTER statt mittig auf dem
+// Hauptbildschirm (v6.25.0, Nutzer: "Settings kommt auf dem 1. Bildschirm,
+// obwohl die App auf dem anderen ist"). Auf die Arbeitsflaeche des Monitors
+// begrenzt, auf dem das App-Fenster ueberwiegend liegt, damit nichts ueber
+// den Rand ragt. Ohne Hauptfenster: x/y undefined -> center: true.
+function centerOnMain(width, height) {
+  if (!mainWin || mainWin.isDestroyed()) return {};
+  const b = mainWin.getBounds();
+  const a = screen.getDisplayMatching(b).workArea;
+  let x = Math.round(b.x + (b.width - width) / 2);
+  let y = Math.round(b.y + (b.height - height) / 2);
+  x = Math.min(Math.max(x, a.x), a.x + Math.max(0, a.width - width));
+  y = Math.min(Math.max(y, a.y), a.y + Math.max(0, a.height - height));
+  return { x, y };
+}
+
 function showUpdateWindow() {
   if (updateWin) { updateWin.focus(); return updateWin; }
 
@@ -246,12 +262,7 @@ function showUpdateWindow() {
   // Bildschirm). Deshalb x/y hier selbst aus den Hauptfenster-Bounds
   // berechnen; nur falls das Hauptfenster ausnahmsweise nicht verfuegbar
   // ist, faellt es auf die alte Bildschirm-Zentrierung zurueck.
-  let x, y;
-  if (mainWin && !mainWin.isDestroyed()) {
-    const parentBounds = mainWin.getBounds();
-    x = Math.round(parentBounds.x + (parentBounds.width - width) / 2);
-    y = Math.round(parentBounds.y + (parentBounds.height - height) / 2);
-  }
+  const { x, y } = centerOnMain(width, height);
 
   updateWin = new BrowserWindow({
     width,
@@ -359,13 +370,16 @@ ipcMain.on('check-for-updates-now', (event) => {
 
 function showSettingsWindow() {
   if (settingsWin) { settingsWin.focus(); return settingsWin; }
+  const { x, y } = centerOnMain(460, 750);
   settingsWin = new BrowserWindow({
     width: 460,
     height: 750,
+    x,
+    y,
     resizable: false,
     minimizable: false,
     maximizable: false,
-    center: true,
+    center: x === undefined,
     parent: mainWin || undefined,
     title: 'Settings',
     icon: currentAppIcon(),
