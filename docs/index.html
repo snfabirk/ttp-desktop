@@ -43,9 +43,14 @@
   .topbar .wrap { display: flex; align-items: center; gap: 22px; height: 62px; }
   .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--gold-hi); font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.02rem; }
   .brand img { width: 30px; height: 30px; border-radius: 7px; }
-  .topbar nav { display: flex; gap: 22px; margin-left: auto; }
-  .topbar nav a { color: var(--dim); text-decoration: none; font-size: 0.92rem; }
+  .topbar nav { position: relative; display: flex; gap: 4px; margin-left: auto; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+  .topbar nav a { position: relative; z-index: 1; padding: 6px 13px; border-radius: 999px; color: var(--dim); text-decoration: none; font-size: 0.9rem; transition: color .25s; }
   .topbar nav a:hover { color: var(--gold-hi); }
+  .topbar nav a.on { color: #1a1306; }
+  .topbar nav .pill { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+    box-shadow: 0 0 18px rgba(214, 177, 99, 0.35); opacity: 0; transition: transform .45s cubic-bezier(.3,1.25,.5,1), width .45s cubic-bezier(.3,1.25,.5,1), opacity .3s; }
+  .topbar nav.has .pill { opacity: 1; }
+  @media (max-width: 1080px) { .topbar nav a { padding: 6px 9px; font-size: 0.84rem; } }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer;
     font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: 0.6px; border-radius: 999px; transition: transform .15s ease, box-shadow .2s ease, background .2s; }
   .btn-sm { padding: 8px 18px; font-size: 0.8rem; border: 1px solid var(--gold); color: var(--gold-hi); }
@@ -120,7 +125,7 @@
   @media (max-width: 900px) { .stack .pop, .stack .pop.left { right: 8px; left: auto; width: 52%; } }
 
   /* Vorher / nachher */
-  .compare-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; }
+  .compare-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 22px; }
   .compare-tabs button { padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--dim);
     font-family: 'Cinzel', serif; font-size: 0.82rem; cursor: pointer; }
   .compare-tabs button.on { background: var(--gold); color: #1a1306; border-color: var(--gold); }
@@ -135,6 +140,10 @@
   .compare .lbl { position: absolute; top: 14px; padding: 5px 13px; border-radius: 999px; font-size: 0.8rem; background: rgba(0, 0, 0, 0.65);
     border: 1px solid rgba(255, 255, 255, 0.16); color: var(--text); }
   .compare .lbl.l { left: 14px; } .compare .lbl.r { right: 14px; color: var(--gold-hi); border-color: rgba(240, 215, 155, 0.45); }
+  .ch-text { max-width: 760px; margin: 0 auto 22px; text-align: center; color: var(--dim); }
+  .ch-text p { margin: 0 0 10px; } .ch-text b { color: var(--gold-hi); }
+  .ch-text ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .ch-text li { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.85rem; }
   .compare-note { text-align: center; color: var(--faint); font-size: 0.88rem; margin-top: 14px; }
 
   /* Clips: Booster + Tilt */
@@ -212,6 +221,8 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="img/icon.png" alt="">Three-Trick-Pony</a>
     <nav>
+      <span class="pill" aria-hidden="true"></span>
+      <a href="#challenges">Challenges</a>
       <a href="#features">Features</a>
       <a href="#progress">Your progress</a>
       <a href="#events">Events</a>
@@ -251,6 +262,38 @@
         <div class="pillar reveal"><div class="ico">🏅</div><h3>Monthly pass</h3><p>30 tiers every month, filled by your ranked games. Coins, cosmetics and boosters on the way.</p></div>
         <div class="pillar reveal"><div class="ico">📒</div><h3>Sticker albums</h3><p>Open booster packs, fill albums, hunt rare Full Arts and trade duplicates with friends.</p></div>
         <div class="pillar reveal"><div class="ico">✨</div><h3>Make it yours</h3><p>Themes, borders, frames and avatars from the shop and the pass - shown on your profile.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Challenges ===== -->
+  <section id="challenges">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">The heart of the app</div>
+        <h2>Pick your challenge: Ranked or Arena</h2>
+        <p>Set it up once, then just play. The app follows every game through the Riot API and keeps score for you. Drag the slider from setup to a challenge in full swing.</p>
+      </div>
+      <div class="compare-tabs" role="tablist" data-for="chcmp">
+        <button type="button" class="on" data-mode="ranked" data-a="ch-ranked-setup" data-b="ch-ranked-run" data-la="Setup" data-lb="Challenge running">Ranked</button>
+        <button type="button" data-mode="arena" data-a="ch-arena-pick" data-b="ch-arena-run" data-la="Pick a challenge" data-lb="Challenge running">Arena</button>
+      </div>
+      <div class="ch-text" id="chcmp-text">
+        <div data-mode="ranked">
+          <p><b>Three-Trick-Pony.</b> Choose up to three champions, a main and a second role, a difficulty and an LP goal. From then on only your solo/duo games count.</p>
+          <ul><li>LP, rank and win/loss since the start, plus an LP graph</li><li>Daily and weekly quests that give pass XP</li><li>Trophies for streaks, KDA and staying true to your pool</li></ul>
+        </div>
+        <div data-mode="arena" hidden>
+          <p><b>Become an Arena god.</b> Get 1st place with every champion of your challenge. Two champions are rolled for you - only a game with one of them counts.</p>
+          <ul><li>Riot God (60) &rarr; Elder God (100) &rarr; Ultimate God (every champion)</li><li>Won champions carry over to the next tier</li><li>Own Arena rank with LP, plus Arena quests</li></ul>
+        </div>
+      </div>
+      <div class="compare reveal" id="chcmp">
+        <img class="cmp-a" src="img/ch-ranked-setup.webp" alt="Setting up a ranked challenge" width="1400" height="852">
+        <div class="after"><img class="cmp-b" src="img/ch-ranked-run.webp" alt="A ranked challenge in progress" width="1400" height="852"></div>
+        <div class="handle"></div>
+        <span class="lbl l">Setup</span>
+        <span class="lbl r">Challenge running</span>
       </div>
     </div>
   </section>
@@ -369,13 +412,13 @@
         <h2>Watch your app grow with you</h2>
         <p>Everyone starts with a clean app. What it turns into is up to how you play. Drag the slider.</p>
       </div>
-      <div class="compare-tabs" role="tablist">
-        <button type="button" class="on" data-cmp="profile">Profile</button>
-        <button type="button" data-cmp="album">Album</button>
+      <div class="compare-tabs" role="tablist" data-for="compare">
+        <button type="button" class="on" data-a="cmp-start-profile" data-b="cmp-adv-profile">Profile</button>
+        <button type="button" data-a="cmp-start-album" data-b="cmp-adv-album">Album</button>
       </div>
       <div class="compare reveal" id="compare">
-        <img id="cmpBefore" src="img/cmp-start-profile.webp" alt="Profile on day one" width="1400" height="852">
-        <div class="after"><img id="cmpAfter" src="img/cmp-adv-profile.webp" alt="Profile after a few weeks, with themes and cosmetics" width="1400" height="852"></div>
+        <img class="cmp-a" src="img/cmp-start-profile.webp" alt="Profile on day one" width="1400" height="852">
+        <div class="after"><img class="cmp-b" src="img/cmp-adv-profile.webp" alt="Profile after a few weeks, with themes and cosmetics" width="1400" height="852"></div>
         <div class="handle"></div>
         <span class="lbl l">Day one</span>
         <span class="lbl r">A few weeks in</span>
@@ -496,27 +539,53 @@
       .catch(function () {});
   })();
 
-  // Vorher/nachher-Regler
-  (function () {
-    var box = document.getElementById('compare');
+  // Vorher/nachher-Regler (mehrere auf der Seite)
+  document.querySelectorAll('.compare').forEach(function (box) {
     var set = function (x) {
       var r = box.getBoundingClientRect();
-      var p = Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100));
-      box.style.setProperty('--pos', p + '%');
+      box.style.setProperty('--pos', Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100)) + '%');
     };
     var drag = false;
     box.addEventListener('pointerdown', function (e) { drag = true; box.setPointerCapture(e.pointerId); set(e.clientX); });
     box.addEventListener('pointermove', function (e) { if (drag) set(e.clientX); });
     box.addEventListener('pointerup', function () { drag = false; });
-    var imgs = { profile: ['cmp-start-profile', 'cmp-adv-profile'], album: ['cmp-start-album', 'cmp-adv-album'] };
-    document.querySelectorAll('.compare-tabs button').forEach(function (b) {
+  });
+  document.querySelectorAll('.compare-tabs').forEach(function (tabs) {
+    var box = document.getElementById(tabs.dataset.for);
+    tabs.querySelectorAll('button').forEach(function (b) {
       b.addEventListener('click', function () {
-        document.querySelectorAll('.compare-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-        var k = imgs[b.dataset.cmp];
-        document.getElementById('cmpBefore').src = 'img/' + k[0] + '.webp';
-        document.getElementById('cmpAfter').src = 'img/' + k[1] + '.webp';
+        tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        box.querySelector('.cmp-a').src = 'img/' + b.dataset.a + '.webp';
+        box.querySelector('.cmp-b').src = 'img/' + b.dataset.b + '.webp';
+        if (b.dataset.la) box.querySelector('.lbl.l').textContent = b.dataset.la;
+        if (b.dataset.lb) box.querySelector('.lbl.r').textContent = b.dataset.lb;
+        var t = document.getElementById(tabs.dataset.for + '-text');
+        if (t) t.querySelectorAll('[data-mode]').forEach(function (x) { x.hidden = x.dataset.mode !== b.dataset.mode; });
       });
     });
+  });
+
+  // Navigation: Markierung wandert mit dem Abschnitt, in dem man gerade ist
+  (function () {
+    var nav = document.querySelector('.topbar nav'), pill = nav.querySelector('.pill');
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    var cur = null;
+    function place(a) {
+      if (a === cur) return; cur = a;
+      links.forEach(function (x) { x.classList.toggle('on', x === a); });
+      nav.classList.toggle('has', !!a);
+      if (a) { pill.style.width = a.offsetWidth + 'px'; pill.style.transform = 'translateX(' + a.offsetLeft + 'px)'; }
+    }
+    function update() {
+      var y = innerHeight * 0.35, hit = null;
+      secs.forEach(function (sec, i) { if (sec && sec.getBoundingClientRect().top <= y) hit = links[i]; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) hit = links[links.length - 1];
+      place(hit);
+    }
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', function () { var a = cur; cur = null; place(a); });
+    update();
   })();
 
   // Lightbox fuer Screenshots
