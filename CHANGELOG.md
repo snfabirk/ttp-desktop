@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.26.0 — 2026-12-08
+
+- Riot legal notice ("isn't endorsed by Riot Games ...", required for Riot API products; was only in README.md) now in the app: small text at the bottom of login.html and below Apply/Close in settings.html. Prep for presenting the project publicly (user plans: Riot Third Party Dev Discord etc.; code signing postponed - no paid cert until there are testers).
+
 ## 6.25.0 — 2026-12-08
 
 - Support mailbox (user created support.threetrickpony@gmail.com): used as Supabase Custom SMTP sender (smtp.gmail.com:587, Gmail app password entered by the user in the dashboard) and as the public support address. login.html: "Forgot password?" visible again, reset form shows the support address for accounts without e-mail; "(coming soon)" removed from the e-mail hints (login + account). settings.html: new "Support" group with the address + Copy button. Reset mail template (must contain {{ .Token }}): supabase/email-templates/reset-password.html.

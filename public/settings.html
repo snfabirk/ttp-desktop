@@ -186,6 +186,12 @@
     }
     #updateCheckStatus.positive { color: var(--green); }
     #updateCheckStatus.negative { color: var(--red); }
+    .riot-legal {
+      margin: 12px 0 0;
+      font-size: 0.62rem;
+      line-height: 1.35;
+      color: var(--text-faint);
+    }
     .apply-row {
       margin-top: 14px;
       display: flex;
@@ -377,6 +383,9 @@
     <button type="button" id="applyBtn">Apply</button>
     <button type="button" id="closeBtn">Close</button>
   </div>
+
+  <!-- Riot-Pflichthinweis fuer Produkte mit der Riot API (v6.26.0) -->
+  <p class="riot-legal">Three-Trick-Pony isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc. League of Legends &copy; Riot Games, Inc.</p>
 
   <script>
     // Support-Adresse kopieren (v6.25.0)

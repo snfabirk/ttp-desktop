@@ -55,6 +55,7 @@
     .live { min-height: 1em; font-size: 0.72rem; font-style: italic; color: var(--text-faint); }
     .live.ok { color: var(--green); } .live.bad { color: var(--red); }
     .support-mail { color: var(--text-dim); user-select: all; }
+    .riot-legal { max-width: 520px; margin: auto 16px 14px; padding-top: 18px; color: var(--text-faint); font-family: Georgia, serif; font-size: 0.66rem; line-height: 1.4; text-align: center; }
     .conn-note { margin: -24px 0 0; color: var(--text-dim); font-family: Georgia, serif; font-size: 0.8rem; text-align: center; min-height: 1.2em; }
   </style>
 </head>
@@ -103,6 +104,8 @@
     </form>
   </div>
   <p class="conn-note" id="connNote"></p>
+  <!-- Riot-Pflichthinweis fuer Produkte mit der Riot API (v6.26.0) -->
+  <p class="riot-legal">Three-Trick-Pony isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc. League of Legends &copy; Riot Games, Inc.</p>
 
   <script>
     const forms = { signin: signinForm, signup: signupForm, reset: resetForm };
