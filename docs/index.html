@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-Trick-Pony – Climb with three champions. Collect everything else.</title>
+<meta name="description" content="A free League of Legends companion for Windows: three-champion challenges, a monthly pass, sticker albums with booster packs, cosmetics and themes - all earned by playing ranked.">
+<meta property="og:title" content="Three-Trick-Pony">
+<meta property="og:description" content="Climb with three champions. Collect everything else. A free League of Legends companion for Windows.">
+<meta property="og:image" content="img/profile.webp">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070e1c;
+    --bg2: #0b1628;
+    --panel: rgba(16, 28, 48, 0.72);
+    --line: rgba(200, 170, 110, 0.28);
+    --gold: #c8aa6e;
+    --gold-hi: #f0d79b;
+    --text: #e8e1cf;
+    --dim: #a59f90;
+    --faint: #6f6b62;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: var(--gold-hi); }
+  h1, h2, h3, .cinzel { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.5px; }
+  .wrap { width: min(1180px, 92vw); margin: 0 auto; }
+
+  /* ---------- Kopfzeile ---------- */
+  .topbar { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    background: rgba(7, 14, 28, 0.72); border-bottom: 1px solid rgba(200, 170, 110, 0.12); }
+  .topbar .wrap { display: flex; align-items: center; gap: 22px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--gold-hi); font-family: 'Cinzel', serif; font-weight: 700; font-size: 1.02rem; }
+  .brand img { width: 30px; height: 30px; border-radius: 7px; }
+  .topbar nav { display: flex; gap: 22px; margin-left: auto; }
+  .topbar nav a { color: var(--dim); text-decoration: none; font-size: 0.92rem; }
+  .topbar nav a:hover { color: var(--gold-hi); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer;
+    font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: 0.6px; border-radius: 999px; transition: transform .15s ease, box-shadow .2s ease, background .2s; }
+  .btn-sm { padding: 8px 18px; font-size: 0.8rem; border: 1px solid var(--gold); color: var(--gold-hi); }
+  .btn-sm:hover { background: rgba(200, 170, 110, 0.14); }
+  .btn-main { padding: 17px 34px; font-size: 1.05rem; color: #1a1306; border: none;
+    background: linear-gradient(180deg, #f3dda0, #c8aa6e 55%, #a8884c);
+    box-shadow: 0 10px 34px rgba(200, 170, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(200, 170, 110, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+  .btn-main svg { width: 20px; height: 20px; }
+  @media (max-width: 760px) { .topbar nav { display: none; } .topbar .btn-sm { margin-left: auto; } }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; overflow: hidden; padding: 84px 0 40px; text-align: center; }
+  .hero::before { content: ''; position: absolute; inset: -20% -10% auto; height: 760px; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 30%, rgba(200, 170, 110, 0.16), transparent 62%),
+                radial-gradient(ellipse at 15% 70%, rgba(60, 110, 200, 0.12), transparent 55%),
+                radial-gradient(ellipse at 85% 65%, rgba(190, 70, 160, 0.10), transparent 55%); }
+  .eyebrow { display: inline-block; padding: 5px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--gold); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; }
+  .hero h1 { position: relative; margin: 22px auto 14px; max-width: 1040px; font-size: clamp(2rem, 4.6vw, 3.5rem); line-height: 1.1; font-weight: 900;
+    background: linear-gradient(180deg, #fff3d0, #c8aa6e 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.lead { position: relative; max-width: 690px; margin: 0 auto; color: var(--dim); font-size: 1.12rem; }
+  .cta { position: relative; margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .cta small { color: var(--faint); font-size: 0.85rem; }
+  .shot-hero { position: relative; margin: 56px auto 0; width: min(1120px, 94vw); border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--line); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03); }
+  .shot-hero::after { content: ''; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, rgba(7, 14, 28, 0.85)); pointer-events: none; }
+  .theme-chip { position: absolute; z-index: 2; left: 18px; bottom: 16px; padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; color: var(--text);
+    background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); }
+
+  /* ---------- Abschnitte ---------- */
+  section { padding: 92px 0; }
+  .sec-head { text-align: center; max-width: 720px; margin: 0 auto 50px; }
+  .sec-head .kicker { color: var(--gold); font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; }
+  .sec-head h2 { margin: 10px 0 12px; font-size: clamp(1.7rem, 3.4vw, 2.5rem); color: var(--gold-hi); line-height: 1.2; }
+  .sec-head p { margin: 0; color: var(--dim); }
+  .alt { background: linear-gradient(180deg, transparent, var(--bg2) 12%, var(--bg2) 88%, transparent); }
+
+  /* Kurzueberblick */
+  .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .pillar { padding: 24px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .pillar .ico { font-size: 1.6rem; }
+  .pillar h3 { margin: 10px 0 6px; font-size: 1.02rem; color: var(--gold-hi); }
+  .pillar p { margin: 0; color: var(--dim); font-size: 0.94rem; }
+  @media (max-width: 900px) { .pillars { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .pillars { grid-template-columns: 1fr; } }
+
+  /* Feature-Reihen */
+  .feature { display: grid; grid-template-columns: 5fr 7fr; gap: 54px; align-items: center; margin-bottom: 110px; }
+  .feature:last-child { margin-bottom: 0; }
+  .feature.flip { grid-template-columns: 7fr 5fr; }
+  .feature.flip .copy { order: 2; }
+  .feature .copy .tag { color: var(--gold); font-size: 0.78rem; letter-spacing: 2.5px; text-transform: uppercase; }
+  .feature .copy h3 { margin: 8px 0 14px; font-size: clamp(1.4rem, 2.6vw, 1.95rem); color: var(--gold-hi); line-height: 1.25; }
+  .feature .copy p { margin: 0 0 14px; color: var(--dim); }
+  .feature .copy ul { margin: 0; padding: 0; list-style: none; }
+  .feature .copy li { position: relative; padding-left: 22px; margin: 7px 0; color: var(--text); font-size: 0.96rem; }
+  .feature .copy li::before { content: '◆'; position: absolute; left: 0; top: 1px; color: var(--gold); font-size: 0.7rem; }
+  @media (max-width: 900px) {
+    .feature, .feature.flip { grid-template-columns: 1fr; gap: 26px; margin-bottom: 80px; }
+    .feature.flip .copy { order: 0; }
+  }
+  .frame { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55); cursor: zoom-in; background: #000; }
+  .frame img { width: 100%; transition: transform .5s ease; }
+  .frame:hover img { transform: scale(1.015); }
+  .stack { position: relative; padding-bottom: 60px; }
+  .stack .pop { position: absolute; right: -14px; bottom: 0; width: 46%; border-radius: 12px; overflow: hidden; cursor: zoom-in;
+    border: 1px solid rgba(240, 215, 155, 0.55); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7); }
+  .stack .pop.left { right: auto; left: -14px; }
+  .pop-label { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem;
+    background: rgba(0, 0, 0, 0.65); color: var(--gold-hi); border: 1px solid rgba(240, 215, 155, 0.4); }
+  @media (max-width: 900px) { .stack .pop, .stack .pop.left { right: 8px; left: auto; width: 52%; } }
+
+  /* Vorher / nachher */
+  .compare-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; }
+  .compare-tabs button { padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--dim);
+    font-family: 'Cinzel', serif; font-size: 0.82rem; cursor: pointer; }
+  .compare-tabs button.on { background: var(--gold); color: #1a1306; border-color: var(--gold); }
+  .compare { position: relative; width: min(1120px, 94vw); margin: 0 auto; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--line); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6); user-select: none; touch-action: pan-y; }
+  .compare img { width: 100%; pointer-events: none; }
+  .compare .after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--pos, 50%)); }
+  .compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 2px; margin-left: -1px; background: var(--gold-hi);
+    box-shadow: 0 0 18px rgba(240, 215, 155, 0.7); cursor: ew-resize; }
+  .compare .handle::after { content: '⇆'; position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    display: grid; place-items: center; background: #1a1306; color: var(--gold-hi); border: 2px solid var(--gold-hi); font-size: 1.15rem; }
+  .compare .lbl { position: absolute; top: 14px; padding: 5px 13px; border-radius: 999px; font-size: 0.8rem; background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.16); color: var(--text); }
+  .compare .lbl.l { left: 14px; } .compare .lbl.r { right: 14px; color: var(--gold-hi); border-color: rgba(240, 215, 155, 0.45); }
+  .compare-note { text-align: center; color: var(--faint); font-size: 0.88rem; margin-top: 14px; }
+
+  /* Clips: Booster + Tilt */
+  .clips { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 18px; align-items: stretch; }
+  .clip { margin: 0; display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden; cursor: zoom-in;
+    background: radial-gradient(ellipse at 50% 40%, #141f36, #060b16 75%); border: 1px solid var(--line); box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55); }
+  .clip img { flex: 1; width: 100%; object-fit: contain; min-height: 0; }
+  .clip figcaption { padding: 12px 16px 14px; font-size: 0.84rem; color: var(--dim); border-top: 1px solid rgba(200, 170, 110, 0.14); }
+  @media (max-width: 900px) { .clips { grid-template-columns: 1fr 1fr; } .clip-big { grid-column: 1 / -1; } }
+  @media (max-width: 520px) { .clips { grid-template-columns: 1fr; } }
+
+  /* Themes-Galerie */
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .theme-card { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); cursor: zoom-in; }
+  .theme-card img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; width: 100%; transition: transform .5s ease; }
+  .theme-card:hover img { transform: scale(1.04); }
+  .theme-card span { position: absolute; left: 10px; bottom: 10px; padding: 3px 11px; border-radius: 999px; font-size: 0.78rem;
+    background: rgba(0, 0, 0, 0.65); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.15); }
+  @media (max-width: 800px) { .themes { grid-template-columns: 1fr 1fr; } }
+
+  /* Events */
+  .events { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .event { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .event .pic { aspect-ratio: 1 / 1; overflow: hidden; background: #050913; cursor: zoom-in; }
+  .event .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .event .txt { padding: 18px 20px 22px; }
+  .event h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--gold-hi); }
+  .event p { margin: 0; color: var(--dim); font-size: 0.93rem; }
+  @media (max-width: 900px) { .events { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; } }
+
+  /* Installation */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: s; }
+  .step { padding: 24px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+  .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--gold); color: var(--gold-hi); font-family: 'Cinzel', serif; font-weight: 700; margin-bottom: 12px; }
+  .step h3 { margin: 0 0 6px; font-size: 1rem; color: var(--gold-hi); }
+  .step p { margin: 0; color: var(--dim); font-size: 0.92rem; }
+  .step code { font-family: inherit; color: var(--text); background: rgba(255, 255, 255, 0.06); padding: 1px 6px; border-radius: 5px; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+
+  /* FAQ */
+  .faq { max-width: 780px; margin: 0 auto; }
+  .faq details { border-bottom: 1px solid rgba(200, 170, 110, 0.16); padding: 6px 0; }
+  .faq summary { cursor: pointer; list-style: none; padding: 14px 30px 14px 0; position: relative; color: var(--text); font-size: 1.02rem; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; position: absolute; right: 4px; top: 10px; color: var(--gold); font-size: 1.4rem; transition: transform .2s; }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { margin: 0 0 16px; color: var(--dim); }
+
+  /* Abschluss + Fuss */
+  .final { text-align: center; padding: 100px 0 110px; position: relative; overflow: hidden; }
+  .final::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, rgba(200, 170, 110, 0.14), transparent 60%); pointer-events: none; }
+  .final h2 { position: relative; margin: 0 0 12px; font-size: clamp(1.8rem, 3.6vw, 2.6rem); color: var(--gold-hi); }
+  .final p { position: relative; margin: 0 0 30px; color: var(--dim); }
+  footer { border-top: 1px solid rgba(200, 170, 110, 0.14); padding: 34px 0 44px; color: var(--faint); font-size: 0.82rem; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  footer a { color: var(--dim); }
+  footer .legal { max-width: 900px; line-height: 1.5; }
+
+  /* Lightbox */
+  #lb { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 3vh 3vw;
+    background: rgba(3, 6, 12, 0.92); cursor: zoom-out; }
+  #lb.on { display: flex; }
+  #lb img { max-width: 100%; max-height: 94vh; border-radius: 10px; box-shadow: 0 30px 100px rgba(0, 0, 0, 0.8); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon.png" alt="">Three-Trick-Pony</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#progress">Your progress</a>
+      <a href="#events">Events</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-sm js-download" href="https://github.com/snfabirk/ttp-desktop/releases/latest">Download</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ===== Hero ===== -->
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Free League of Legends companion · Windows</span>
+      <h1>Climb with three champions.<br>Collect everything else.</h1>
+      <p class="lead">Pick a pool of three champions and a rank goal, then just play ranked. Every game earns XP, coins and booster packs - for a monthly pass, sticker albums, profile cosmetics and whole app themes.</p>
+      <div class="cta">
+        <a class="btn btn-main js-download" href="https://github.com/snfabirk/ttp-desktop/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+          <span>Download for Windows</span>
+        </a>
+        <small class="js-dl-meta">Windows 10 / 11 · free · updates itself</small>
+      </div>
+    </div>
+    <div class="shot-hero reveal">
+      <img src="img/profile.webp" alt="Three-Trick-Pony profile page with the Neon Overdrive theme" width="1400" height="852">
+      <span class="theme-chip">Profile · Neon Overdrive theme</span>
+    </div>
+  </div>
+
+  <!-- ===== Ueberblick ===== -->
+  <section>
+    <div class="wrap">
+      <div class="pillars">
+        <div class="pillar reveal"><div class="ico">⚔️</div><h3>Challenges</h3><p>Three champions, one role, one rank goal. Choose a difficulty and see how far you get.</p></div>
+        <div class="pillar reveal"><div class="ico">🏅</div><h3>Monthly pass</h3><p>30 tiers every month, filled by your ranked games. Coins, cosmetics and boosters on the way.</p></div>
+        <div class="pillar reveal"><div class="ico">📒</div><h3>Sticker albums</h3><p>Open booster packs, fill albums, hunt rare Full Arts and trade duplicates with friends.</p></div>
+        <div class="pillar reveal"><div class="ico">✨</div><h3>Make it yours</h3><p>Themes, borders, frames and avatars from the shop and the pass - shown on your profile.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Features ===== -->
+  <section id="features" class="alt">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">What's inside</div>
+        <h2>Ranked, with a reason to queue again</h2>
+        <p>Everything runs on your real match history, pulled from Riot's official API. No manual tracking.</p>
+      </div>
+
+      <div class="feature reveal">
+        <div class="copy">
+          <div class="tag">Challenge</div>
+          <h3>Your three-champion challenge</h3>
+          <p>Set a champion pool, a main role and an LP goal - the app tracks every ranked game from that moment on.</p>
+          <ul>
+            <li>Live rank, LP graph and challenge timer</li>
+            <li>Daily and weekly quests built around your pool</li>
+            <li>Several difficulties - right up to Majestic</li>
+            <li>Trophies per role - and an Arena ladder of its own</li>
+          </ul>
+        </div>
+        <div class="frame js-zoom"><img src="img/challenge.webp" alt="Challenge page with rank, LP graph and quests" loading="lazy" width="1400" height="852"></div>
+      </div>
+
+      <div class="feature flip reveal">
+        <div class="copy">
+          <div class="tag">Pass</div>
+          <h3>A new pass every month</h3>
+          <p>Each month brings 30 tiers with its own themed rewards. XP comes from your games - wins, kills, quests and the LP Bank.</p>
+          <ul>
+            <li>Coins, booster vouchers and seasonal cosmetics</li>
+            <li>Hover any reward to preview it on your profile</li>
+            <li>Bonus steps after tier 30 for the dedicated</li>
+          </ul>
+        </div>
+        <div class="stack">
+          <div class="frame js-zoom"><img src="img/pass.webp" alt="December pass with the Christmas Eve theme" loading="lazy" width="1400" height="852"></div>
+          <div class="pop left js-zoom"><span class="pop-label">Hover preview</span><img src="img/hover-pass.webp" alt="Preview of a pass frame on the profile" loading="lazy" width="820" height="590"></div>
+        </div>
+      </div>
+
+      <div class="feature reveal">
+        <div class="copy">
+          <div class="tag">Album</div>
+          <h3>Booster packs and sticker albums</h3>
+          <p>Every regular set has 50 hand-drawn stickers. Tear open a pack, watch the reveal and fill your album page by page.</p>
+          <ul>
+            <li>Rarities from Common to Animated - plus secret Full Arts</li>
+            <li>Special Sets that only show up on weekends</li>
+            <li>Duplicates turn into coins, or trade them with friends</li>
+          </ul>
+        </div>
+        <div class="stack">
+          <div class="frame js-zoom"><img src="img/album-worlds.webp" alt="Worlds Stage sticker album with the Neon City theme" loading="lazy" width="1400" height="852"></div>
+          <div class="pop js-zoom"><span class="pop-label">Opening a booster</span><img src="img/opening.webp" alt="Seven freshly revealed stickers" loading="lazy" width="820" height="310"></div>
+        </div>
+      </div>
+
+      <div class="feature flip reveal">
+        <div class="copy">
+          <div class="tag">Shop</div>
+          <h3>A shop that changes every day</h3>
+          <p>Spend the coins you earned: new daily offers, weekly highlights and a free spin on the lucky wheel. No real money - ever.</p>
+          <ul>
+            <li>Animated themes that restyle the whole app</li>
+            <li>Borders, frames and profile pictures in several rarities</li>
+            <li>See exactly how it looks before you buy</li>
+          </ul>
+        </div>
+        <div class="stack">
+          <div class="frame js-zoom"><img src="img/shop.webp" alt="Shop with daily offers and the lucky wheel" loading="lazy" width="1400" height="852"></div>
+          <div class="pop left js-zoom"><span class="pop-label">Theme preview</span><img src="img/hover-shop.webp" alt="Live preview of the Arctic Shore theme" loading="lazy" width="800" height="710"></div>
+        </div>
+      </div>
+
+      <div class="feature reveal">
+        <div class="copy">
+          <div class="tag">Home</div>
+          <h3>Everything at a glance</h3>
+          <p>The home screen shows your live game, today's quests, your last match and what your friends are up to. It refreshes on its own and keeps running quietly in the tray.</p>
+          <ul>
+            <li>Friends list with chat, gifts and profile visits</li>
+            <li>Updates install themselves</li>
+          </ul>
+        </div>
+        <div class="frame js-zoom"><img src="img/overview.webp" alt="Home screen with the Starfall theme" loading="lazy" width="1400" height="852"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Booster + Tilt (Clips aus der App) ===== -->
+  <section id="stickers">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Feel it</div>
+        <h2>Tear it open. Tilt it in the light.</h2>
+        <p>Every booster is torn open by hand and revealed one sticker at a time. Full Arts follow your mouse with real depth and shine.</p>
+      </div>
+      <div class="clips">
+        <figure class="clip clip-big reveal js-zoom"><img src="img/booster.webp" alt="Tearing open a booster and revealing seven stickers" loading="lazy" width="760" height="765"><figcaption>Opening a Base Set booster</figcaption></figure>
+        <figure class="clip reveal js-zoom"><img src="img/tilt-demon.webp" alt="Unkillable Demon King full art tilting" loading="lazy" width="420" height="526"><figcaption>Unkillable Demon King · Full Art · Worlds Stage</figcaption></figure>
+        <figure class="clip reveal js-zoom"><img src="img/tilt-neon.webp" alt="Netrunner Pony full art tilting" loading="lazy" width="420" height="526"><figcaption>Netrunner Pony · Full Art · Neon District</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Fortschritt ===== -->
+  <section id="progress">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Day one vs. a few weeks in</div>
+        <h2>Watch your app grow with you</h2>
+        <p>Everyone starts with a clean app. What it turns into is up to how you play. Drag the slider.</p>
+      </div>
+      <div class="compare-tabs" role="tablist">
+        <button type="button" class="on" data-cmp="profile">Profile</button>
+        <button type="button" data-cmp="album">Album</button>
+      </div>
+      <div class="compare reveal" id="compare">
+        <img id="cmpBefore" src="img/cmp-start-profile.webp" alt="Profile on day one" width="1400" height="852">
+        <div class="after"><img id="cmpAfter" src="img/cmp-adv-profile.webp" alt="Profile after a few weeks, with themes and cosmetics" width="1400" height="852"></div>
+        <div class="handle"></div>
+        <span class="lbl l">Day one</span>
+        <span class="lbl r">A few weeks in</span>
+      </div>
+      <p class="compare-note">Shown: the developer's own account.</p>
+
+      <div class="sec-head reveal" style="margin-top: 90px;">
+        <div class="kicker">Themes</div>
+        <h2>One app, many moods</h2>
+        <p>Themes don't just change colours - they bring their own animated scenes, live in the app. Collect them in the shop and the monthly pass.</p>
+      </div>
+      <div class="themes">
+        <div class="theme-card reveal js-zoom"><img src="img/theme-haunted.webp" alt="Haunted Night theme" loading="lazy"><span>Haunted Night</span></div>
+        <div class="theme-card reveal js-zoom"><img src="img/theme-christmas.webp" alt="Christmas Eve theme" loading="lazy"><span>Christmas Eve</span></div>
+        <div class="theme-card reveal js-zoom"><img src="img/theme-magmaplus.webp" alt="Magma Heart+ theme" loading="lazy"><span>Magma Heart+</span></div>
+        <div class="theme-card reveal js-zoom"><img src="img/theme-cyberpunk.webp" alt="Neon Overdrive theme" loading="lazy"><span>Neon Overdrive</span></div>
+        <div class="theme-card reveal js-zoom"><img src="img/theme-neon.webp" alt="Neon City theme" loading="lazy"><span>Neon City</span></div>
+        <div class="theme-card reveal js-zoom"><img src="img/theme-aurora.webp" alt="Aurora theme" loading="lazy"><span>Aurora</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Events ===== -->
+  <section id="events" class="alt">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Always something new</div>
+        <h2>It doesn't stand still</h2>
+        <p>New sets, a fresh pass every month and a shop that rotates daily - there's always a next thing to work towards.</p>
+      </div>
+      <div class="events">
+        <div class="event reveal">
+          <div class="pic js-zoom"><img src="img/teaser-clip.webp" alt="Announcement of the Worlds Stage set" loading="lazy" width="560" height="591"></div>
+          <div class="txt"><h3>New sets get announced</h3><p>A few days before a new set drops, the app tells you. Sign up in time and you get three boosters for free on release day.</p></div>
+        </div>
+        <div class="event reveal">
+          <div class="pic js-zoom"><img src="img/release.webp" alt="Release of a special set" loading="lazy"></div>
+          <div class="txt"><h3>Special Sets on weekends</h3><p>Limited sets with their own look, available only on weekends. Miss one and you'll have to wait for the next.</p></div>
+        </div>
+        <div class="event reveal">
+          <div class="pic js-zoom"><img src="img/hover-pass.webp" alt="Seasonal pass reward" loading="lazy"></div>
+          <div class="txt"><h3>Seasonal pass rewards</h3><p>Every month has its own theme - spooky in October, snowy in December. Its cosmetics are only in that month's pass.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Installation ===== -->
+  <section id="install">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Get started</div>
+        <h2>Up and running in a few minutes</h2>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3>Download</h3><p>Grab the installer above and run it. It installs for your user only - no admin rights needed.</p></div>
+        <div class="step reveal"><h3>Windows warning</h3><p>The app isn't code-signed yet, so Windows may say it "protected your PC". Click <code>More info</code> → <code>Run anyway</code>.</p></div>
+        <div class="step reveal"><h3>Create an account</h3><p>Pick a username and password. Your level, coins and collection are saved online with it.</p></div>
+        <div class="step reveal"><h3>Link your summoner</h3><p>Enter your Riot ID and change your profile icon once to prove it's yours. Riot takes about 3-5 minutes to show it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FAQ ===== -->
+  <section id="faq" class="alt">
+    <div class="wrap">
+      <div class="sec-head reveal"><div class="kicker">FAQ</div><h2>Questions</h2></div>
+      <div class="faq">
+        <details><summary>Does it cost anything?</summary><p>No. The app is free, and so is everything inside it. Coins, boosters and cosmetics are earned by playing - there is nothing to buy with real money.</p></details>
+        <details><summary>Is it allowed? Can it get my account banned?</summary><p>Three-Trick-Pony reads your match history through Riot's official API as a registered product. It doesn't inject into or modify the game.</p></details>
+        <details><summary>Why does Windows warn me when installing?</summary><p>Windows shows that warning for every app without a paid code-signing certificate. This is a small hobby project, so the app isn't signed yet. Click "More info", then "Run anyway".</p></details>
+        <details><summary>Mac or Linux?</summary><p>For now the app is Windows only.</p></details>
+        <details><summary>I forgot my password / found a bug.</summary><p>Use "Forgot password?" on the sign-in screen (needs an e-mail on your account), or write to <a href="mailto:support.threetrickpony@gmail.com">support.threetrickpony@gmail.com</a>. Inside the app you can also message the developer straight from your friends list.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="final">
+    <div class="wrap">
+      <h2>Your next ranked game counts.</h2>
+      <p>Free for Windows 10 and 11.</p>
+      <a class="btn btn-main js-download" href="https://github.com/snfabirk/ttp-desktop/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+        <span>Download for Windows</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <span>© Three-Trick-Pony</span>
+      <span>Support: <a href="mailto:support.threetrickpony@gmail.com">support.threetrickpony@gmail.com</a></span>
+    </div>
+    <p class="legal">Three-Trick-Pony isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc. League of Legends © Riot Games, Inc.</p>
+  </div>
+</footer>
+
+<div id="lb" role="dialog" aria-label="Screenshot"><img alt=""></div>
+
+<script>
+  // Download-Knoepfe: immer der Installer des neuesten GitHub-Releases.
+  // Faellt die API aus, bleibt der Link auf der Release-Seite.
+  (function () {
+    fetch('https://api.github.com/repos/snfabirk/ttp-desktop/releases/latest')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rel) {
+        if (!rel || !rel.assets) return;
+        var exe = rel.assets.find(function (a) { return /\.exe$/i.test(a.name); });
+        if (!exe) return;
+        document.querySelectorAll('.js-download').forEach(function (a) { a.href = exe.browser_download_url; });
+        var mb = (exe.size / 1048576).toFixed(0);
+        document.querySelectorAll('.js-dl-meta').forEach(function (m) {
+          m.textContent = 'Version ' + String(rel.tag_name || '').replace(/^v/, '') + ' · ' + mb + ' MB · Windows 10 / 11 · updates itself';
+        });
+      })
+      .catch(function () {});
+  })();
+
+  // Vorher/nachher-Regler
+  (function () {
+    var box = document.getElementById('compare');
+    var set = function (x) {
+      var r = box.getBoundingClientRect();
+      var p = Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100));
+      box.style.setProperty('--pos', p + '%');
+    };
+    var drag = false;
+    box.addEventListener('pointerdown', function (e) { drag = true; box.setPointerCapture(e.pointerId); set(e.clientX); });
+    box.addEventListener('pointermove', function (e) { if (drag) set(e.clientX); });
+    box.addEventListener('pointerup', function () { drag = false; });
+    var imgs = { profile: ['cmp-start-profile', 'cmp-adv-profile'], album: ['cmp-start-album', 'cmp-adv-album'] };
+    document.querySelectorAll('.compare-tabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.compare-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        var k = imgs[b.dataset.cmp];
+        document.getElementById('cmpBefore').src = 'img/' + k[0] + '.webp';
+        document.getElementById('cmpAfter').src = 'img/' + k[1] + '.webp';
+      });
+    });
+  })();
+
+  // Lightbox fuer Screenshots
+  (function () {
+    var lb = document.getElementById('lb'), im = lb.querySelector('img');
+    document.querySelectorAll('.js-zoom').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var src = el.querySelector('img');
+        im.src = src.src; im.alt = src.alt;
+        lb.classList.add('on');
+      });
+    });
+    lb.addEventListener('click', function () { lb.classList.remove('on'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.classList.remove('on'); });
+  })();
+
+  // Sanftes Einblenden beim Scrollen
+  (function () {
+    var els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (e) { io.observe(e); });
+  })();
+</script>
+</body>
+</html>
