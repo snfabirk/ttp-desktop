@@ -1301,6 +1301,8 @@ html[data-theme="village"] .site-header h1 { text-shadow: 0 0 24px rgba(160, 215
 @keyframes vl-snowb { from { background-position: 0 0; } to { background-position: -40px 520px; } }
 html.fx-off .village-fx *, html.fx-off .village-fx { animation: none !important; }
 html.fx-paused .village-fx * { animation-play-state: paused !important; }
+/* v6.29.0: beim Ruhen hoert es auf zu schneien (theme-fx.js setzt fx-calm vor dem Anhalten) */
+html.fx-calm .village-fx .vl-snow { opacity: 0 !important; transition: opacity 1.6s ease-out; }
 /* Mini-Vorschau im Pass */
 .pv-pop .village-fx.pv-mini { position: absolute; z-index: 0; border-radius: 14px; }
 .pv-pop .village-fx.pv-mini .vl-snow { background-size: 170px 170px; }

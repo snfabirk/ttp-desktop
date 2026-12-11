@@ -147,6 +147,7 @@
   function christmasScene(ctx) {
     let root = null, canvas = null, warm = null, inst = null, dead = false, lvl = 0, inside = 0;
     let calm = getCalm(), stillShown = false, btn = null;
+    let snowT = performance.now() / 1000, snowOn = true, spd = 1, curT = performance.now() / 1000;   // v6.29.0 Auslaufen
     const applyCalm = () => {
       if (inst && inst.setSnow) inst.setSnow(calm !== 'nosnow');
       stillShown = false;
@@ -157,12 +158,12 @@
       }
       if (calm === 'still' && warm) warm.style.opacity = 0;
       // sofort neu zeichnen (auch wenn die Szene gerade ruht)
-      if (inst) { inst.render(performance.now() / 1000, input()); if (calm === 'still') stillShown = true; }
+      if (inst) { inst.render(curT, input()); if (calm === 'still') stillShown = true; }
     };
     const size = () => { if (inst) inst.resize(innerWidth, innerHeight); };
-    const input = () => ({ mx: ctx.pointer.x / innerWidth * 2 - 1, my: ctx.pointer.y / innerHeight * 2 - 1, inside: ctx.inside() });
+    const input = () => ({ mx: ctx.pointer.x / innerWidth * 2 - 1, my: ctx.pointer.y / innerHeight * 2 - 1, inside: ctx.inside(), snowT, snowOn, speed: spd });
     // Standbild (Animations: Off / nach Groessenaenderung im Ruhezustand)
-    const still = () => { if (inst && lvl === 0) inst.render(performance.now() / 1000, input()); };
+    const still = () => { if (inst && lvl === 0) inst.render(curT, input()); };
     function onClick(ev) {
       if (!inst || ev.button !== 0) return;
       if (ev.target.closest && ev.target.closest(INTERACTIVE)) return;
@@ -210,11 +211,18 @@
       },
       resize() { size(); stillShown = false; setTimeout(still, 0); },
       setLevel(v) { lvl = v; },
-      frame(dt, t) {
+      // v6.29.0: beim Ruhen hoert es auf zu schneien (Flocken fallen aus dem Bild
+      // und verblassen), Lichter/Kamera werden langsamer und stehen
+      holdOpen: () => !!inst && calm === 'on' && !snowOn && !inst.snowDone(),
+      frame(dt, t, rdt = dt) {
         if (!inst) return;
+        snowOn = !ctx.idle();
+        snowT += rdt;
+        spd = ctx.calm();
+        curT = t;
         // Standbild: einmal zeichnen, dann steht alles
         if (calm === 'still') { if (!stillShown) { inst.render(t, input()); stillShown = true; } return; }
-        inside += ((ctx.inside() ? 1 : 0) - inside) * Math.min(1, dt * 3);
+        inside += ((ctx.inside() ? 1 : 0) - inside) * Math.min(1, rdt * 3);
         if (warm) {
           warm.style.setProperty('--mx', `${ctx.pointer.x}px`);
           warm.style.setProperty('--my', `${ctx.pointer.y}px`);

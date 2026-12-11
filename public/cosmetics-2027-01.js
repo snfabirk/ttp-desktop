@@ -28,6 +28,7 @@
   // Steht bei "Animations: Off" (ein Standbild) und pausiert, wenn die App
   // nicht benutzt wird. Kleine oder unsichtbare Exemplare werden nur einmal gezeichnet.
   const live = new Set();
+  const tNow = () => window.TTPFxClock ? window.TTPFxClock.now() : performance.now() / 1000;
   let raf = 0, lastT = 0;
   const running = () => !fxOff() && !fxPaused() && !document.hidden;
   function loop(now) {
@@ -35,12 +36,14 @@
     const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now;
     live.forEach(o => { if (!o.node.isConnected) live.delete(o); });
     if (!live.size || !running()) return;
-    live.forEach(o => { if (o.animate()) o.draw(now / 1000, dt); });
+    // v6.29.0: Zeit/Tempo aus theme-fx.js - laeuft beim Pausieren weich aus
+    const clk = window.TTPFxClock;
+    live.forEach(o => { if (o.animate()) o.draw(clk ? clk.now() : now / 1000, dt * (clk ? clk.speed : 1)); });
     raf = requestAnimationFrame(loop);
   }
   function wake() { if (!raf && live.size && running()) { lastT = performance.now(); raf = requestAnimationFrame(loop); } }
   // Standbilder (Animations aus / pausiert / klein) neu zeichnen
-  const still = () => live.forEach(o => { if (o.node.isConnected) o.draw(performance.now() / 1000, 0); });
+  const still = () => live.forEach(o => { if (o.node.isConnected) o.draw(tNow(), 0); });
   new MutationObserver(() => { wake(); if (!running()) still(); }).observe(html, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', wake);
   const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > -80 && r.top < innerHeight + 80 && r.width > 0; };
@@ -115,9 +118,9 @@
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       }
     };
-    const ro = new ResizeObserver(() => { fit(); o.draw(performance.now() / 1000, 0); });
+    const ro = new ResizeObserver(() => { fit(); o.draw(tNow(), 0); });
     ro.observe(cv);
-    needDragon(() => { fit(); live.add(o); o.draw(performance.now() / 1000, 0); wake(); });
+    needDragon(() => { fit(); live.add(o); o.draw(tNow(), 0); wake(); });
   });
 
   // ----- Stufe 10: Paper Cut -----
@@ -220,9 +223,9 @@
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       }
     };
-    const ro = new ResizeObserver(() => { fit(); o.draw(performance.now() / 1000, 0); });
+    const ro = new ResizeObserver(() => { fit(); o.draw(tNow(), 0); });
     ro.observe(cv);
-    needDragon(() => { fit(); live.add(o); o.draw(performance.now() / 1000, 0); wake(); });
+    needDragon(() => { fit(); live.add(o); o.draw(tNow(), 0); wake(); });
     // leichte 3D-Neigung (nicht im Bearbeiten-Modus - dort wird gezogen)
     const move = e => {
       if (editing() || fxOff()) { wrap.style.transform = ''; return; }

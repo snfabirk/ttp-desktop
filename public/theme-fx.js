@@ -100,53 +100,213 @@ void main(){
     if (scene) scene.unmount();
     sceneKey = key;
     level = 0;
+    calmU = 1;
+    sceneT = performance.now() / 1000;
     scene = SCENES[key] ? SCENES[key]() : null;
     if (scene) scene.mount();
     wake();
   }
 
   function wake() {
-    if (!rafId && scene && scene.animated) { lastFrame = 0; rafId = requestAnimationFrame(frame); }
+    if (!rafId && scene && scene.animated && !document.hidden) { lastFrame = 0; rafId = requestAnimationFrame(frame); }
   }
+
+  // v6.29.0 (Nutzer 2026-12-11, wie bei Dragon Parade): wird die App nicht
+  // benutzt, blendet die Szene NICHT mehr zum leeren Hintergrund aus. Sie kommt
+  // zur Ruhe: die Szenenzeit wird ueber CALM_DOWN Sekunden weich abgebremst
+  // (Wellen, Polarlicht, Fische ... werden langsamer und stehen), fluechtige
+  // Dinge (Schnee, Funken, Sternschnuppen, Blasen) kommen nicht mehr nach und
+  // laufen in Echtzeit aus (Szene meldet das ueber holdOpen()). Danach steht das
+  // letzte Bild, bis die App wieder benutzt wird - dann laeuft alles weich an.
+  // Szenen bekommen frame(dtSzene, tSzene, dtEcht) und ctx.idle()/ctx.calm().
+  // selfSettle-Szenen (Dragon Parade) regeln das komplett selbst.
+  // Nur "Animations: Off" blendet wie bisher zum stehenden Hintergrund aus.
+  const CALM_DOWN = 2.4, CALM_UP = 0.9;
+  let calmU = 1, sceneT = performance.now() / 1000;
+  const calmK = () => calmU * calmU * (3 - 2 * calmU);
+  sceneCtx.idle = () => targetLevel() === 0;
+  sceneCtx.calm = calmK;
 
   function frame(now) {
     rafId = null;
-    if (!scene || !scene.animated) return;
-    let target = targetLevel();
-    // v6.27.0 (Nutzer 2026-12-11): erst darf z.B. der Drache aus dem Bild fliegen,
-    // dann haelt die Szene an (nicht bei "Animations: Off" oder verstecktem Fenster)
-    if (target === 0 && scene.holdOpen && mode() !== 'off' && !document.hidden && scene.holdOpen()) target = 1;
+    if (!scene || !scene.animated || document.hidden) return;
     const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
-    level = target > level ? Math.min(target, level + FADE_PER_SEC * dt) : Math.max(target, level - FADE_PER_SEC * dt);
-    scene.setLevel(level);
-    if (level === 0 && target === 0) return; // schlafen bis zur naechsten Aktivitaet
-    scene.frame(dt, now / 1000);
+    const m = mode();
+    let target = targetLevel();
+    if (scene.selfSettle || m === 'off') {
+      // v6.27.0 (Nutzer 2026-12-11): erst darf z.B. der Drache aus dem Bild fliegen,
+      // dann haelt die Szene an (nicht bei "Animations: Off")
+      if (target === 0 && scene.holdOpen && m !== 'off' && scene.holdOpen()) target = 1;
+      level = target > level ? Math.min(target, level + FADE_PER_SEC * dt) : Math.max(target, level - FADE_PER_SEC * dt);
+      scene.setLevel(level);
+      if (level === 0 && target === 0) return; // schlafen bis zur naechsten Aktivitaet
+      sceneT += dt;
+      // selfSettle-Szenen bekommen Echtzeit (Dragon Parade vergleicht mit performance.now())
+      scene.frame(dt, scene.selfSettle ? now / 1000 : sceneT, dt);
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+    // sichtbar bleiben (Einblenden nur beim ersten Start / nach "Off")
+    if (level < 1) { level = Math.min(1, level + FADE_PER_SEC * dt); scene.setLevel(level); }
+    const idle = target === 0;
+    calmU = idle ? Math.max(0, calmU - dt / CALM_DOWN) : Math.min(1, calmU + dt / CALM_UP);
+    const k = calmK();
+    if (idle && calmU === 0 && level === 1 && !(scene.holdOpen && scene.holdOpen())) {
+      scene.frame(0, sceneT, 0);    // letztes ruhiges Bild
+      return;                       // schlafen bis zur naechsten Aktivitaet
+    }
+    sceneT += dt * k;
+    scene.frame(dt * k, sceneT, dt);
     rafId = requestAnimationFrame(frame);
+  }
+  // Nach Groessenaenderung im Ruhezustand ein Standbild neu zeichnen
+  function redrawStill() {
+    if (!rafId && scene && scene.animated && !scene.selfSettle && level > 0 && mode() !== 'off') scene.frame(0, sceneT, 0);
+  }
+
+  // ----- Auslauf statt Stopp (v6.29.0, Nutzer 2026-12-11) -----
+  // Wird die App nicht mehr benutzt, frieren Endlos-Animationen NICHT mehr
+  // schlagartig ein: alles wird ueber GLIDE_DOWN Sekunden weich abgebremst
+  // (CSS-Loops per playbackRate, SVG-SMIL per setCurrentTime, Canvas-Schleifen
+  // ueber window.TTPFxClock), erst dann kommt 'fx-paused' (= Stillstand).
+  // Beim Zurueckkommen laeuft alles genauso weich wieder an.
+  // Ausnahme bleibt "Animations: Off" (bewusste Einstellung = sofort aus).
+  const GLIDE_DOWN = 1.8, GLIDE_UP = 0.7;
+  const smooth01 = x => x * x * (3 - 2 * x);
+  let glideState = 'run';   // run | down | held | up | off
+  let glideU = 1;           // 1 = volle Fahrt, 0 = steht (linear, Tempo = smooth01(u))
+  let glideRaf = 0, glideLast = 0;
+  const clock = { base: performance.now() / 1000, at: performance.now() / 1000, speed: 1 };
+  const clockNow = () => clock.base + (performance.now() / 1000 - clock.at) * clock.speed;
+  function setClockSpeed(s) { clock.base = clockNow(); clock.at = performance.now() / 1000; clock.speed = s; }
+  // Fuer Canvas-Schleifen (Borders/Rahmen): Zeit und Tempo laufen weich aus
+  window.TTPFxClock = { now: clockNow, get speed() { return clock.speed; }, get gliding() { return glideState === 'down' || glideState === 'up'; } };
+
+  // Animationen, die beim Pausieren bewusst weiterlaufen (Halloween-Flammen, Katzenschwanz)
+  const staysOn = t => !!(t && t.closest && t.closest('.hallows-fx') && t.closest('.fire, .tail'));
+  // Diese bremsen nicht ab, sondern laufen weiter und blenden aus (html.fx-calm in
+  // style.css) - z.B. der CSS-Schnee im Winterdorf: es hoert auf zu schneien
+  const FADE_SEL = '.vl-snow';
+  const fadesOut = t => !!(t && t.closest && t.closest(FADE_SEL));
+  const loopAnims = () => (document.getAnimations ? document.getAnimations() : []).filter(a => {
+    if (!a.effect || a.effect.getTiming().iterations !== Infinity) return false;
+    return !staysOn(a.effect.target);
+  });
+  let rateList = null, rateAge = 0;   // Liste wird alle paar Frames erneuert (Performance)
+  function applyRates(rate, fresh) {
+    if (fresh || !rateList || ++rateAge > 12) { rateList = loopAnims(); rateAge = 0; }
+    rateList.forEach(a => {
+      const r = fadesOut(a.effect.target) ? 1 : rate;
+      if (a.playState === 'running' && a.playbackRate !== r) { try { a.playbackRate = r; } catch (e) {} }
+    });
+  }
+  // SVG-SMIL (Ektoplasma-Rahmen u.a.): angehalten und von Hand weitergestellt
+  const smil = new Map();   // svg -> [svgZeit, uhrZeit] beim Anhalten
+  function smilSvgs() {
+    const out = new Set();
+    document.querySelectorAll('animate, animateTransform, animateMotion').forEach(a => {
+      let s = a.ownerSVGElement; while (s && s.ownerSVGElement) s = s.ownerSVGElement;
+      if (s) out.add(s);
+    });
+    return out;
+  }
+  function smilHold() {
+    smilSvgs().forEach(s => {
+      if (smil.has(s)) return;
+      try { s.pauseAnimations(); smil.set(s, [s.getCurrentTime(), clockNow()]); } catch (e) {}
+    });
+  }
+  function smilStep() {
+    smil.forEach(([st, ct], s) => {
+      if (!s.isConnected) { smil.delete(s); return; }
+      try { s.setCurrentTime(st + (clockNow() - ct)); } catch (e) {}
+    });
+  }
+  function smilRelease() { smil.forEach((v, s) => { try { s.unpauseAnimations(); } catch (e) {} }); smil.clear(); }
+
+  function glideTick(now) {
+    glideRaf = 0;
+    const dt = glideLast ? Math.min(0.05, (now - glideLast) / 1000) : 1 / 60;
+    glideLast = now;
+    if (glideState === 'down') glideU = Math.max(0, glideU - dt / GLIDE_DOWN);
+    else if (glideState === 'up') glideU = Math.min(1, glideU + dt / GLIDE_UP);
+    else return;
+    const sp = smooth01(glideU);
+    setClockSpeed(sp);
+    applyRates(sp);
+    smilHold();
+    smilStep();
+    if (glideState === 'down' && glideU === 0) {
+      glideState = 'held';
+      rateList = null;
+      holdLoops(true);
+      document.documentElement.classList.add('fx-paused');
+      setClockSpeed(0);
+      return;
+    }
+    if (glideState === 'up' && glideU === 1) {
+      glideState = 'run';
+      setClockSpeed(1);
+      applyRates(1, true);
+      rateList = null;
+      smilRelease();
+      return;
+    }
+    glideRaf = requestAnimationFrame(glideTick);
+  }
+  function startGlide(dir) {
+    const root = document.documentElement;
+    if (dir === 'up') {
+      if (glideState === 'held' || glideState === 'off') {
+        root.classList.remove('fx-paused');
+        holdLoops(false);
+        glideU = 0;
+        applyRates(0, true);   // ab Stillstand anlaufen, nicht mit vollem Tempo
+      }
+      root.classList.remove('fx-calm');
+      glideState = 'up';
+    } else {
+      root.classList.add('fx-calm');
+      glideState = 'down';
+    }
+    glideLast = 0;
+    if (!glideRaf) glideRaf = requestAnimationFrame(glideTick);
   }
 
   function syncCssState() {
     const m = mode();
     const root = document.documentElement;
     root.classList.toggle('fx-off', m === 'off');
-    root.classList.toggle('fx-paused', m === 'active' && !isActive());
-    holdLoops(m === 'off' || (m === 'active' && !isActive()));
+    if (m === 'off') {
+      if (glideState !== 'off') {
+        glideState = 'off';
+        glideU = 0;
+        root.classList.remove('fx-paused', 'fx-calm');
+        setClockSpeed(0);
+        smilHold();
+      }
+      holdLoops(true);   // auch spaeter erzeugte Loops einfangen
+      return;
+    }
+    if (glideState === 'held') holdLoops(true);
+    const hold = m === 'active' && !isActive();
+    if (hold && (glideState === 'run' || glideState === 'up')) startGlide('down');
+    else if (!hold && (glideState === 'down' || glideState === 'held' || glideState === 'off')) startGlide('up');
   }
   // v6.7.2 (Nutzer): ALLE Endlos-Animationen der Seite halten an, wenn
   // Animationen aus sind bzw. die App gerade nicht benutzt wird - nicht nur
   // die mit eigener fx-Regel (Booster-Foil, Gutschein, Badges, ...).
-  // Einmalige Animationen (Einblenden, Bump) laufen normal zu Ende. Die
-  // Halloween-/Dorf-Szenen regeln das selbst (dort bleiben z.B. Flammen an).
+  // Einmalige Animationen (Einblenden, Bump) laufen normal zu Ende.
   // (Set als Funktions-Eigenschaft: syncCssState kann schon vor dieser Zeile laufen)
   function holdLoops(hold) {
     const heldLoops = holdLoops.held || (holdLoops.held = new Set());
     if (!document.getAnimations) return;
     if (hold) {
-      document.getAnimations().forEach(a => {
-        if (a.playState !== 'running' || !a.effect || a.effect.getTiming().iterations !== Infinity) return;
-        const t = a.effect.target;
-        if (t && t.closest && t.closest('.hallows-fx, .village-fx')) return;
+      loopAnims().forEach(a => {
+        if (a.playState !== 'running') return;
         a.pause();
+        try { a.playbackRate = 1; } catch (e) {}
         heldLoops.add(a);
       });
     } else if (heldLoops.size) {
@@ -163,7 +323,7 @@ void main(){
   document.addEventListener('mouseenter', touch);
   window.addEventListener('blur', () => { pointerInside = false; });
   document.addEventListener('visibilitychange', wake);
-  window.addEventListener('resize', () => { if (scene && scene.resize) scene.resize(); });
+  window.addEventListener('resize', () => { if (scene && scene.resize) scene.resize(); setTimeout(redrawStill, 0); });
   window.addEventListener('storage', e => { if (e.key === ANIM_KEY || e.key === 'ttp_theme') { setTimeout(syncTheme, 0); syncCssState(); wake(); } });
   new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   setInterval(() => { syncCssState(); wake(); }, 1000);
@@ -304,7 +464,7 @@ void main(){
     const light = { sx: pointer.x, sy: pointer.y, v: 0 };
     const ghosts = [];
     const poofs = [];
-    let flash = 0, nextBolt = 3, bolt = null, boss = null;
+    let flash = 0, nextBolt = 3, bolt = null, boss = null, ghostVis = 1;
     let caught = 0, caughtReset = null;
 
 
@@ -473,16 +633,21 @@ void main(){
       },
       resize,
       setLevel(v) { if (root) root.style.opacity = v; },
-      frame(dt, t) {
+      // v6.29.0 Auslaufen: Nebel wird langsamer und steht, kein neuer Blitz,
+      // die Geister loesen sich auf (und materialisieren sich beim Zurueckkommen)
+      holdOpen: () => ghostVis > 0.005 || flash > 0.005 || !!boss,
+      frame(dt, t, rdt = dt) {
         if (W !== innerWidth || H !== innerHeight) resize();
-        light.sx += (pointer.x - light.sx) * Math.min(1, dt * 6);
-        light.sy += (pointer.y - light.sy) * Math.min(1, dt * 6);
-        light.v += ((pointerInside ? 1 : 0) - light.v) * Math.min(1, dt * 2.5);
+        light.sx += (pointer.x - light.sx) * Math.min(1, rdt * 6);
+        light.sy += (pointer.y - light.sy) * Math.min(1, rdt * 6);
+        light.v += ((pointerInside ? 1 : 0) - light.v) * Math.min(1, rdt * 2.5);
         const L = light.v;
+        const idle = targetLevel() === 0;
+        ghostVis = idle ? Math.max(0, ghostVis - rdt / 1.6) : Math.min(1, ghostVis + rdt / 1.2);
 
         nextBolt -= dt;
-        if (nextBolt <= 0) { flash = 1; bolt = makeBolt(); nextBolt = rand(7, 13); }
-        flash = Math.max(0, flash - dt * 1.6);
+        if (nextBolt <= 0 && !idle) { flash = 1; bolt = makeBolt(); nextBolt = rand(7, 13); }
+        flash = Math.max(0, flash - rdt * 1.6);
         if (flash < 0.2) bolt = null;
 
         if (gl) {
@@ -544,9 +709,12 @@ void main(){
           if (g.y > H + 100) g.y = -80;
           if (g.x < -90) g.x = W + 80;
           if (g.x > W + 90) g.x = -80;
+          if (ghostVis <= 0) return;
+          const a0 = g.a; g.a = a0 * ghostVis * ghostVis * (3 - 2 * ghostVis);
           drawGhost(g, t);
+          g.a = a0;
         });
-        drawPoofsAndBoss(dt, t);
+        drawPoofsAndBoss(rdt, t);
       }
     };
   }

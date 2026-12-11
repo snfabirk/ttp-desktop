@@ -676,11 +676,15 @@ void main() {
       if (t > 8.2) kit.egg = null;
       return s;
     };
-    kit.drawFx = (t, dt) => {
+    // v6.29.0: beim Ruhen steigt keine neue Glut auf, die vorhandene steigt in
+    // Echtzeit weiter und verglimmt (rdt = Echtzeit, t = Szenenzeit)
+    kit.busy = () => embers.length > 0 || blobs.length > 0 || !!kit.egg;
+    kit.drawFx = (t, rdt, idle) => {
+      const dt = rdt;
       const [W, H] = getWH();
       cx.clearRect(0, 0, W, H);
-      if (Math.random() < dt * 26) spawnEmber(false);
-      if (Math.random() < dt * .7) spawnEmber(true);
+      if (!idle && Math.random() < dt * 26) spawnEmber(false);
+      if (!idle && Math.random() < dt * .7) spawnEmber(true);
       cx.save(); cx.globalCompositeOperation = 'lighter';
       for (let i = embers.length - 1; i >= 0; i--) {
         const e = embers[i]; e.life -= dt * (e.fore ? .25 : .32); if (e.life <= 0 || e.y < -40) { embers.splice(i, 1); continue; }
@@ -701,7 +705,7 @@ void main() {
   }
 
   // ===================== Magma Heart (Animated) =====================
-  function magmaScene() {
+  function magmaScene(ctx) {
     const cv = fullCanvas(), fxc = fullCanvas(), cx = fxc.getContext('2d');
     let G = null, W = 0, H = 0, D = 1;
     const YH = -.12, LF = .36, GLS = .75;
@@ -711,26 +715,25 @@ void main() {
     const onMove = e => { mouse[0] = e.clientX; mouse[1] = e.clientY; };
     const onClick = e => { if (blocked(e)) return; const [fx0] = toScreen(LF, 0), [, hy] = toScreen(0, YH); if (Math.abs(e.clientX - fx0) > H * .05 || e.clientY > hy) return; kit.click(); };
     const resize = () => { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; if (G) G.size(Math.round(W * GLS), Math.round(H * GLS)); fxc.width = W * D; fxc.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0); };
-    let last = performance.now();
     return {
       animated: true,
       mount() { document.body.appendChild(cv); document.body.appendChild(fxc); try { G = gl1(cv, SH.magma); } catch (e) { G = null; } resize(); addEventListener('mousemove', onMove); addEventListener('click', onClick); },
       unmount() { removeEventListener('mousemove', onMove); removeEventListener('click', onClick); cv.remove(); fxc.remove(); },
       resize,
       setLevel(v) { cv.style.opacity = v; fxc.style.opacity = v; },
-      frame() {
-        const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
-        const s = kit.state(dt, mouse, () => toScreen(LF, .055));
+      holdOpen: () => kit.busy(),
+      frame(dt, t, rdt) {
+        const s = kit.state(rdt, mouse, () => toScreen(LF, .055));
         if (G) { const { gl, U } = G; gl.uniform2f(U('R'), cv.width, cv.height); gl.uniform1f(U('T'), t); gl.uniform1f(U('uPart'), s.part); gl.uniform1f(U('uEye'), s.eye); gl.uniform1f(U('uNarrow'), s.narrow); gl.uniform1f(U('uBlink'), s.blink); gl.uniform1f(U('uErupt'), kit.erupt); gl.uniform2f(U('uLook'), s.look[0], s.look[1]); gl.uniform2f(U('uShake'), rand(-1, 1) * kit.shake * .006, rand(-1, 1) * kit.shake * .006); G.draw(); }
-        kit.drawFx(t, dt);
+        kit.drawFx(t, rdt, ctx.idle());
       }
     };
   }
 
   // ===================== Magma Heart+ (Animated+) =====================
-  function magmaPlusScene() {
+  function magmaPlusScene(ctx) {
     const cv = fullCanvas(), fxc = fullCanvas(), cx = fxc.getContext('2d');
-    let gl = null, P = null, RT = null, hdr = false, W = 0, H = 0, D = 1, scale = .66, avg = 16, settle = 0, heatAmt = 0, last = performance.now(), lastMove = -1e9;
+    let gl = null, P = null, RT = null, hdr = false, W = 0, H = 0, D = 1, scale = .66, avg = 16, settle = 0, heatAmt = 0, lastMove = -1e9;
     const cam = [0, 0], camT = [0, 0], mouse = [innerWidth / 2, innerHeight * .7], bub = { x: 0, z: 0, age: 9, on: 0 };
     const v3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm: a => { const l = Math.hypot(...a); return a.map(x => x / l); }, cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] };
     const camera = () => { const ro = [cam[0] * .55, 2.2 + cam[1] * .3, -3.5], ta = [cam[0] * .2, 1.5, 8], fw = v3.norm(v3.sub(ta, ro)), rt = v3.norm(v3.cross([0, 1, 0], fw)), up = v3.cross(fw, rt); return { ro, fw, rt, up }; };
@@ -770,10 +773,11 @@ void main() {
       unmount() { removeEventListener('mousemove', onMove); removeEventListener('click', onClick); cv.remove(); fxc.remove(); },
       resize,
       setLevel(v) { cv.style.opacity = v; fxc.style.opacity = v; },
-      frame() {
-        const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+      holdOpen: () => kit.busy(),
+      frame(dtS, t, rdt) {
+        const now = performance.now(), dt = rdt;   // Echtzeit: Kamera, Hitze, Messung
         if (!gl) return;
-        avg = avg * .95 + dt * 1000 * .05; settle += dt;
+        if (dt > 0) { avg = avg * .95 + dt * 1000 * .05; settle += dt; }
         if (settle > 1.5) { if (avg > 24 && scale > .4) { scale = Math.max(.4, scale - .06); build(); settle = 0; } else if (avg < 15 && scale < .85) { scale = Math.min(.85, scale + .04); build(); settle = 0; } }
         cam[0] += (camT[0] - cam[0]) * Math.min(1, dt * 2); cam[1] += (camT[1] - cam[1]) * Math.min(1, dt * 2);
         heatAmt += ((mouse[1] > H * .55 && now - lastMove < 2500 ? 1 : 0) - heatAmt) * Math.min(1, dt * 3);
@@ -786,16 +790,18 @@ void main() {
         pass(P.bright, RT.A2, u => { bind(0, RT.A1.tex, u.S); gl.uniform2f(u.px, .5 / RT.A1.w, .5 / RT.A1.h); });
         for (let k = 0; k < 2; k++) { pass(P.blur, RT.B2, u => { bind(0, RT.A2.tex, u.S); gl.uniform2f(u.dir, 1.5 / RT.A2.w, 0); }); pass(P.blur, RT.A2, u => { bind(0, RT.B2.tex, u.S); gl.uniform2f(u.dir, 0, 1.5 / RT.A2.h); }); }
         pass(P.comp, null, u => { bind(0, RT.S.tex, u.S); bind(1, RT.A1.tex, u.B1); bind(2, RT.A2.tex, u.B2); gl.uniform1f(u.T, t % 100); gl.uniform2f(u.R, cv.width, cv.height); });
-        kit.drawFx(t, dt);
+        kit.drawFx(t, rdt, ctx.idle());
       }
     };
   }
 
   // ===================== Fancy-Shader-Themes mit kleinem Overlay =====================
+  // v6.29.0: frame(dtSzene, tSzene, dtEcht) - der Shader bremst beim Ruhen weich ab,
+  // das Overlay laesst Fluechtiges (Schnee, Voegel) in Echtzeit auslaufen
   function shaderScene(fs, gls, overlay) {
-    return () => {
+    return (ctx) => {
       const cv = fullCanvas(), fxc = fullCanvas(), cx = fxc.getContext('2d');
-      let G = null, W = 0, H = 0, D = 1, st = {}, last = performance.now();
+      let G = null, W = 0, H = 0, D = 1, st = {};
       const resize = () => { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; if (G) G.size(Math.round(W * gls), Math.round(H * gls)); fxc.width = W * D; fxc.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0); st = overlay.setup(W, H); };
       return {
         animated: true,
@@ -803,18 +809,26 @@ void main() {
         unmount() { cv.remove(); fxc.remove(); },
         resize,
         setLevel(v) { cv.style.opacity = v; fxc.style.opacity = v; },
-        frame() { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now; if (G) { G.gl.uniform2f(G.U('R'), cv.width, cv.height); G.gl.uniform1f(G.U('T'), t); G.draw(); } cx.clearRect(0, 0, W, H); overlay.draw(cx, W, H, t, dt, st); }
+        holdOpen: overlay.hold ? () => overlay.hold(st) : undefined,
+        frame(dt, t, rdt) { if (G) { G.gl.uniform2f(G.U('R'), cv.width, cv.height); G.gl.uniform1f(G.U('T'), t); G.draw(); } cx.clearRect(0, 0, W, H); overlay.draw(cx, W, H, t, dt, st, rdt, !!(ctx && ctx.idle())); }
       };
     };
   }
   // Aurora: Schneefall mit Tiefenunschaerfe
   const auroraOverlay = {
     setup(W, H) { const nf = anyY => { const fore = Math.random() < .08, d = fore ? rand(2, 3.2) : rand(.3, 1.2); return { x: rand(0, W), y: anyY ? rand(0, H) : -10, d, fore, ph: rand(0, 6), vy: rand(10, 18) * d }; }; return { nf, flakes: Array.from({ length: Math.round(W * H / 15000) }, () => nf(true)) }; },
-    draw(c, W, H, t, dt, s) {
-      s.flakes.forEach((f, i) => { f.y += f.vy * dt; f.x += Math.sin(t * .6 + f.ph) * 8 * f.d * dt + 4 * dt; if (f.y > H + 10 || f.x > W + 10) s.flakes[i] = s.nf(false);
-        if (f.fore) { const r = 3.5 * f.d, g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); g.addColorStop(0, 'rgba(230,245,255,.22)'); g.addColorStop(1, 'rgba(230,245,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, r, 0, 7); c.fill(); }
-        else { c.fillStyle = `rgba(230,245,255,${.35 + .35 * f.d / 1.2})`; c.beginPath(); c.arc(f.x, f.y, .5 + .9 * f.d, 0, 7); c.fill(); } });
-    }
+    // v6.29.0: beim Ruhen hoert es auf zu schneien - die Flocken fallen weiter und
+    // verblassen (ueber ~3 s), beim Zurueckkommen setzt der Schnee weich wieder ein
+    draw(c, W, H, t, dt, s, rdt = dt, idle = false) {
+      s.a = s.a === undefined ? 1 : idle ? Math.max(0, s.a - rdt / 3) : Math.min(1, s.a + rdt / 2);
+      s.rt = (s.rt || t) + rdt;
+      if (s.a <= 0) return;
+      const A = s.a * s.a * (3 - 2 * s.a), T = s.rt;
+      s.flakes.forEach((f, i) => { f.y += f.vy * rdt; f.x += Math.sin(T * .6 + f.ph) * 8 * f.d * rdt + 4 * rdt; if (f.y > H + 10 || f.x > W + 10) s.flakes[i] = s.nf(false);
+        if (f.fore) { const r = 3.5 * f.d, g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); g.addColorStop(0, `rgba(230,245,255,${.22 * A})`); g.addColorStop(1, 'rgba(230,245,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, r, 0, 7); c.fill(); }
+        else { c.fillStyle = `rgba(230,245,255,${(.35 + .35 * f.d / 1.2) * A})`; c.beginPath(); c.arc(f.x, f.y, .5 + .9 * f.d, 0, 7); c.fill(); } });
+    },
+    hold: s => s.a > 0
   };
   // Lantern Festival: Himmelslaternen + schwimmende Laternen, alle mit Spiegelung
   const LYH = -.2;
@@ -847,13 +861,20 @@ void main() {
   // Sky Isles: Vogelschwaerme
   const skyOverlay = {
     setup() { return { flocks: [], next: 2 }; },
-    draw(c, W, H, t, dt, s) {
-      s.next -= dt;
-      if (s.next <= 0) { s.next = rand(7, 14); const n = 5 + (Math.random() * 6 | 0), y = rand(H * .2, H * .55), sc = rand(.6, 1.3), birds = []; for (let k = 0; k < n; k++) { const row = Math.ceil(k / 2), side = k % 2 ? 1 : -1; birds.push({ dx: row * 16 * sc, dy: side * row * 9 * sc + rand(-2, 2), ph: rand(0, 6) }); } s.flocks.push({ x: W + 40, y, s: sc, v: rand(28, 45) * sc, birds }); }
+    // v6.29.0: beim Ruhen kommt kein neuer Schwarm, die fliegenden ziehen in
+    // Echtzeit weiter und verblassen in der Ferne (keine Voegel, die mitten im
+    // Fluegelschlag stehen bleiben)
+    draw(c, W, H, t, dtS, s, rdt = dtS, idle = false) {
+      const dt = rdt; s.rt = (s.rt || t) + rdt; t = s.rt;
+      s.next -= dtS;
+      s.flocks.forEach(f => { const v = f.fade === undefined ? 1 : f.fade; f.fade = idle ? Math.max(0, v - rdt / 3) : Math.min(1, v + rdt); });
+      s.flocks = s.flocks.filter(f => f.fade === undefined || f.fade > 0);
+      if (s.next <= 0 && !idle) { s.next = rand(7, 14); const n = 5 + (Math.random() * 6 | 0), y = rand(H * .2, H * .55), sc = rand(.6, 1.3), birds = []; for (let k = 0; k < n; k++) { const row = Math.ceil(k / 2), side = k % 2 ? 1 : -1; birds.push({ dx: row * 16 * sc, dy: side * row * 9 * sc + rand(-2, 2), ph: rand(0, 6) }); } s.flocks.push({ x: W + 40, y, s: sc, v: rand(28, 45) * sc, birds }); }
       s.flocks = s.flocks.filter(f => f.x > -300);
-      s.flocks.forEach(f => { f.x -= f.v * dt; f.y += Math.sin(t * .5) * 3 * dt; c.strokeStyle = `rgba(40,36,70,${.55 + .2 * f.s})`; c.lineWidth = 1.3 * f.s; c.lineCap = 'round';
+      s.flocks.forEach(f => { f.x -= f.v * dt; f.y += Math.sin(t * .5) * 3 * dt; c.strokeStyle = `rgba(40,36,70,${(.55 + .2 * f.s) * (f.fade === undefined ? 1 : f.fade)})`; c.lineWidth = 1.3 * f.s; c.lineCap = 'round';
         f.birds.forEach(b => { const x = f.x + b.dx, y = f.y + b.dy, flap = Math.sin(t * 9 + b.ph) * 4 * f.s, ww = 6 * f.s; c.beginPath(); c.moveTo(x - ww, y - flap); c.quadraticCurveTo(x - ww * .4, y - flap * .3 - 1, x, y); c.quadraticCurveTo(x + ww * .4, y - flap * .3 - 1, x + ww, y - flap); c.stroke(); }); });
-    }
+    },
+    hold: s => s.flocks.length > 0
   };
   const aurora = shaderScene(SH.aurora, .8, auroraOverlay);
   const lanterns = shaderScene(SH.lanterns, .8, lanternsOverlay);
@@ -905,17 +926,19 @@ void main() {
       city.holo = { x: W * .2, y: H * .5, s: Math.min(W, H) * .1 };
       city.rain = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: rand(0, W), y: rand(0, H), l: rand(8, 18), v: rand(600, 900) }));
     };
-    city.draw = (t, dt) => {
+    // v6.29.0: t/dt = Szenenzeit (bremst beim Ruhen ab), rdt = Echtzeit: keine neuen
+    // Autos, die fliegenden fliegen noch raus; der Regen hoert auf
+    city.draw = (t, dt, rdt = dt, idle = false) => {
       const { W, H, mouse } = city, ground = H * .9;
-      mouse.sx += (mouse.x - mouse.sx) * Math.min(1, dt * 3);
+      mouse.sx += (mouse.x - mouse.sx) * Math.min(1, rdt * 3);
       cx.clearRect(0, 0, W, H);
       const sky = cx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#05060a'); sky.addColorStop(.6, '#0b0b14'); sky.addColorStop(1, city.hacked > .01 ? `rgba(80,4,8,${.7 * city.hacked + .2})` : '#17140a');
       cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
       const smog = cx.createRadialGradient(W * .5, H * .95, 0, W * .5, H * .95, W * .7); smog.addColorStop(0, rgba('yellow', .1)); smog.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = smog; cx.fillRect(0, 0, W, H);
       // fliegende Autos
       city.nextCar -= dt;
-      if (dt && city.nextCar <= 0) { const dir = Math.random() < .5 ? 1 : -1; city.cars.push({ dir, x: dir > 0 ? -60 : W + 60, y: rand(H * .12, H * .5), v: rand(160, 320) * dir, z: rand(.5, 1) }); city.nextCar = rand(1.2, 3.5); }
-      for (let i = city.cars.length - 1; i >= 0; i--) { const c = city.cars[i]; c.x += c.v * dt; if (c.x < -120 || c.x > W + 120) { city.cars.splice(i, 1); continue; } const len = 90 * c.z, g = cx.createLinearGradient(c.x, 0, c.x - c.dir * len, 0); g.addColorStop(0, rgba('red', .8 * c.z, c.x)); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.strokeStyle = g; cx.lineWidth = 1.5 * c.z; cx.beginPath(); cx.moveTo(c.x, c.y); cx.lineTo(c.x - c.dir * len, c.y); cx.stroke(); cx.fillStyle = '#0a0c12'; cx.fillRect(c.x - 9 * c.z, c.y - 3 * c.z, 18 * c.z, 5 * c.z); cx.fillStyle = rgba('cyan', .9, c.x); cx.fillRect(c.x + c.dir * 8 * c.z - 1, c.y - 1, 2, 2); }
+      if (dt && city.nextCar <= 0 && !idle) { const dir = Math.random() < .5 ? 1 : -1; city.cars.push({ dir, x: dir > 0 ? -60 : W + 60, y: rand(H * .12, H * .5), v: rand(160, 320) * dir, z: rand(.5, 1) }); city.nextCar = rand(1.2, 3.5); }
+      for (let i = city.cars.length - 1; i >= 0; i--) { const c = city.cars[i]; c.x += c.v * rdt; if (c.x < -120 || c.x > W + 120) { city.cars.splice(i, 1); continue; } const len = 90 * c.z, g = cx.createLinearGradient(c.x, 0, c.x - c.dir * len, 0); g.addColorStop(0, rgba('red', .8 * c.z, c.x)); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.strokeStyle = g; cx.lineWidth = 1.5 * c.z; cx.beginPath(); cx.moveTo(c.x, c.y); cx.lineTo(c.x - c.dir * len, c.y); cx.stroke(); cx.fillStyle = '#0a0c12'; cx.fillRect(c.x - 9 * c.z, c.y - 3 * c.z, 18 * c.z, 5 * c.z); cx.fillStyle = rgba('cyan', .9, c.x); cx.fillRect(c.x + c.dir * 8 * c.z - 1, c.y - 1, 2, 2); }
       // Stadt
       city.layers.forEach((L, li) => {
         const ox = (mouse.sx - .5) * -36 * L.depth;
@@ -948,7 +971,12 @@ void main() {
         cx.strokeStyle = rgba('yellow', .55 * flick, x); cx.beginPath(); cx.ellipse(0, s * .45, s * .8, s * .14, 0, 0, 7); cx.stroke(); cx.restore(); }
       // Regen
       cx.strokeStyle = 'rgba(170,190,220,.16)'; cx.lineWidth = 1; cx.beginPath();
-      city.rain.forEach(d => { d.y += d.v * dt; d.x -= d.v * .12 * dt; if (d.y > H) { d.y = rand(-30, 0); d.x = rand(0, W + 60); } cx.moveTo(d.x, d.y); cx.lineTo(d.x + d.l * .12, d.y - d.l); });
+      city.rain.forEach(d => {
+        if (d.dead) { if (idle || Math.random() > rdt * 1.2) return; d.dead = false; d.y = rand(-30, 0); d.x = rand(0, W + 60); }   // setzt langsam wieder ein
+        d.y += d.v * rdt; d.x -= d.v * .12 * rdt;
+        if (d.y > H) { if (idle) { d.dead = true; return; } d.y = rand(-30, 0); d.x = rand(0, W + 60); }
+        cx.moveTo(d.x, d.y); cx.lineTo(d.x + d.l * .12, d.y - d.l);
+      });
       cx.stroke();
     };
     city.infection = infection; city.V = { V_SPREAD, V_HEAL_AT, V_HEAL };
@@ -975,14 +1003,14 @@ void main() {
 .cp-msg { color: #8c97a8; min-height: 1.2em; }
 .cp-msg.win { color: #5ef0f0; } .cp-msg.fail { color: #ff4a4a; }
 .cp-x { position: absolute; bottom: 10px; right: 26px; color: #8c97a8; cursor: pointer; }`;
-  function cyberScene() {
+  function cyberScene(ctx) {
     const cv = fullCanvas(), cx = cv.getContext('2d'), city = cyberCity(cx);
     const scan = document.createElement('div'); scan.className = 'cp-scan';
     const css = document.createElement('style'); css.textContent = CYBER_CSS;
     const br = document.createElement('div'); br.className = 'cp-breach';
     br.innerHTML = '<div class="cp-bp"><h4>NETWORK BREACH <span class="cp-time">00:15</span></h4><div class="cp-grid"></div><div class="cp-side"><div><small>BUFFER</small><div class="cp-buf"></div></div><div><small>UPLOAD SEQUENCE</small><div class="cp-seq"></div></div><div class="cp-msg"></div></div><span class="cp-x">ESC</span></div>';
     const q = s => br.querySelector(s);
-    let W = 0, H = 0, D = 1, last = performance.now(), timer = null;
+    let W = 0, H = 0, D = 1, timer = null;
     const resize = () => { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; cx.setTransform(D, 0, 0, D, 0, 0); city.build(W, H); };
     // Glitch + Bildschirmverzerrung (Canvas und Seiteninhalt)
     const uiEls = () => [...document.body.children].filter(el => el !== cv && el !== br && el !== scan && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && !el.classList.contains('shop-scene-cv') && el.id !== 'ttpInkVeil');
@@ -1030,12 +1058,13 @@ void main() {
       unmount() { removeEventListener('mousemove', onMove); removeEventListener('click', onClick); removeEventListener('keydown', onKey); clearInterval(timer); distort(0); cv.remove(); scan.remove(); br.remove(); css.remove(); },
       resize,
       setLevel(v) { cv.style.opacity = v; scan.style.opacity = v; },
-      frame() {
-        const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
-        city.draw(t, dt);
-        city.nextGlitch -= dt; if (city.nextGlitch <= 0 && city.glitch <= 0) { city.glitch = rand(.4, .8); city.nextGlitch = rand(10, 20); }
-        if (city.glitch > 0) { drawGlitch(city.glitch); city.glitch -= dt * 2.5; }
-        const v = city.virus;
+      holdOpen: () => city.cars.length > 0 || city.glitch > 0 || !!city.virus || city.rain.some(d => !d.dead),
+      frame(dtS, t, rdt) {
+        const idle = ctx.idle();
+        city.draw(t, dtS, rdt, idle);
+        city.nextGlitch -= dtS; if (city.nextGlitch <= 0 && city.glitch <= 0 && !idle) { city.glitch = rand(.4, .8); city.nextGlitch = rand(10, 20); }
+        if (city.glitch > 0) { drawGlitch(city.glitch); city.glitch -= rdt * 2.5; }
+        const v = city.virus, dt = rdt;
         if (v) {
           v.t += dt; const { V_SPREAD, V_HEAL_AT, V_HEAL } = city.V;
           city.hacked = Math.min(1, v.t / V_SPREAD) * (v.t > V_HEAL_AT ? Math.max(0, 1 - (v.t - V_HEAL_AT) / V_HEAL) : 1);

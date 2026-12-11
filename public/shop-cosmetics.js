@@ -20,7 +20,9 @@
   function loop(now) {
     raf = null;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const t = (now - t0) / 1000;
+    // v6.29.0: Zeit/Tempo aus theme-fx.js - beim Pausieren laeuft alles weich aus
+    const clk = window.TTPFxClock, sp = clk ? clk.speed : 1;
+    const t = clk ? clk.now() - t0 / 1000 : (now - t0) / 1000;
     items.forEach(it => { if (!it.host.isConnected || !it.cv.isConnected) { items.delete(it); if (it.cleanup) it.cleanup(); } });
     if (!items.size) return;
     const off = fxOff(), paused = fxPaused() || document.hidden;
@@ -28,7 +30,7 @@
       if (!it.sized()) return;
       if (it.static || off) { if (!it.drawnOnce || it.dirty) { it.render(0, 0); it.drawnOnce = true; it.dirty = false; } return; }
       if (paused && it.drawnOnce && !it.busy()) return;
-      it.render(t, dt); it.drawnOnce = true;
+      it.render(t, dt * sp); it.drawnOnce = true;
     });
     raf = requestAnimationFrame(loop);
   }

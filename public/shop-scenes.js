@@ -293,11 +293,12 @@ function drawLure(t) {
   cx.restore();
 }
 
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
-  mouse.on += (mouse.target - mouse.on) * Math.min(1, dt * 3);
-  mouse.sx += (mouse.x - mouse.sx) * Math.min(1, dt * 8); mouse.sy += (mouse.y - mouse.sy) * Math.min(1, dt * 8);
+// v6.29.0: dt/t = Szenenzeit (bremst beim Ruhen weich ab), rdt = Echtzeit fuer
+// das Auslaufen (Blasen steigen noch aus dem Bild, der Koeder erlischt)
+function frame(dt, t, rdt) {
+  const idle = ctx.idle();
+  mouse.on += (mouse.target - mouse.on) * Math.min(1, rdt * 3);
+  mouse.sx += (mouse.x - mouse.sx) * Math.min(1, rdt * 8); mouse.sy += (mouse.y - mouse.sy) * Math.min(1, rdt * 8);
   cx.clearRect(0, 0, W, H);
   drawRays(t);
 
@@ -316,9 +317,9 @@ function frame(now) {
 
   // Blasen
   nextBubbles -= dt;
-  if (nextBubbles <= 0) { const bx = rand(W * .05, W * .95); for (let k = 0; k < 6; k++) bubbles.push({ x: bx + rand(-6, 6), y: H + 10 + k * 18, r: rand(1.5, 4), vy: rand(30, 55), ph: rand(0, 6) }); nextBubbles = rand(3, 7); }
+  if (nextBubbles <= 0 && !idle) { const bx = rand(W * .05, W * .95); for (let k = 0; k < 6; k++) bubbles.push({ x: bx + rand(-6, 6), y: H + 10 + k * 18, r: rand(1.5, 4), vy: rand(30, 55), ph: rand(0, 6) }); nextBubbles = rand(3, 7); }
   for (let i = bubbles.length - 1; i >= 0; i--) {
-    const b = bubbles[i]; b.y -= b.vy * dt; b.x += Math.sin(t * 3 + b.ph) * 12 * dt;
+    const b = bubbles[i]; b.y -= b.vy * rdt; b.x += Math.sin(t * 3 + b.ph) * 12 * rdt;
     if (b.y < -10) { bubbles.splice(i, 1); continue; }
     cx.strokeStyle = 'rgba(190, 240, 255, .35)'; cx.lineWidth = 1; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.stroke();
     cx.fillStyle = 'rgba(255, 255, 255, .25)'; cx.beginPath(); cx.arc(b.x - b.r * .3, b.y - b.r * .3, b.r * .3, 0, 7); cx.fill();
@@ -342,10 +343,11 @@ function frame(now) {
   if (!angler) {
     lure.next -= dt;
     if (lure.target === 0 && lure.next <= 0) { lure.target = 1; lure.life = 14; lure.x = rand(W * .25, W * .75); lure.y = rand(H * .62, H * .8); }
-    if (lure.target === 1) { lure.life -= dt; if (lure.life <= 0) { lure.target = 0; lure.next = rand(25, 40); } }
+    if (lure.target === 1) { lure.life -= dt; if (lure.life <= 0 || idle) { lure.target = 0; lure.next = rand(25, 40); } }
   }
-  lure.on += (lure.target - lure.on) * Math.min(1, dt * 1.2);
-  if (angler) drawAngler(dt);
+  lure.on += (lure.target - lure.on) * Math.min(1, rdt * 1.2);
+  if (lure.on < .005 && lure.target === 0) lure.on = 0;
+  if (angler) drawAngler(rdt);
   drawLure(t);
 
 }
@@ -357,7 +359,8 @@ function frame(now) {
       unmount() { listeners.forEach(([tg, ev, fn, opt]) => tg.removeEventListener(ev, fn, opt)); cv.remove(); },
       resize() { resize(); },
       setLevel(v) { cv.style.opacity = v; },
-      frame() { frame(performance.now()); }
+      holdOpen: () => bubbles.length > 0 || lure.on > 0 || !!angler,
+      frame(dt, t, rdt) { frame(dt, t, rdt); }
     };
   }
 
@@ -485,10 +488,11 @@ function drawCity(t, reflect) {
   });
 }
 
-function frame(now) {
-  const t = now / 1000;
-  const dt = Math.min(.05, t - (frame.last || t)); frame.last = t;
-  mouse.sx += (mouse.x - mouse.sx) * Math.min(1, dt * 3); mouse.sy += (mouse.y - mouse.sy) * Math.min(1, dt * 3);
+// v6.29.0: dt/t = Szenenzeit (bremst beim Ruhen ab), rdt = Echtzeit: der Regen
+// hoert auf (Tropfen fallen noch zu Boden), der Gleiter fliegt noch aus dem Bild
+function frame(dt, t, rdt) {
+  const idle = ctx.idle();
+  mouse.sx += (mouse.x - mouse.sx) * Math.min(1, rdt * 3); mouse.sy += (mouse.y - mouse.sy) * Math.min(1, rdt * 3);
   cx.clearRect(0, 0, W, H);
 
   // Dunst ueber der Stadt
@@ -522,9 +526,9 @@ function frame(now) {
 
   // Gleiter mit Lichtspur
   nextGlider -= dt;
-  if (!glider && nextGlider <= 0) { const dir = Math.random() < .5 ? 1 : -1; glider = { dir, x: dir > 0 ? -80 : W + 80, y: rand(H * .25, H * .55), v: rand(260, 380) * dir }; }
+  if (!glider && nextGlider <= 0 && !idle) { const dir = Math.random() < .5 ? 1 : -1; glider = { dir, x: dir > 0 ? -80 : W + 80, y: rand(H * .25, H * .55), v: rand(260, 380) * dir }; }
   if (glider) {
-    glider.x += glider.v * dt;
+    glider.x += glider.v * rdt;
     const tr = cx.createLinearGradient(glider.x, 0, glider.x - glider.dir * 160, 0);
     tr.addColorStop(0, 'rgba(255, 240, 200, .7)'); tr.addColorStop(1, 'rgba(255, 79, 184, 0)');
     cx.strokeStyle = tr; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(glider.x, glider.y); cx.lineTo(glider.x - glider.dir * 160, glider.y); cx.stroke();
@@ -536,17 +540,18 @@ function frame(now) {
   cx.strokeStyle = 'rgba(190, 200, 255, .25)'; cx.lineWidth = 1;
   cx.beginPath();
   rain.forEach(d => {
-    d.y += d.v * dt; d.x += d.v * .18 * dt;
-    if (d.y > ground + rand(0, H - ground)) { if (Math.random() < .3) splashes.push({ x: d.x, y: d.y, life: 1 }); d.y = rand(-40, 0); d.x = rand(-60, W); }
+    if (d.dead) { if (idle || Math.random() > rdt * 1.2) return; d.dead = false; d.y = rand(-40, 0); d.x = rand(-60, W); }   // setzt langsam wieder ein
+    d.y += d.v * rdt; d.x += d.v * .18 * rdt;
+    if (d.y > ground + rand(0, H - ground)) { if (Math.random() < .3) splashes.push({ x: d.x, y: d.y, life: 1 }); if (idle) { d.dead = true; return; } d.y = rand(-40, 0); d.x = rand(-60, W); }
     cx.moveTo(d.x, d.y); cx.lineTo(d.x - d.l * .18, d.y - d.l);
   });
   cx.stroke();
   for (let i = splashes.length - 1; i >= 0; i--) {
-    const s = splashes[i]; s.life -= dt * 3; if (s.life <= 0) { splashes.splice(i, 1); continue; }
+    const s = splashes[i]; s.life -= rdt * 3; if (s.life <= 0) { splashes.splice(i, 1); continue; }
     cx.strokeStyle = `rgba(200, 210, 255, ${.3 * s.life})`; cx.beginPath(); cx.ellipse(s.x, s.y, (1 - s.life) * 6, (1 - s.life) * 2, 0, 0, 7); cx.stroke();
   }
 
-  drawEgg(t, dt);
+  drawEgg(t, rdt);
 
 }
 
@@ -637,16 +642,20 @@ on(window, 'click', e => {
       unmount() { listeners.forEach(([tg, ev, fn, opt]) => tg.removeEventListener(ev, fn, opt)); cv.remove(); },
       resize() { resize(); },
       setLevel(v) { cv.style.opacity = v; },
-      frame() { frame(performance.now()); }
+      holdOpen: () => !!glider || splashes.length > 0 || egg.t >= 0 || rain.some(d => !d.dead),
+      frame(dt, t, rdt) { frame(dt, t, rdt); }
     };
   }
 
   // ===================== Fancy + Refined: einfache Canvas-Szenen =====================
-  function simpleScene(animated, setup, draw) {
-    return () => {
+  // v6.29.0: draw(c, W, H, tSzene, dtSzene, st, dtEcht, idle) - Szenenzeit bremst
+  // beim Ruhen weich ab, Fluechtiges laeuft in Echtzeit aus; hold(st) haelt die
+  // Szene so lange wach (theme-fx.js holdOpen)
+  function simpleScene(animated, setup, draw, hold) {
+    return (ctx) => {
       const cv = document.createElement('canvas');
       Object.assign(cv.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '-1', pointerEvents: 'none', opacity: animated ? '0' : '1' });
-      const c = cv.getContext('2d'); let W = 0, H = 0, st = {}, last = performance.now();
+      const c = cv.getContext('2d'); let W = 0, H = 0, st = {};
       const resize = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); st = setup(W, H) || {}; if (!animated) draw(c, W, H, 0, 0, st); };
       return {
         animated,
@@ -654,7 +663,8 @@ on(window, 'click', e => {
         unmount() { removeEventListener('resize', resize); cv.remove(); },
         resize,
         setLevel(v) { cv.style.opacity = v; },
-        frame() { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; draw(c, W, H, now / 1000, dt, st); }
+        holdOpen: hold ? () => hold(st) : undefined,
+        frame(dt, t, rdt) { draw(c, W, H, t, dt, st, rdt, !!(ctx && ctx.idle())); }
       };
     };
   }
@@ -664,7 +674,7 @@ on(window, 'click', e => {
   let starfallDraw, koiDraw, desertDraw, forestDraw, starfallSetup, koiSetup;
   const starfall = simpleScene(true,
     starfallSetup = (W, H) => ({ stars: Array.from({ length: Math.round(W * H / 3500) }, () => ({ x: rand(0, W), y: rand(0, H * .85), r: rand(.3, 1.4), ph: rand(0, 6), sp: rand(.5, 2) })), shoot: null, next: 1.5 }),
-    starfallDraw = (c, W, H, t, dt, s) => {
+    starfallDraw = (c, W, H, t, dt, s, rdt = dt, idle = false) => {
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050817'); g.addColorStop(.6, '#0a0f2a'); g.addColorStop(1, '#1a1838');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
       c.save(); c.globalCompositeOperation = 'lighter';
@@ -672,11 +682,11 @@ on(window, 'click', e => {
       c.restore();
       s.stars.forEach(p => { const a = .35 + .65 * (.5 + .5 * Math.sin(t * p.sp + p.ph)); c.fillStyle = `rgba(255, 250, 230, ${a})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); });
       s.next -= dt;
-      if (!s.shoot && s.next <= 0) s.shoot = { x: rand(W * .2, W), y: rand(0, H * .3), vx: -rand(500, 700), vy: rand(180, 300), life: 1 };
-      if (s.shoot) { const p = s.shoot; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.1; const tg = c.createLinearGradient(p.x, p.y, p.x - p.vx * .25, p.y - p.vy * .25); tg.addColorStop(0, `rgba(255, 245, 210, ${p.life})`); tg.addColorStop(1, 'rgba(255, 216, 107, 0)'); c.strokeStyle = tg; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .25, p.y - p.vy * .25); c.stroke(); if (p.life <= 0) { s.shoot = null; s.next = rand(3, 8); } }
+      if (!s.shoot && s.next <= 0 && !idle) s.shoot = { x: rand(W * .2, W), y: rand(0, H * .3), vx: -rand(500, 700), vy: rand(180, 300), life: 1 };
+      if (s.shoot) { const p = s.shoot; p.x += p.vx * rdt; p.y += p.vy * rdt; p.life -= rdt * 1.1; const tg = c.createLinearGradient(p.x, p.y, p.x - p.vx * .25, p.y - p.vy * .25); tg.addColorStop(0, `rgba(255, 245, 210, ${p.life})`); tg.addColorStop(1, 'rgba(255, 216, 107, 0)'); c.strokeStyle = tg; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .25, p.y - p.vy * .25); c.stroke(); if (p.life <= 0) { s.shoot = null; s.next = rand(3, 8); } }
       c.fillStyle = '#05060f'; c.beginPath(); c.moveTo(0, H); c.lineTo(0, H * .88); c.quadraticCurveTo(W * .3, H * .8, W * .55, H * .87); c.quadraticCurveTo(W * .8, H * .92, W, H * .85); c.lineTo(W, H); c.fill();
       c.beginPath(); c.arc(W * .78, H * .885, 22, Math.PI, 0); c.fill(); c.fillRect(W * .78 - 22, H * .885, 44, 16);
-    });
+    }, s => !!s.shoot);
 
   const koi = simpleScene(true,
     koiSetup = (W, H) => ({
@@ -684,7 +694,7 @@ on(window, 'click', e => {
       pads: Array.from({ length: Math.max(7, Math.round(W * H / 120000)) }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(24, 44), rot: rand(0, 6), flower: Math.random() < .35 })),
       ripples: []
     }),
-    koiDraw = (c, W, H, t, dt, s) => {
+    koiDraw = (c, W, H, t, dt, s, rdt = dt) => {
       const g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * .7); g.addColorStop(0, '#55595f'); g.addColorStop(1, '#1b1c1f');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
       s.koi.forEach(k => {
@@ -708,8 +718,8 @@ on(window, 'click', e => {
         if (p.flower) { c.fillStyle = '#f6f6f4'; for (let k = 0; k < 6; k++) { c.save(); c.rotate(k * Math.PI / 3 + t * .05); c.beginPath(); c.ellipse(p.r * .1, 0, p.r * .32, p.r * .12, 0, 0, 7); c.fill(); c.restore(); } c.fillStyle = '#d0222c'; c.beginPath(); c.arc(0, 0, p.r * .12, 0, 7); c.fill(); }
         c.restore();
       });
-      for (let i = s.ripples.length - 1; i >= 0; i--) { const r = s.ripples[i]; r.r += dt * 30; r.life -= dt * .7; if (r.life <= 0) { s.ripples.splice(i, 1); continue; } c.strokeStyle = `rgba(245, 245, 245, ${.35 * r.life})`; c.lineWidth = 1; c.beginPath(); c.arc(r.x, r.y, r.r, 0, 7); c.stroke(); }
-    });
+      for (let i = s.ripples.length - 1; i >= 0; i--) { const r = s.ripples[i]; r.r += rdt * 30; r.life -= rdt * .7; if (r.life <= 0) { s.ripples.splice(i, 1); continue; } c.strokeStyle = `rgba(245, 245, 245, ${.35 * r.life})`; c.lineWidth = 1; c.beginPath(); c.arc(r.x, r.y, r.r, 0, 7); c.stroke(); }
+    }, s => s.ripples.length > 0);
 
   const desert = simpleScene(false, () => ({}), desertDraw = (c, W, H) => {
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1838'); g.addColorStop(.45, '#a8485a'); g.addColorStop(.7, '#f0905a'); g.addColorStop(1, '#f6c27a');

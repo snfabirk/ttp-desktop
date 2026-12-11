@@ -27,6 +27,13 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.29.0',
+      date: '2026-12-11',
+      notable: [
+        'Animations no longer freeze abruptly when you stop using the app - everything slows down smoothly and comes to rest, and starts up just as smoothly when you come back. Animated themes stay visible as a calm picture: snow and rain stop falling, sparks and embers burn out, ghosts fade away.'
+      ]
+    },
+    {
       version: '6.28.0',
       date: '2026-12-11',
       notable: [

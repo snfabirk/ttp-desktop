@@ -266,14 +266,22 @@ export function create(canvas, opts = {}) {
   }
   const snowFall = new THREE.Points(snowGeo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uT: { value: 0 }, uWind: { value: 0 }, uScale: { value: 1 } },
-    vertexShader: `attribute float aR; uniform float uT; uniform float uWind; uniform float uScale; varying float vA;
+    uniforms: { uT: { value: 0 }, uWind: { value: 0 }, uScale: { value: 1 }, uStop: { value: 1e9 }, uStart: { value: -1e9 } },
+    // v6.29.0 Auslaufen: ab uStop kommen oben keine Flocken mehr nach (eine Flocke,
+    // die seitdem einmal "umgelaufen" ist, bleibt weg), die restlichen fallen weiter
+    // und verblassen - es hoert auf zu schneien. Ab uStart faengt es wieder an:
+    // neue Flocken kommen von oben, die schon in der Luft blenden weich ein.
+    vertexShader: `attribute float aR; uniform float uT; uniform float uWind; uniform float uScale; uniform float uStop; uniform float uStart; varying float vA;
       void main(){ vec3 p = position; float sp = .8 + aR * 1.6;
+        float cyc = floor((p.y - uT * sp) / 30.);
+        float vis = 1.;
+        if (uT > uStop) vis = (cyc == floor((p.y - uStop * sp) / 30.) ? 1. : 0.) * (1. - smoothstep(0., 5., uT - uStop));
+        else if (uT - uStart < 4.) vis = max(cyc == floor((p.y - uStart * sp) / 30.) ? 0. : 1., smoothstep(0., 4., uT - uStart));
         p.y = mod(p.y - uT * sp, 30.);
         p.x += sin(uT * .6 + aR * 30.) * .6 + uWind * (30. - p.y) * .05;
         p.z += cos(uT * .5 + aR * 20.) * .4;
         vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
-        gl_PointSize = (2. + aR * 3.5) * (60. / -mv.z) * uScale; vA = .55 + aR * .45; }`,
+        gl_PointSize = (2. + aR * 3.5) * (60. / -mv.z) * uScale * step(.001, vis); vA = (.55 + aR * .45) * vis; }`,
     fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(1., 1., 1., vA * smoothstep(.5, .1, d)); }'
   }));
   snowFall.frustumCulled = false;
@@ -346,7 +354,8 @@ export function create(canvas, opts = {}) {
     const yaw = Math.sin(t * 0.07) * 0.12 + mx * 0.22, pitch = 0.16 + my * 0.05, dist = 27;
     camera.position.set(Math.sin(yaw) * dist - 1, 3.2 + pitch * 8 + Math.sin(t * 0.11) * 0.3, Math.cos(yaw) * dist + 2);
     camera.lookAt(1.5, 9.2, -2);
-    if (!egg) rot += 0.0016 * k;
+    const spd = input.speed === undefined ? 1 : input.speed;   // v6.29.0: laeuft weich aus
+    if (!egg) rot += 0.0016 * k * spd;
     star.rotation.y = t * 0.8;
     starPop = Math.max(0, starPop - dt * 6);
     star.scale.setScalar(1 + starPop * 0.3);
@@ -366,7 +375,10 @@ export function create(canvas, opts = {}) {
     }
     strInst.instanceColor.needsUpdate = true;
     starLight.intensity = 16 + Math.sin(t * 3) * 3 + gold * 30;
-    snowFall.material.uniforms.uT.value = t; snowFall.material.uniforms.uWind.value = Math.sin(t * 0.2) * 1.5;
+    const su = snowFall.material.uniforms, snowT = input.snowT === undefined ? t : input.snowT;
+    if (input.snowOn === false && su.uStop.value > 1e8) su.uStop.value = snowT;
+    if (input.snowOn !== false && su.uStop.value < 1e8) { su.uStop.value = 1e9; su.uStart.value = snowT; }
+    su.uT.value = snowT; su.uWind.value = Math.sin(snowT * 0.2) * 1.5;
     // Laterne an der Maus
     mouse.set(input.mx || 0, -(input.my || 0));
     ray.setFromCamera(mouse, camera);
@@ -433,5 +445,7 @@ export function create(canvas, opts = {}) {
 
   // Schneefall an/aus (v6.7.2, Knopf unten links im Theme)
   const setSnow = on => { snowFall.visible = !!on; };
-  return { render, resize, click, dispose, setSnow, get egg() { return !!egg; } };
+  // Schnee ganz ausgelaufen (5 s nach dem Stopp)?
+  const snowDone = () => { const u = snowFall.material.uniforms; return u.uStop.value < 1e8 && u.uT.value - u.uStop.value > 5; };
+  return { render, resize, click, dispose, setSnow, snowDone, get egg() { return !!egg; } };
 }

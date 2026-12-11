@@ -132,7 +132,9 @@
       setTimeout(startWidows, 400);
       return;
     }
-    widows.forEach(el => stepWidow(el, dt));
+    // v6.29.0: laeuft beim Pausieren weich aus (Tempo aus theme-fx.js)
+    const sp = window.TTPFxClock ? window.TTPFxClock.speed : 1;
+    widows.forEach(el => stepWidow(el, dt * sp));
     widowRaf = requestAnimationFrame(widowLoop);
   }
 
@@ -295,6 +297,7 @@
 
   // SVG-SMIL-Animationen (Ektoplasma) pausieren mit der Animations-Einstellung
   function syncSmil() {
+    if (window.TTPFxClock) return;   // v6.29.0: theme-fx.js bremst SMIL weich ab
     const stop = fxOff() || fxPaused();
     document.querySelectorAll('svg.wn-ring, svg.mn-edge').forEach(s => {
       try { if (stop) s.pauseAnimations(); else s.unpauseAnimations(); } catch (e) {}

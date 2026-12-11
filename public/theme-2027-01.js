@@ -722,7 +722,8 @@
         // Pendel + Anstoss durch den Drachen
         let push = 0;
         for (let i = 0; i < N; i += 6) { const s = segs[i], d = Math.hypot(s.x - x, P[i].y - (y + 30 * S)); if (d < 110 * S) push += s.vx * (1 - d / (110 * S)) * 0.0025 / S; }
-        l.v += (-0.0035 * l.a + push * st.s) * dt + Math.sin(t * 0.7 + l.u * 9) * 0.00005; l.v *= Math.pow(0.985, dt); l.a += l.v * dt;
+        // v6.29.0: beim Einschlafen (ws -> 0) staerker gedaempft - die Laternen kommen haengend zur Ruhe
+        l.v += (-0.0035 * l.a + push * st.s) * dt + Math.sin(t * 0.7 + l.u * 9) * 0.00005 * ws; l.v *= Math.pow(0.985 - 0.06 * (1 - ws), dt); l.a += l.v * dt;
         l.a = Math.max(-0.9, Math.min(0.9, l.a));
         drawLantern(x, y, st.s, l.a, t);
       });
@@ -794,6 +795,10 @@
 
     // ---------- Schleife ----------
     let lastT = 0;
+    // v6.29.0: ist der Drache draussen, schwingen die Laternen weich aus und die
+    // Umgebung (Perle, Trommel, Wind) wird langsamer, bevor die Szene schlaeft -
+    // nichts bleibt mitten in der Bewegung stehen. tv = Szenenzeit, ws = Tempo.
+    let wind = 1, tv = 0, ws = 1;
     function draw(dt, t, now) {
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       g.clearRect(0, 0, W, H);
@@ -815,7 +820,12 @@
       if (!awake && fxMode === 'live' && !egg) fxMode = 'leaving';
       if (awake && fxMode === 'leaving' && !(away && away.at === Infinity)) fxMode = 'live'; // dreht wieder um
       // schlafen erst, wenn der Drache draussen ist UND Papierfetzen/Funken/Rauch verblasst sind
-      if (fxMode === 'leaving' && away && away.at === Infinity && !papers.length && !smokes.length && !sparks.length && !shells.length) fxMode = 'asleep';
+      const out = fxMode === 'leaving' && away && away.at === Infinity;
+      wind = out ? Math.max(0, wind - dtSec / 1.8) : Math.min(1, wind + dtSec / 0.8);
+      ws = wind * wind * (3 - 2 * wind);
+      if (!tv) tv = t;
+      tv += dtSec * ws;
+      if (out && wind === 0 && !papers.length && !smokes.length && !sparks.length && !shells.length) fxMode = 'asleep';
       if (awake && (fxMode === 'asleep' || (fxMode === 'leaving' && away && away.at === Infinity))) {
         fxMode = 'live';
         // kommt von der Seite, die weiter vom Mauszeiger weg ist -> fliegt einem entgegen
@@ -824,10 +834,10 @@
       }
       if (fxMode === 'asleep') return false;
       updateDragon(dt, t); updateEgg(now);
-      draw(dt, t, now);
+      draw(dt, tv, now);
       return true;
     }
-    function still() { if (W) draw(0, performance.now() / 1000, performance.now()); }
+    function still() { if (W) draw(0, tv || performance.now() / 1000, performance.now()); }
     function resize(w, h) {
       DPR = Math.min(opts.mini ? 2 : 1.5, devicePixelRatio || 1); W = w; H = h;
       S = opts.mini ? Math.min(W / 1600, H / 900) * 1.25 : Math.max(0.6, Math.min(1.4, Math.min(W / 1600, H / 900)));
@@ -898,6 +908,7 @@
         root = P = null;
       },
       resize() { size(); },
+      selfSettle: true,   // v6.29.0: regelt das Auslaufen selbst (theme-fx.js)
       setLevel() { /* die Szene blendet nicht aus - der Drache fliegt raus (holdOpen) */ },
       holdOpen: () => !!P && P.holdOpen(),
       frame(dt, t) { if (P) P.frame(dt, t * 1000, ctx.awake()); }
