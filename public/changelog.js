@@ -27,6 +27,14 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.28.0',
+      date: '2026-12-11',
+      notable: [
+        'Profile widgets now show which mode they count - a small "Solo/Duo" or "Arena" tag in every size, plus clearer labels on small widgets (e.g. "Kills in 1,342 games" instead of just "Kills"). In the widget list they are now grouped as Solo/Duo, Arena, Champions and Account.'
+      ],
+      bugfixes: 1
+    },
+    {
       version: '6.27.0',
       date: '2026-12-11',
       upcoming: 1

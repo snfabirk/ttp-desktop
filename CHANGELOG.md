@@ -1,5 +1,14 @@
 # Internal Changelog
 
+## 6.28.0 — 2026-12-11
+
+- Profile widgets (user: "130 games / 1100 kills - wo gehört das hin, seit es Arena und Solo/Duo gibt?"): mode tag (Solo/Duo blue dot, Arena orange dot; text in --text-dim, colour only on border/dot so it reads in every theme) on every mode-bound widget in every size - in the title row, above the number in 1x1, top-left corner on splash widgets, next to the rank. All 1x1/2x1 labels rewritten to stand alone ("Games played", "Kills in N games", "Challenge trophies", "Days since 1st challenge", "1st places in N games", "Champs with a 1st place", "Ø placement", "Profile level", "<Month> pass tier", LP Bank "64/100"). 2x1 rank = tier / LP / tag on separate lines (wrapped before), Pool 1x1 = 3 overlapping portraits + role. Groups renamed: Stats -> Solo/Duo (now incl. Trophies, Days, LP Bank), Progress -> Account; "On Plan" -> "Pool Games", "Current Pool" -> "Challenge Pool". Empty states checked (Most Played 1x1, Arena Titles without data).
+- Includes 6.27.1 (avatar fix, below).
+
+## 6.27.1 — 2026-12-11
+
+- Fix (user): profile picture showed the January pass Lucky Pony outside the editor, the old picture inside it. The v6.27.0 preview test instance had written the avatar to the real Supabase profile (cloud.setAvatar was the only cloud write without the TTP_TEST_NO_PUSH guard); pages show profiles.avatar, the editor shows the local equipped.avatar. setAvatar now respects noPush, and activate() re-aligns profiles.avatar to the equipped avatar on every sign-in/start.
+
 ## 6.27.0 — 2026-12-11
 
 - January 2027 pass "Lunar New Year" (user's theme pick 2026-12-11, drafts theme-lab/2027-01-spring.html + 2027-01-dragon.html approved after several feedback rounds), active from 2027-01-01: tier 5 border Red Envelope, 10 frame Paper Cut, 13 avatar Lucky Pony, 15 theme Spring Courtyard (courtyard with moon gate, red door; easter egg: knock 5x -> doors open + fireworks), 20 border Golden Coil (gold dragon circling the picture, canvas), 22 avatar Jade Steed, 25 frame Dragon Crest (gold dragon lying on the top edge, hover tilt, optional background), 30 animated theme Dragon Parade (alley at night, dancing dragon chases the pearl/cursor, lanterns, firecrackers; easter egg: drum 5x -> rear + roar + colourful fireworks above the UI + gold rain).

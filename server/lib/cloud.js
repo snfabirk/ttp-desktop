@@ -243,6 +243,11 @@ async function activate(user) {
     progression.claimLegacyState(user.id);
     await pushNow();
   }
+  // (v6.27.1) Profilbild: der ausgeruestete Stand im Fortschritt ist die Quelle
+  // (den zeigt auch der Editor). Weicht das Online-Profil ab - z.B. weil eine
+  // Testinstanz es ueberschrieben hat -, wird es wieder angeglichen.
+  const localAvatar = ((progression.getCosmeticsState() || {}).equipped || {}).avatar || null;
+  if (localAvatar !== (current.avatar || null)) await setAvatar(localAvatar);
   syncRuns();
   watchGifts();
   return current;
@@ -593,7 +598,9 @@ async function removeRiotAccount(id) {
 
 function getCurrent() { return current; }
 async function setAvatar(id) {
-  if (!current) return;
+  // Testinstanz: echtes Profilbild nicht ueberschreiben (v6.27.1 - fehlte, die
+  // Januar-Pass-Vorschau hat so das Bild im echten Online-Profil gesetzt)
+  if (!current || noPush()) return;
   try {
     const { error } = await supabase.from('profiles').update({ avatar: id }).eq('id', current.id);
     if (error) throw error;

@@ -139,6 +139,47 @@
       text-transform: uppercase;
       margin-top: 3px;
     }
+    .w-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .w-title .w-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.editing .w-title { padding-right: 20px; } /* Platz fuer den Entfernen-Knopf */
+    .w-center .w-label { max-width: 100%; }
+    .w-big small { font-size: 0.5em; color: var(--text-faint); margin-left: 1px; }
+    /* Modus-Schild (v6.28.0): Text in --text-dim, Farbe nur als Rand + Punkt -
+       so bleibt es in jedem Theme lesbar */
+    .w-mode {
+      --m: #6aa8ff;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 7px 0 6px;
+      border: 1px solid color-mix(in srgb, var(--m) 55%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      color: var(--text-dim);
+      font-family: Georgia, serif;
+      font-size: 0.56rem;
+      line-height: 15px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: help;
+    }
+    .w-mode::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--m); box-shadow: 0 0 5px var(--m); }
+    .w-mode.m-arena { --m: #ff9a4a; }
+    .w-center > .w-mode, .w-mode.top { align-self: center; margin-bottom: 6px; }
+    .w-mode.top { align-self: flex-start; }
+    .w-mode.corner { position: absolute; top: 8px; left: 8px; z-index: 2; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+    .rank-sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .rank-sub .w-label { margin-top: 0; }
+    .w-center .rank-sub { justify-content: center; }
+    .rank-col { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+    .rank-col .rank-text, .rank-col .rank-lp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .rank-lp { color: var(--text-dim); font-size: 0.78rem; margin-bottom: 3px; }
+    .emblem-box.mid { width: 46%; max-width: 70px; aspect-ratio: 1; }
+    .pool-mini { display: flex; justify-content: center; margin: 2px 0 4px; }
+    .pool-mini img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); background: var(--bg); }
+    .pool-mini img + img { margin-left: -8px; }
     .w-stats {
       display: flex;
       gap: 8px;
@@ -809,8 +850,17 @@
     const champSplash = id => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
     const tone = pct => (pct === null ? '' : pct >= 50 ? 'pos' : 'neg');
     const stat = (v, l, cls = '') => `<div class="w-stat"><span class="v ${cls}">${v}</span><span class="l">${l}</span></div>`;
-    const big = (v, l, cls = '') => `<div class="w-body w-center"><div class="w-big ${cls}">${v}</div><div class="w-label">${l}</div></div>`;
-    const title = t => `<div class="w-title">${t}</div>`;
+    // (v6.28.0, Nutzer) Modus-Schild: seit es Arena gibt, sagte "130 Games" /
+    // "1100 Kills" nicht mehr, wozu die Zahl gehoert. Jedes Widget, das nur
+    // einen Modus zaehlt, traegt es - in jeder Groesse, auch 1x1.
+    const MODES = {
+      solo: { tag: 'Solo/Duo', tip: 'Ranked Solo/Duo games of the summoner shown on this profile' },
+      arena: { tag: 'Arena', tip: 'Only games from Arena challenges' }
+    };
+    const modeTag = (m, cls = '') => (m ? `<span class="w-mode m-${m}${cls ? ` ${cls}` : ''}" title="${MODES[m].tip}">${MODES[m].tag}</span>` : '');
+    const big = (v, l, cls = '', m = null) => `<div class="w-body w-center">${modeTag(m)}<div class="w-big ${cls}">${v}</div><div class="w-label">${l}</div></div>`;
+    const title = (t, m = null) => `<div class="w-title"><span class="w-t">${t}</span>${modeTag(m)}</div>`;
+    const short = n => (n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}k` : fmtNum(n));
     const bar = (pct, text) => `<div class="level-line"><div class="xp-bar"><div class="xp-bar-fill" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>${text ? `<span class="xp-text">${text}</span>` : ''}</div>`;
     const S = () => data.stats;
     // v6.18.2 (Nutzer, Hotfix): nur Sets, die das Album selbst zeigt (veroeffentlicht /
@@ -831,11 +881,15 @@
     const winrate = () => (S() && S().games ? Math.round((S().wins / S().games) * 100) : null);
     // Anzahl Stat-Kacheln je Groesse fuer die Listen-Widgets
     const statCount = w => (w.w >= 6 ? 5 : w.w >= 4 ? 4 : w.w);
-    function statsWidget(name, all, w) {
-      if (w.w === 1 && w.h === 1) return big(all[0].v, all[0].l, all[0].cls || '');
+    // one = Beschriftung der 1x1-Groesse (dort steht kein Titel, also muss das
+    // Label allein sagen, was die Zahl ist)
+    function statsWidget(name, all, w, mode = null, one = null) {
+      if (w.w === 1 && w.h === 1) return big(all[0].v, one || all[0].l, all[0].cls || '', mode);
       const n = w.h >= 2 ? Math.min(4, all.length) : statCount(w);
-      return `<div class="w-body">${title(name)}<div class="w-stats${w.h >= 2 ? ' grid2' : ''}">${all.slice(0, n).map(s => stat(s.v, s.l, s.cls || '')).join('')}</div></div>`;
+      return `<div class="w-body">${title(name, mode)}<div class="w-stats${w.h >= 2 ? ' grid2' : ''}">${all.slice(0, n).map(s => `<div class="w-stat"${s.tip ? ` title="${s.tip}"` : ''}><span class="v ${s.cls || ''}">${s.v}</span><span class="l">${s.l}</span></div>`).join('')}</div></div>`;
     }
+    // Rang-Unterzeile (Solo/Duo- und Arena-Rang gleich aufgebaut)
+    const rankSub = (m, text) => `<div class="rank-sub">${modeTag(m)}<span class="w-label">${text}</span></div>`;
     function pool() {
       if (VISIT) return (visit && visit.pool && visit.pool.champions) || [];
       try { return JSON.parse(ls('ttp_selected_champs') || '[]').filter(c => c && c.id); } catch (e) { return []; }
@@ -936,121 +990,142 @@
         }
       },
 
-      // ----- Stats -----
+      // ----- Solo/Duo (v6.28.0: vorher "Stats") -----
+      // Alles hier zaehlt nur Ranked-Solo/Duo-Spiele des im Profil gewaehlten
+      // Summoners (getLifetimeStats: mode !== 'arena') bzw. die Ranked-Challenges.
       challenges: {
-        group: 'Stats', name: 'Challenges', desc: 'Started, goals, trophies', sizes: [[3, 1], [1, 1], [2, 1], [4, 1], [6, 1], [2, 2]],
+        group: 'Solo/Duo', name: 'Challenges', desc: 'Started, LP goals, trophies', sizes: [[3, 1], [1, 1], [2, 1], [4, 1], [6, 1], [2, 2]],
         render(w) {
           const c = S() ? S().challenges : null;
           return statsWidget('Challenges', [
-            { v: c ? c.started : '–', l: 'Started' },
-            { v: c ? c.goalsReached : '–', l: 'Goals' },
-            { v: c ? c.trophies : '–', l: 'Trophies' },
-            { v: c && c.started ? `${c.bestTrophies} 🏆` : '–', l: 'Best' },
-            { v: c ? c.platinum : '–', l: 'Platinum' }
-          ], w);
+            { v: c ? c.started : '–', l: 'Started', tip: 'Ranked challenges started' },
+            { v: c ? c.goalsReached : '–', l: 'LP goals', tip: 'Challenges where you reached your LP goal' },
+            { v: c ? c.trophies : '–', l: 'Trophies', tip: 'Trophies earned across all ranked challenges' },
+            { v: c && c.started ? `${c.bestTrophies} 🏆` : '–', l: 'Best run', tip: 'Most trophies in a single challenge' },
+            { v: c ? c.platinum : '–', l: 'Platinum', tip: 'Challenges with every trophy (Platinum)' }
+          ], w, 'solo', 'Challenges started');
         }
       },
       games: {
-        group: 'Stats', name: 'Games', desc: 'Games, win rate, KDA, LP', sizes: [[3, 1], [1, 1], [2, 1], [4, 1], [6, 1], [2, 2]],
+        group: 'Solo/Duo', name: 'Games', desc: 'Games, win rate, KDA, LP', sizes: [[3, 1], [1, 1], [2, 1], [4, 1], [6, 1], [2, 2]],
         render(w) {
           const d = S();
           const g = d ? d.games : 0;
           const wr = winrate();
           return statsWidget('Games', [
-            { v: d ? g : '–', l: 'Games' },
+            { v: d ? fmtNum(g) : '–', l: 'Games' },
             { v: wr === null ? '–' : `${wr}%`, l: 'Win rate', cls: tone(wr) },
-            { v: g ? [d.kills, d.deaths, d.assists].map(n => (n / g).toFixed(1)).join('/') : '–', l: 'Avg KDA' },
-            { v: d ? `+${fmtNum(d.lpGained)}` : '–', l: 'LP gained' },
-            { v: d ? `${d.lpBankFills}×` : '–', l: 'LP Bank' }
-          ], w);
+            { v: g ? [d.kills, d.deaths, d.assists].map(n => (n / g).toFixed(1)).join('/') : '–', l: 'Ø KDA', tip: 'Average kills / deaths / assists per game' },
+            { v: d ? `+${fmtNum(d.lpGained)}` : '–', l: 'LP gained', tip: 'Solo/Duo LP gained while the app was tracking' },
+            { v: d ? `${d.lpBankFills}×` : '–', l: 'LP Bank', tip: 'How often you filled the LP Bank' }
+          ], w, 'solo', 'Games played');
         }
       },
       winrate: {
-        group: 'Stats', name: 'Win Rate', desc: 'One big number', sizes: [[1, 1], [2, 1]],
+        group: 'Solo/Duo', name: 'Win Rate', desc: 'One big number', sizes: [[1, 1], [2, 1]],
         render(w) {
           const wr = winrate();
-          if (w.w === 1) return big(wr === null ? '–' : `${wr}%`, 'Win rate', tone(wr));
           const d = S();
-          return `<div class="w-body w-center"><div class="w-big ${tone(wr)}">${wr === null ? '–' : `${wr}%`}</div><div class="w-label">${d ? `${d.wins}W / ${d.games - d.wins}L` : ''} · Win rate</div></div>`;
+          if (w.w === 1) return big(wr === null ? '–' : `${wr}%`, 'Win rate', tone(wr), 'solo');
+          return big(wr === null ? '–' : `${wr}%`, d && d.games ? `Win rate · ${d.wins} W / ${d.games - d.wins} L` : 'Win rate · no games yet', tone(wr), 'solo');
         }
       },
       kda: {
-        group: 'Stats', name: 'KDA', desc: 'Your KDA ratio', sizes: [[1, 1], [2, 1], [3, 1]],
+        group: 'Solo/Duo', name: 'KDA', desc: 'Your KDA ratio', sizes: [[1, 1], [2, 1], [3, 1]],
         render(w) {
           const d = S();
           const g = d ? d.games : 0;
           const ratio = g ? ((d.kills + d.assists) / Math.max(1, d.deaths)).toFixed(2) : '–';
-          if (w.w === 1) return big(ratio, 'KDA');
+          if (w.w === 1) return big(ratio, 'KDA ratio', '', 'solo');
           const avg = n => (g ? (n / g).toFixed(1) : '–');
-          if (w.w === 2) return `<div class="w-body w-center"><div class="w-big">${ratio}</div><div class="w-label">KDA · ${g ? `${avg(d.kills)} / ${avg(d.deaths)} / ${avg(d.assists)}` : 'no games'}</div></div>`;
-          return `<div class="w-body">${title('KDA')}<div class="w-stats">${stat(ratio, 'Ratio')}${stat(avg(d ? d.kills : 0), 'Kills')}${stat(avg(d ? d.deaths : 0), 'Deaths')}${stat(avg(d ? d.assists : 0), 'Assists')}</div></div>`;
+          if (w.w === 2) return big(ratio, `KDA ratio · Ø ${g ? `${avg(d.kills)} / ${avg(d.deaths)} / ${avg(d.assists)}` : '–'}`, '', 'solo');
+          return `<div class="w-body">${title('KDA', 'solo')}<div class="w-stats">${stat(ratio, 'Ratio')}${stat(avg(d ? d.kills : 0), 'Ø Kills')}${stat(avg(d ? d.deaths : 0), 'Ø Deaths')}${stat(avg(d ? d.assists : 0), 'Ø Assists')}</div></div>`;
         }
       },
       kills: {
-        group: 'Stats', name: 'Total Kills', desc: 'Kills (and assists)', sizes: [[1, 1], [2, 1]],
+        group: 'Solo/Duo', name: 'Total Kills', desc: 'Kills (and assists)', sizes: [[1, 1], [2, 1]],
         render(w) {
           const d = S();
-          if (w.w === 1) return big(d ? fmtNum(d.kills) : '–', 'Kills');
-          return `<div class="w-body">${title('Takedowns')}<div class="w-stats">${stat(d ? fmtNum(d.kills) : '–', 'Kills')}${stat(d ? fmtNum(d.assists) : '–', 'Assists')}</div></div>`;
+          if (w.w === 1) return big(d ? short(d.kills) : '–', d ? `Kills in ${fmtNum(d.games)} games` : 'Kills', '', 'solo');
+          return `<div class="w-body">${title('Takedowns', 'solo')}<div class="w-stats">${stat(d ? fmtNum(d.kills) : '–', 'Kills')}${stat(d ? fmtNum(d.assists) : '–', 'Assists')}</div></div>`;
         }
       },
       streak: {
-        group: 'Stats', name: 'Best Win Streak', desc: 'Your longest streak', sizes: [[1, 1]],
-        render() { return big(S() ? `${S().bestWinStreak}🔥` : '–', 'Best streak'); }
+        group: 'Solo/Duo', name: 'Best Win Streak', desc: 'Your longest streak', sizes: [[1, 1]],
+        render() { return big(S() ? `${S().bestWinStreak}🔥` : '–', 'Best win streak', '', 'solo'); }
       },
       onPlan: {
-        group: 'Stats', name: 'On Plan', desc: 'Games on your pool', sizes: [[1, 1], [2, 1]],
+        group: 'Solo/Duo', name: 'Pool Games', desc: 'Games on your challenge pool', sizes: [[1, 1], [2, 1]],
         render(w) {
           const d = S();
           const pct = d && d.games ? Math.round((d.poolGames / d.games) * 100) : null;
-          if (w.w === 1) return big(pct === null ? '–' : `${pct}%`, 'On plan');
-          return `<div class="w-body">${title('On Plan')}${bar(pct || 0, pct === null ? 'no games' : `${pct}% pool games`)}</div>`;
+          if (w.w === 1) return big(pct === null ? '–' : `${pct}%`, 'On your pool', '', 'solo');
+          return `<div class="w-body">${title('Pool Games', 'solo')}${bar(pct || 0, pct === null ? 'no games yet' : `${pct}% · ${fmtNum(d.poolGames)} / ${fmtNum(d.games)}`)}</div>`;
         }
       },
       rank: {
-        group: 'Stats', name: 'Current Rank', desc: 'Solo/Duo rank', sizes: [[2, 1], [1, 1], [2, 2]],
+        group: 'Solo/Duo', name: 'Current Rank', desc: 'Your Solo/Duo rank', sizes: [[2, 1], [1, 1], [2, 2]],
         render(w) {
           const r = data.rank;
-          if (!r) return big('–', 'Unranked');
+          if (!r) return big('–', 'Unranked', '', 'solo');
           const name = RANK_ABBR[r.tier] || r.tier;
           const text = APEX.has(r.tier) ? `${name} · ${r.leaguePoints} LP` : `${name} ${r.rank} · ${r.leaguePoints} LP`;
-          if (w.w === 1) return `<div class="w-body w-center" title="${text}"><span class="emblem-box big"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="w-label">${name} ${APEX.has(r.tier) ? '' : r.rank}</div></div>`;
-          if (w.h >= 2) return `<div class="w-body w-center"><span class="emblem-box huge"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-text">${text}</div><div class="w-label">Solo / Duo</div></div>`;
-          return `<div class="w-body"><div class="rank-row"><span class="emblem-box small"><img src="${emblemUrl(r.tier)}" alt=""></span><div><div class="rank-text">${text}</div><div class="w-label">Solo / Duo</div></div></div></div>`;
+          if (w.w === 1) return `<div class="w-body w-center" title="Solo/Duo · ${text}">${modeTag('solo')}<span class="emblem-box mid"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="w-label">${text}</div></div>`;
+          if (w.h >= 2) return `<div class="w-body w-center"><span class="emblem-box huge"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-text">${text}</div>${rankSub('solo', 'Current rank')}</div>`;
+          return `<div class="w-body" title="Solo/Duo · current rank"><div class="rank-row"><span class="emblem-box small"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-col"><div class="rank-text">${APEX.has(r.tier) ? name : `${name} ${r.rank}`}</div><div class="rank-lp">${r.leaguePoints} LP</div>${modeTag('solo')}</div></div></div>`;
+        }
+      },
+      trophies: {
+        group: 'Solo/Duo', name: 'Trophies', desc: 'Trophies from ranked challenges', sizes: [[1, 1], [2, 1], [3, 1]],
+        render(w) {
+          const c = S() ? S().challenges : null;
+          if (w.w === 1) return big(c ? `${c.trophies}🏆` : '–', 'Challenge trophies', '', 'solo');
+          return `<div class="w-body">${title('Trophies', 'solo')}<div class="w-stats">${stat(c ? c.trophies : '–', 'Earned')}${stat(c ? c.platinum : '–', 'Platinum')}${w.w >= 3 ? stat(c && c.started ? c.bestTrophies : '–', 'Best run') : ''}</div></div>`;
+        }
+      },
+      days: {
+        group: 'Solo/Duo', name: 'Days as Challenger', desc: 'Since your first challenge', sizes: [[1, 1]],
+        render() {
+          const first = S() && S().challenges.firstStarted;
+          const days = first ? Math.floor((Date.now() - new Date(first).getTime()) / 86400000) + 1 : null;
+          return big(days === null ? '–' : fmtNum(days), days === 1 ? 'Day since 1st challenge' : 'Days since 1st challenge', '', 'solo');
         }
       },
 
-      // ----- Champions -----
+      // ----- Champions (Spiele: nur Solo/Duo) -----
       mostPlayed: {
-        group: 'Champions', name: 'Most Played', desc: 'Your top champions', sizes: [[2, 2], [1, 1], [2, 1], [3, 1], [3, 2]],
+        group: 'Champions', name: 'Most Played', desc: 'Your top Solo/Duo champions', sizes: [[2, 2], [1, 1], [2, 1], [3, 1], [3, 2]],
         render(w) {
           const top = S() ? S().topChamps : [];
-          if (!top.length) return `<div class="w-body w-center">${title('Most Played')}<div class="w-label">No games yet</div></div>`;
+          if (!top.length) return w.w === 1 ? big('–', 'Most played', '', 'solo') : `<div class="w-body w-center">${title('Most Played', 'solo')}<div class="w-label">No games yet</div></div>`;
           const wrOf = c => Math.round((c.wins / c.games) * 100);
           const t = top[0];
           if (w.h === 1 && w.w >= 3) {
-            return `<div class="w-body">${title('Most Played')}<div class="portrait-row">${top.map(c => `<div class="portrait"><img src="${champIcon(c.champId)}" alt=""><span class="${tone(wrOf(c))}">${wrOf(c)}%</span></div>`).join('')}</div></div>`;
+            return `<div class="w-body">${title('Most Played', 'solo')}<div class="portrait-row">${top.map(c => `<div class="portrait" title="${esc(c.name)} · ${c.games} games"><img src="${champIcon(c.champId)}" alt=""><span class="${tone(wrOf(c))}">${wrOf(c)}%</span></div>`).join('')}</div></div>`;
           }
           if (w.h === 1 || top.length === 1) {
             return `<div class="champ-splash" style="background-image:url('${champSplash(t.champId)}')"></div>
-              <div class="w-body"><div class="champ-over"><div class="n">${esc(t.name)}</div>${w.w > 1 || w.h > 1 ? `<div class="s">${t.games} ${t.games === 1 ? 'game' : 'games'} · ${wrOf(t)}% WR</div>` : ''}</div></div>`;
+              ${modeTag('solo', 'corner')}
+              <div class="w-body"><div class="champ-over">${w.w > 1 ? '<div class="s">Most played</div>' : ''}<div class="n">${esc(t.name)}</div><div class="s">${t.games} ${t.games === 1 ? 'game' : 'games'} · ${wrOf(t)}%${w.w > 1 ? ' WR' : ''}</div></div></div>`;
           }
-          return `<div class="w-body" style="justify-content:flex-start">${title('Most Played')}${top.map(c => `<div class="champ-row">
+          return `<div class="w-body" style="justify-content:flex-start">${title('Most Played', 'solo')}${top.map(c => `<div class="champ-row">
             <img src="${champIcon(c.champId)}" alt=""><span class="name">${esc(c.name)}</span>
             <span class="g">${c.games}G · <span class="${tone(wrOf(c))}">${wrOf(c)}%</span></span></div>`).join('')}</div>`;
         }
       },
       pool: {
-        group: 'Champions', name: 'Current Pool', desc: 'Your 3 ponies + role', sizes: [[3, 1], [1, 1], [2, 1], [3, 2]],
+        group: 'Champions', name: 'Challenge Pool', desc: 'Your 3 ponies + role', sizes: [[3, 1], [1, 1], [2, 1], [3, 2]],
         render(w) {
           const champs = pool();
           const role = ROLE_NAMES[VISIT ? ((visit && visit.pool && visit.pool.mainRole) || '') : ls('ttp_pool_role')] || '';
-          if (!champs.length) return big('–', 'No pool');
-          if (w.w === 1) return big(role || '–', 'Main role');
-          if (w.h >= 2) {
-            return `<div class="pool-strips">${champs.map(c => `<div class="strip" style="background-image:url('${champSplash(c.id)}')"><span>${esc(c.name)}</span></div>`).join('')}</div>`;
+          if (!champs.length) return big('–', 'No challenge pool', '', 'solo');
+          if (w.w === 1) {
+            return `<div class="w-body w-center">${modeTag('solo')}<div class="pool-mini">${champs.map(c => `<img src="${champIcon(c.id)}" alt="" title="${esc(c.name)}">`).join('')}</div><div class="w-label">${role ? `Pool · ${role}` : 'Challenge pool'}</div></div>`;
           }
-          return `<div class="w-body">${title(`Current Pool${role ? ` · ${role}` : ''}`)}<div class="portrait-row">${champs.map(c => `<div class="portrait"><img src="${champIcon(c.id)}" alt="">${w.w >= 3 ? `<span>${esc(c.name)}</span>` : ''}</div>`).join('')}</div></div>`;
+          if (w.h >= 2) {
+            return `<div class="pool-strips">${champs.map(c => `<div class="strip" style="background-image:url('${champSplash(c.id)}')"><span>${esc(c.name)}</span></div>`).join('')}</div>${modeTag('solo', 'corner')}`;
+          }
+          return `<div class="w-body">${title(`${w.w >= 3 ? 'Challenge Pool' : 'Pool'}${role ? ` · ${role}` : ''}`, 'solo')}<div class="portrait-row">${champs.map(c => `<div class="portrait" title="${esc(c.name)}"><img src="${champIcon(c.id)}" alt="">${w.w >= 3 ? `<span>${esc(c.name)}</span>` : ''}</div>`).join('')}</div></div>`;
         }
       },
       favChamp: {
@@ -1063,77 +1138,62 @@
             : '';
           if (!champ) return `<div class="w-body w-center">${title('Favorite')}<div class="w-label">${editState ? '' : 'Not chosen yet'}</div>${picker}</div>`;
           return `<div class="champ-splash" style="background-image:url('${champSplash(champ.id)}')"></div>
-            <div class="w-body"><div class="champ-over">${w.w > 1 || w.h > 1 ? '<div class="s">Favorite</div>' : ''}<div class="n">${esc(champ.name)}</div>${picker}</div></div>`;
+            <div class="w-body"><div class="champ-over"><div class="s">Favorite</div><div class="n">${esc(champ.name)}</div>${picker}</div></div>`;
         }
       },
       recentGames: {
-        group: 'Champions', name: 'Recent Games', desc: 'Your last games', sizes: [[2, 2], [2, 1], [3, 1], [3, 2], [6, 1]],
+        group: 'Champions', name: 'Recent Games', desc: 'Your last Solo/Duo games', sizes: [[2, 2], [2, 1], [3, 1], [3, 2], [6, 1]],
         render(w) {
           const games = S() ? S().recentGames : [];
-          if (!games.length) return `<div class="w-body w-center">${title('Recent Games')}<div class="w-label">No games yet</div></div>`;
+          if (!games.length) return `<div class="w-body w-center">${title('Recent Games', 'solo')}<div class="w-label">No games yet</div></div>`;
           if (w.h === 1) {
             const n = w.w >= 6 ? 5 : w.w >= 3 ? 4 : 3;
-            return `<div class="w-body">${title('Recent Games')}<div class="portrait-row">${games.slice(0, n).map(g => `<div class="portrait game ${g.win ? 'won' : 'lost'}" title="${esc(g.champName)} ${g.kills}/${g.deaths}/${g.assists}"><img src="${champIcon(g.champId)}" alt="">${w.w >= 6 ? `<span>${g.kills}/${g.deaths}/${g.assists}</span>` : ''}</div>`).join('')}</div></div>`;
+            return `<div class="w-body">${title('Recent Games', 'solo')}<div class="portrait-row">${games.slice(0, n).map(g => `<div class="portrait game ${g.win ? 'won' : 'lost'}" title="${g.win ? 'Win' : 'Loss'} · ${esc(g.champName)} ${g.kills}/${g.deaths}/${g.assists}"><img src="${champIcon(g.champId)}" alt="">${w.w >= 3 ? `<span>${g.kills}/${g.deaths}/${g.assists}</span>` : ''}</div>`).join('')}</div></div>`;
           }
-          return `<div class="w-body" style="justify-content:flex-start">${title('Recent Games')}${games.slice(0, 4).map(g => `<div class="champ-row">
+          return `<div class="w-body" style="justify-content:flex-start">${title('Recent Games', 'solo')}${games.slice(0, 4).map(g => `<div class="champ-row">
             <img src="${champIcon(g.champId)}" alt=""><span class="name"><span class="${g.win ? 'pos' : 'neg'}">${g.win ? 'W' : 'L'}</span> ${esc(g.champName)}</span>
             <span class="g">${g.kills}/${g.deaths}/${g.assists}</span></div>`).join('')}</div>`;
         }
       },
 
-      // ----- Progress -----
+      // ----- Account (v6.28.0: vorher "Progress") - kontoweit, kein Modus -----
       level: {
-        group: 'Progress', name: 'Level', desc: 'Your level', sizes: [[1, 1], [2, 1], [3, 1]],
+        group: 'Account', name: 'Level', desc: 'Your profile level', sizes: [[1, 1], [2, 1], [3, 1]],
         render(w) {
           const lvl = S() ? S().level : NO_LEVEL;
-          if (w.w === 1) return big(lvl.level, 'Level');
-          return `<div class="w-body">${title(`Level ${lvl.level}`)}${bar((lvl.xpIntoLevel / lvl.xpForNextLevel) * 100, w.w >= 3 ? `${fmtNum(lvl.xpIntoLevel)} / ${fmtNum(lvl.xpForNextLevel)} XP` : '')}</div>`;
+          if (w.w === 1) return big(lvl.level, 'Profile level');
+          return `<div class="w-body">${title(`Profile Level ${lvl.level}`)}${bar((lvl.xpIntoLevel / lvl.xpForNextLevel) * 100, w.w >= 3 ? `${fmtNum(lvl.xpIntoLevel)} / ${fmtNum(lvl.xpForNextLevel)} XP` : `${short(lvl.xpIntoLevel)} XP`)}</div>`;
         }
       },
       totalXp: {
-        group: 'Progress', name: 'Total XP', desc: 'All XP ever earned', sizes: [[1, 1], [2, 1]],
+        group: 'Account', name: 'Total XP', desc: 'All XP ever earned', sizes: [[1, 1], [2, 1]],
         render(w) {
           if (!S()) return big('–', 'Total XP');
           const xp = S().totalXp;
-          return big(w.w === 1 && xp >= 10000 ? `${Math.round(xp / 1000)}k` : fmtNum(xp), 'Total XP');
+          return big(w.w === 1 ? short(xp) : fmtNum(xp), w.w === 1 ? 'Total XP' : 'Total XP · all modes');
         }
       },
       pass: {
-        group: 'Progress', name: 'Monthly Pass', desc: 'Your pass tier', sizes: [[1, 1], [2, 1], [3, 1]],
+        group: 'Account', name: 'Monthly Pass', desc: 'Your pass tier', sizes: [[1, 1], [2, 1], [3, 1]],
         render(w) {
           const p = S() ? S().pass : null;
           if (!p) return big('–', 'Pass');
-          if (w.w === 1) return big(`${p.tier}`, `Tier / ${p.tiers}`);
-          return `<div class="w-body">${title(`${p.label.split(' ')[0]} Pass · Tier ${p.tier}`)}${bar((p.tier / p.tiers) * 100, w.w >= 3 ? `${p.tier} / ${p.tiers}` : '')}</div>`;
+          const month = p.label.split(' ')[0];
+          if (w.w === 1) return big(`${p.tier}<small>/${p.tiers}</small>`, `${month} pass tier`);
+          return `<div class="w-body">${title(`${month} Pass · Tier ${p.tier}`)}${bar((p.tier / p.tiers) * 100, `${p.tier} / ${p.tiers}`)}</div>`;
         }
       },
       lpBank: {
-        group: 'Progress', name: 'LP Bank', desc: 'LP towards the next fill', sizes: [[1, 1], [2, 1], [3, 1]],
+        group: 'Solo/Duo', name: 'LP Bank', desc: 'Solo/Duo LP towards the next fill', sizes: [[1, 1], [2, 1], [3, 1]],
         render(w) {
           const b = S() ? S().lpBank : { progress: 0, size: 100 };
-          if (w.w === 1) return big(b.progress, `/ ${b.size} LP`);
-          return `<div class="w-body">${title('LP Bank')}${bar((b.progress / b.size) * 100, `${b.progress} / ${b.size} LP`)}</div>`;
+          if (w.w === 1) return big(`${b.progress}<small>/${b.size}</small>`, 'LP Bank', '', 'solo');
+          return `<div class="w-body">${title('LP Bank', 'solo')}${bar((b.progress / b.size) * 100, `${b.progress} / ${b.size} LP`)}</div>`;
         }
       },
       coins: {
-        group: 'Progress', name: 'Coins', desc: 'Your coin balance', sizes: [[1, 1]],
-        render() { return big(S() ? fmtNum(S().coins) : '–', 'Coins 🪙'); }
-      },
-      trophies: {
-        group: 'Progress', name: 'Trophies', desc: 'Trophies earned', sizes: [[1, 1], [2, 1], [3, 1]],
-        render(w) {
-          const c = S() ? S().challenges : null;
-          if (w.w === 1) return big(c ? `${c.trophies}` : '–', 'Trophies 🏆');
-          return `<div class="w-body">${title('Trophies')}<div class="w-stats">${stat(c ? c.trophies : '–', 'Earned')}${stat(c ? c.platinum : '–', 'Platinum')}${w.w >= 3 ? stat(c && c.started ? c.bestTrophies : '–', 'Best') : ''}</div></div>`;
-        }
-      },
-      days: {
-        group: 'Progress', name: 'Days as Challenger', desc: 'Since your first challenge', sizes: [[1, 1]],
-        render() {
-          const first = S() && S().challenges.firstStarted;
-          const days = first ? Math.floor((Date.now() - new Date(first).getTime()) / 86400000) + 1 : null;
-          return big(days === null ? '–' : days, days === 1 ? 'Day' : 'Days');
-        }
+        group: 'Account', name: 'Coins', desc: 'Your coin balance', sizes: [[1, 1]],
+        render() { return big(S() ? short(S().coins) : '–', 'Coins 🪙'); }
       },
 
       // ----- Arena (v6.13.0): nur Spiele aus Arena-Challenges (Nutzervorgabe) -----
@@ -1143,27 +1203,28 @@
         render(w) {
           const rk = S() && S().arena && S().arena.rank;
           const r = rk && rk.rank;
-          if (!r) return big('–', 'Arena Rank');
+          if (!r) return big('–', 'No Arena rank yet', '', 'arena');
           const text = `${r.label} · ${r.lp} LP`;
-          if (w.w === 1) return `<div class="w-body w-center" title="${text}"><span class="emblem-box big"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="w-label">${r.label}</div></div>`;
-          if (w.h >= 2) return `<div class="w-body w-center"><span class="emblem-box huge"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-text">${text}</div><div class="w-label">Arena${rk.peak && rk.peak.label !== r.label ? ` · Peak ${rk.peak.label}` : ''}</div></div>`;
-          return `<div class="w-body"><div class="rank-row"><span class="emblem-box small"><img src="${emblemUrl(r.tier)}" alt=""></span><div><div class="rank-text">${text}</div><div class="w-label">Arena</div></div></div></div>`;
+          const peak = rk.peak && rk.peak.label !== r.label ? `Peak ${rk.peak.label}` : 'Current rank';
+          if (w.w === 1) return `<div class="w-body w-center" title="Arena · ${text}">${modeTag('arena')}<span class="emblem-box mid"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="w-label">${text}</div></div>`;
+          if (w.h >= 2) return `<div class="w-body w-center"><span class="emblem-box huge"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-text">${text}</div>${rankSub('arena', peak)}</div>`;
+          return `<div class="w-body" title="Arena · ${peak}"><div class="rank-row"><span class="emblem-box small"><img src="${emblemUrl(r.tier)}" alt=""></span><div class="rank-col"><div class="rank-text">${r.label}</div><div class="rank-lp">${r.lp} LP${rk.peak && rk.peak.label !== r.label ? ` · ${peak}` : ''}</div>${modeTag('arena')}</div></div></div>`;
         }
       },
       arenaWins: {
         group: 'Arena', name: 'Arena Wins', desc: '1st places in Arena challenges', sizes: [[1, 1], [2, 1], [3, 1]],
         render(w) {
           const a = S() && S().arena;
-          if (w.w === 1) return big(a ? a.wins : '–', 'Arena wins');
-          return `<div class="w-body">${title('Arena Wins')}<div class="w-stats">${stat(a ? a.wins : '–', '1st places')}${stat(a ? a.top4 : '–', 'Top 4')}${w.w >= 3 ? stat(a ? a.games : '–', 'Games') : ''}</div></div>`;
+          if (w.w === 1) return big(a ? a.wins : '–', a && a.games ? `1st places in ${a.games} games` : '1st places', '', 'arena');
+          return `<div class="w-body">${title('Wins', 'arena')}<div class="w-stats">${stat(a ? a.wins : '–', '1st places')}${stat(a ? a.top4 : '–', 'Top 4')}${w.w >= 3 ? stat(a ? a.games : '–', 'Games') : ''}</div></div>`;
         }
       },
       arenaChamps: {
         group: 'Arena', name: 'Arena Champions', desc: 'Different champions in Arena challenges', sizes: [[1, 1], [2, 1]],
         render(w) {
           const a = S() && S().arena;
-          if (w.w === 1) return big(a ? a.champsWon : '–', 'Champs won');
-          return `<div class="w-body">${title('Arena Champions')}<div class="w-stats">${stat(a ? a.champsWon : '–', 'With 1st place')}${stat(a ? a.champsPlayed : '–', 'Played')}</div></div>`;
+          if (w.w === 1) return big(a ? a.champsWon : '–', 'Champs with a 1st place', '', 'arena');
+          return `<div class="w-body">${title('Champions', 'arena')}<div class="w-stats">${stat(a ? a.champsWon : '–', 'Won with')}${stat(a ? a.champsPlayed : '–', 'Played')}</div></div>`;
         }
       },
       arenaAvg: {
@@ -1171,8 +1232,8 @@
         render(w) {
           const a = S() && S().arena;
           const v = a && a.avgPlacement != null ? `#${a.avgPlacement}` : '–';
-          if (w.w === 1) return big(v, 'Avg. place');
-          return `<div class="w-body w-center"><div class="w-big">${v}</div><div class="w-label">Avg. Arena placement${a && a.games ? ` · ${a.games} games` : ''}</div></div>`;
+          if (w.w === 1) return big(v, 'Ø placement', '', 'arena');
+          return big(v, `Ø placement${a && a.games ? ` · ${a.games} games` : ''}`, '', 'arena');
         }
       },
       arenaTitles: {
@@ -1181,9 +1242,10 @@
           const META = { riot: ['⚡', 'Riot God'], elder: ['🔱', 'Elder God'], ultimate: ['👑', 'Ultimate God'] };
           const list = (S() && S().arena && S().arena.titles) || [];
           const got = list.filter(t => t.at);
+          if (!list.length) return big('🔒', 'No Arena title yet', '', 'arena');
           if (w.w === 1) {
             const top = got[got.length - 1];
-            return top ? big(META[top.id][0], META[top.id][1]) : big('🔒', 'No title yet');
+            return top ? big(META[top.id][0], META[top.id][1], '', 'arena') : big('🔒', 'No Arena title yet', '', 'arena');
           }
           const shown = w.w === 2 ? (got.length ? got : list.slice(0, 1)).slice(-2) : list;
           const badge = t => {
@@ -1191,7 +1253,7 @@
             const tip = t.at ? `${m[1]} since ${fmtDate(t.at)}` : `${m[1]} - not earned yet`;
             return `<div class="at-badge ${t.at ? 'on' : 'off'}" title="${tip}"><span class="at-ic">${t.at ? m[0] : '🔒'}</span><span class="at-n">${m[1]}</span>${w.w >= 3 ? `<span class="at-d">${t.at ? fmtDate(t.at) : 'locked'}</span>` : ''}</div>`;
           };
-          return `<div class="w-body">${w.w >= 3 ? title('Arena Titles') : ''}<div class="at-row">${shown.map(badge).join('')}</div></div>`;
+          return `<div class="w-body">${w.w >= 3 ? title('Titles', 'arena') : modeTag('arena', 'top')}<div class="at-row">${shown.map(badge).join('')}</div></div>`;
         }
       },
 
@@ -1207,7 +1269,7 @@
         }
       }
     };
-    const GROUPS = ['Basics', 'Stats', 'Champions', 'Progress', 'Arena', 'Collectables', 'Personal'];
+    const GROUPS = ['Basics', 'Solo/Duo', 'Arena', 'Champions', 'Account', 'Collectables', 'Personal'];
 
     const DEFAULT_LAYOUT = [
       { id: 'identity', type: 'identity', x: 0, y: 0, w: 6, h: 1 },
