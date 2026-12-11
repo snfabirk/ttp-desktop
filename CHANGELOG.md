@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.29.1 — 2026-12-11
+
+- Fix (user): after the v6.29.0 update the theme was reset to Classic. The saved session couldn't be restored at startup (likely the refresh token was revoked after a test instance reused a copied session), so the server ran without an account: progression = the empty local fallback state (a new progression.json in ttp-data), /api/theme-access answered "no themes" and checkThemeAccess() set the theme to Classic. The equipped cosmetics in the user's own progression file were untouched. /api/theme-access now answers 401 without a signed-in account, so the theme stays.
+
 ## 6.29.0 — 2026-12-11
 
 - Smooth wind-down instead of abrupt stop (user: "nicht einfach unclean stockt, sondern auslaufen oder langsam aufhören", also all small animations). theme-fx.js: on idle every infinite CSS animation is braked via playbackRate over 1.8 s (smoothstep), only then `fx-paused` is set. Restart ramps back up over 0.7 s. SVG-SMIL (Ectoplasm) is stepped by hand via setCurrentTime. `window.TTPFxClock` (now()/speed) drives the canvas loops of borders/frames (shop-cosmetics, cosmetics-2027-01, Widow spider). `html.fx-calm` during wind-down: the Winter Village CSS snow keeps falling and fades out instead of braking. "Animations: Off" is still an instant stop.

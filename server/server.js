@@ -1058,6 +1058,10 @@ app.post('/api/shop/buff/discard', (req, res) => {
   res.status(result.ok ? 200 : 400).json(result);
 });
 app.get('/api/theme-access', (req, res) => {
+  // v6.29.1 (user): without a signed-in account (e.g. the saved session couldn't be
+  // restored at startup) progression is the empty local fallback state - answering
+  // "no themes" there made every page reset the theme to Classic. 401 = don't check.
+  if (!cloud.getCurrent()) return res.status(401).json({ error: 'Not signed in' });
   res.json(progression.themeAccess());
 });
 
