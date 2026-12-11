@@ -28,19 +28,32 @@ const USERNAME_RE = /^[A-Za-z0-9_]{8,20}$/;
 
 // ----- Sitzung update-fest im userData-Ordner -----
 const AUTH_FILE = path.join(DATA_DIR, 'auth-session.json');
+// (v6.29.1, user: "nach einem Update sollte ich mich nicht neu anmelden muessen")
+// Written atomically (temp file + rename) and with a backup of the last good state:
+// if the app is closed mid-write (update installer, shutdown), the session survives.
+const AUTH_BAK = AUTH_FILE + '.bak';
 function readAuthFile() {
-  try { return JSON.parse(fs.readFileSync(AUTH_FILE, 'utf-8')); } catch (e) { return {}; }
+  for (const f of [AUTH_FILE, AUTH_BAK]) {
+    try { return JSON.parse(fs.readFileSync(f, 'utf-8')); } catch (e) { /* next */ }
+  }
+  return {};
+}
+function writeAuthFile(all) {
+  fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
+  const tmp = AUTH_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(all));
+  try { if (fs.existsSync(AUTH_FILE)) fs.copyFileSync(AUTH_FILE, AUTH_BAK); } catch (e) { /* backup is best-effort */ }
+  fs.renameSync(tmp, AUTH_FILE);
 }
 const fileStorage = {
   getItem: key => { const v = readAuthFile()[key]; return v === undefined ? null : v; },
   setItem: (key, value) => {
     const all = readAuthFile(); all[key] = value;
-    fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
-    fs.writeFileSync(AUTH_FILE, JSON.stringify(all));
+    writeAuthFile(all);
   },
   removeItem: key => {
     const all = readAuthFile(); delete all[key];
-    try { fs.writeFileSync(AUTH_FILE, JSON.stringify(all)); } catch (e) {}
+    try { writeAuthFile(all); } catch (e) {}
   }
 };
 
@@ -254,17 +267,43 @@ async function activate(user) {
 }
 
 let restored = null;
+// (v6.29.1) A short network/server hiccup at startup (e.g. right after the restart
+// of an update) must not look like "signed out": supabase keeps the session in that
+// case but returns session: null + a retryable error. Then we continue with the
+// cached profile (as offline) and try again in the background until it works.
+const retryableAuthError = e => !!e && (e.name === 'AuthRetryableFetchError' || e.status === 0 || e.status >= 500 || /fetch failed|network|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN/i.test(String(e.message)));
+let restoreRetry = null;
+// supabase blocks another refresh with the same token for 60 s after a failure
+// (REFRESH_FAILURE_COOLDOWN_MS) - retrying sooner only returns the cached failure
+const RETRY_MS = 65000;
+function useCachedProfile() {
+  const cached = readAuthFile().ttpProfile;
+  if (cached && !current) { progression.setUserScope(cached.id); current = cached; }
+  if (!restoreRetry && current) restoreRetry = setTimeout(retryRestore, RETRY_MS);
+}
+async function retryRestore() {
+  restoreRetry = null;
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (data.session && data.session.user) { await activate(data.session.user); fileStorage.setItem('ttpProfile', current); return; }
+    if (error && retryableAuthError(error)) { restoreRetry = setTimeout(retryRestore, RETRY_MS); return; }
+    // session really gone (e.g. signed out elsewhere) -> stay with the local profile, the next start shows the sign-in
+  } catch (e) {
+    noteNetworkError(e);
+    restoreRetry = setTimeout(retryRestore, RETRY_MS);
+  }
+}
 function restoreSession() {
   if (!restored) {
     restored = (async () => {
       try {
-        const { data } = await supabase.auth.getSession();
+        const { data, error } = await supabase.auth.getSession();
         if (data.session && data.session.user) await activate(data.session.user);
+        else if (error && retryableAuthError(error)) throw error;
       } catch (e) {
         noteNetworkError(e);
-        // Offline: mit dem lokal gespeicherten Profil weitermachen
-        const cached = readAuthFile().ttpProfile;
-        if (cached) { progression.setUserScope(cached.id); current = cached; }
+        // Offline / server not reachable: continue with the locally saved profile
+        useCachedProfile();
       }
       if (current) fileStorage.setItem('ttpProfile', current);
       await checkConnection();
@@ -340,6 +379,8 @@ async function signOut() {
   if (current) { clearTimeout(pushTimer); await pushNow(); }
   try { await supabase.auth.signOut(); } catch (e) {}
   fileStorage.removeItem('ttpProfile');
+  try { fs.unlinkSync(AUTH_BAK); } catch (e) { /* none */ }   // no backup of the old session after signing out
+  clearTimeout(restoreRetry); restoreRetry = null;
   current = null;
   progression.setUserScope(null);
 }

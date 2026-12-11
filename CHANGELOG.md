@@ -3,6 +3,7 @@
 ## 6.29.1 — 2026-12-11
 
 - Fix (user): after the v6.29.0 update the theme was reset to Classic. The saved session couldn't be restored at startup (likely the refresh token was revoked after a test instance reused a copied session), so the server ran without an account: progression = the empty local fallback state (a new progression.json in ttp-data), /api/theme-access answered "no themes" and checkThemeAccess() set the theme to Classic. The equipped cosmetics in the user's own progression file were untouched. /api/theme-access now answers 401 without a signed-in account, so the theme stays.
+- Fix (user: "nach einem Update sollte ich mich nicht neu anmelden müssen, das möchte auch kein anderer erleben"): a network/server hiccup at startup (expired access token + refresh not reachable, e.g. right after the restart of an update) looked like "signed out" (supabase keeps the session but returns session: null + AuthRetryableFetchError) -> sign-in page. Now restoreSession goes on with the cached profile (offline) and retryRestore() reconnects in the background (every 65 s, supabase blocks repeated refreshes for 60 s after a failure). Tested with the test account: expired token + network down -> stays signed in, reconnects after the network is back. auth-session.json is now written atomically (temp + rename) with a .bak of the last good state, so closing mid-write (update installer) can't lose the session; the .bak is deleted on sign-out.
 
 ## 6.29.0 — 2026-12-11
 
