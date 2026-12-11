@@ -131,6 +131,24 @@ app.get('/api/settings', (req, res) => {
   });
 });
 
+// (v6.30.0) Offline mode: browsing, equipping, opening owned boosters and claiming
+// pass rewards keep working on this PC; spending coins, the wheel and everything
+// social/account-related waits until the connection is back.
+const NEEDS_ONLINE = new Set([
+  '/api/shop/buy', '/api/shop/spin', '/api/shop/consumable', '/api/boosters/buy', '/api/stickers/sell-dupes',
+  '/api/sets/release/signup', '/api/sets/release/claim',
+  '/api/friends/request', '/api/friends/accept', '/api/friends/remove',
+  '/api/gifts/send', '/api/gifts/claim', '/api/trades/create', '/api/trades/decide', '/api/chat/send',
+  '/api/auth/update', '/api/riot-accounts/verify/start', '/api/riot-accounts/verify/check',
+  '/api/riot-accounts/active', '/api/riot-accounts/remove',
+  '/api/challenge/start', '/api/challenge/run/set', '/api/challenge/run/import', '/api/arena/start', '/api/arena/reset'
+]);
+app.use((req, res, next) => {
+  if (req.method !== 'POST' || !NEEDS_ONLINE.has(req.path) || cloud.isOnline() || !cloud.getCurrent()) return next();
+  const e = cloud.offlineError();
+  res.status(e.status).json({ error: e.message, offline: true });
+});
+
 app.post('/api/settings/api-key', (req, res) => {
   const { apiKey } = req.body || {};
   if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {

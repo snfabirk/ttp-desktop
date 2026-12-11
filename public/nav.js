@@ -500,23 +500,57 @@ document.addEventListener('load', e => {
   // der Entwickler es mitbekommt und die Verbindung wiederherstellt).
   // (v6.22.0) rejected = der Plausibilitaets-Waechter hat den letzten Upload abgelehnt
   function showConnBanner(status, rejected) {
+    // (v6.22.0) rejected upload -> centered banner (needs the developer)
     let el = document.getElementById('connBanner');
-    if (status !== 'offline' && status !== 'unreachable' && !rejected) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'connBanner';
-      el.className = 'conn-banner';
-      document.body.appendChild(el);
+    if (!rejected) { if (el) el.remove(); }
+    else {
+      if (!el) { el = document.createElement('div'); el.id = 'connBanner'; el.className = 'conn-banner'; document.body.appendChild(el); }
+      el.textContent = '⚠ The online server did not accept your latest progress (it grew faster than usual). It is safe on this PC - please tell the developer.';
     }
-    el.textContent = status === 'offline'
-      ? "You're offline - your progress is saved on this PC and syncs when you're back online."
-      : status === 'unreachable'
-        ? '⚠ Online server unreachable - profile sync is paused. The developer needs to restore the server connection.'
-        : '⚠ The online server did not accept your latest progress (it grew faster than usual). It is safe on this PC - please tell the developer.';
+    showOfflinePill(status);
   }
+  // (v6.30.0, user) Offline = small pill in the bottom-left corner instead of a banner.
+  // While offline the app keeps working on this PC; the server is looked for every few
+  // seconds and the pill turns into "Back online" for a moment once it's reachable again.
+  let lastConn = null, fastPoll = null;
+  function showOfflinePill(status) {
+    const down = status === 'offline' || status === 'unreachable';
+    document.documentElement.classList.toggle('ttp-offline', down);
+    let el = document.getElementById('offlinePill');
+    if (down) {
+      if (!el) {
+        el = document.createElement('div'); el.id = 'offlinePill'; el.className = 'offline-pill';
+        el.innerHTML = '<span class="op-dot"></span><span class="op-text"></span>';
+        document.body.appendChild(el);
+      }
+      el.classList.remove('back', 'gone');
+      el.querySelector('.op-text').textContent = status === 'offline' ? 'Offline - reconnecting…' : 'Server unreachable - retrying…';
+      el.title = status === 'offline'
+        ? "No internet connection. You can keep using the app - your progress is saved on this PC and syncs as soon as you're back online. Buying, the wheel, gifts, trades, chat and friend requests wait until then."
+        : "The online server can't be reached right now. You can keep using the app - your progress is saved on this PC and syncs once it's back. Buying, the wheel, gifts, trades, chat and friend requests wait until then.";
+      if (!fastPoll) fastPoll = setInterval(pollConn, 8000);
+    } else {
+      if (fastPoll) { clearInterval(fastPoll); fastPoll = null; }
+      if (el && (lastConn === 'offline' || lastConn === 'unreachable')) {
+        el.classList.add('back');
+        el.querySelector('.op-text').textContent = 'Back online';
+        el.title = '';
+        setTimeout(() => { el.classList.add('gone'); setTimeout(() => { if (el.classList.contains('gone')) el.remove(); }, 600); }, 2500);
+        document.dispatchEvent(new CustomEvent('ttp-online'));
+        // whatever changed offline: progress is pushed by the server, the public profile (what friends see) here
+        try { window.ttpPublishProfile(true); } catch (e) {}
+      } else if (el && status === 'ok') el.remove();
+    }
+    if (status) lastConn = status;
+  }
+  async function pollConn() {
+    try { const c = await (await fetch('/api/cloud/status')).json(); showConnBanner(c.status, c.rejectedPush); } catch (e) {}
+  }
+  window.ttpIsOffline = () => lastConn === 'offline' || lastConn === 'unreachable';
 
   async function initAccount() {
     if (file === 'login.html') return;
+    pollConn();   // show the offline pill right away, not only after the account is loaded
     try {
       const me = await (await fetch('/api/auth/me')).json();
       if (!me.user) {
@@ -553,9 +587,7 @@ document.addEventListener('load', e => {
       document.dispatchEvent(new CustomEvent('ttp-account', { detail: me }));
       window.ttpPublishProfile(false);
     } catch (e) {}
-    window.ttpEveryMinute(async () => {
-      try { const c = await (await fetch('/api/cloud/status')).json(); showConnBanner(c.status, c.rejectedPush); } catch (e) {}
-    });
+    window.ttpEveryMinute(pollConn);
   }
 
   // ===== Freunde (v6.1.0) =====

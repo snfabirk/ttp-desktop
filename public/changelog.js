@@ -27,6 +27,14 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.30.0',
+      date: '2026-12-11',
+      notable: [
+        "Offline mode: if your internet drops (router restart, provider outage) you stay signed in and can keep using the app. A small note in the bottom-left corner shows that you're offline, and the app reconnects by itself as soon as the connection is back - everything you did in the meantime is synced then. Buying, the Lucky Wheel, gifts, trades, chat and friend requests wait until you're back online.",
+        "You no longer have to sign in again after an update."
+      ]
+    },
+    {
       version: '6.29.1',
       date: '2026-12-11',
       bugfixes: 2

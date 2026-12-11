@@ -1,5 +1,10 @@
 # Internal Changelog
 
+## 6.30.0 — 2026-12-11
+
+- Offline mode (user: internet drops / router resets must not sign you out, show "offline" in a corner, retry until the server is back, browsing allowed, no buying): cloud.js checks the connection every 15 s while offline/unreachable (5 min otherwise, replaces the fixed interval). Back online -> flushPending pushes the dirty progression + pending challenge runs, and a pending session restore reconnects immediately. Server middleware NEEDS_ONLINE refuses shop buy/spin/consumables, booster buy, selling dupes, set sign-up/claim, friends, gifts, trades, chat, account/summoner changes and challenge/arena starts with 503 {offline:true} while offline (the shop rotation follows the local clock, so offline buying could be abused). Equipping, opening owned boosters, claiming pass rewards and browsing keep working and sync later. nav.js: the old offline banner is now a small pill in the bottom-left corner (above every popup, tooltip explains what waits), it polls every 8 s while offline and shows "Back online" for 2.5 s, then republishes the public profile (force). The rejected-upload banner stays.
+- Test tool: `node scripts/test-account.js offline on|off` simulates a connection drop in the test instance (flag file; only honoured with TTP_TEST_NO_PUSH=1). Tested: offline equip -> dirty -> pushed after reconnect (test account, real cloud); pill/back-online in the test instance; shop buy -> 503 offline.
+
 ## 6.29.1 — 2026-12-11
 
 - Fix (user): after the v6.29.0 update the theme was reset to Classic. The saved session couldn't be restored at startup (likely the refresh token was revoked after a test instance reused a copied session), so the server ran without an account: progression = the empty local fallback state (a new progression.json in ttp-data), /api/theme-access answered "no themes" and checkThemeAccess() set the theme to Classic. The equipped cosmetics in the user's own progression file were untouched. /api/theme-access now answers 401 without a signed-in account, so the theme stays.

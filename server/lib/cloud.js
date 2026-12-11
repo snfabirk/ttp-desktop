@@ -57,6 +57,16 @@ const fileStorage = {
   }
 };
 
+// Test instances only (TTP_TEST_NO_PUSH=1): `node scripts/test-account.js offline on`
+// creates this flag file -> calls to the online server and the internet check fail as
+// if the connection had dropped. Has to wrap fetch before createClient picks it up.
+if (process.env.TTP_TEST_NO_PUSH === '1') {
+  const flag = path.join(DATA_DIR, 'simulate-offline');
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (u, o) => fs.existsSync(flag) && /supabase\.co|ddragon\.leagueoflegends/.test(String((u && u.url) || u))
+    ? Promise.reject(new TypeError('fetch failed (simulated offline)')) : realFetch(u, o);
+}
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { storage: fileStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   // Realtime (v6.6.0) fuer Geschenke: Electrons Node 20 hat keinen eingebauten
@@ -89,14 +99,35 @@ async function checkConnection() {
   } catch (e) {
     connection = (await internetReachable()) ? 'unreachable' : 'offline';
   }
-  if (connection === 'ok') flushPending();
+  if (connection === 'ok') {
+    flushPending();
+    // (v6.30.0) back online while running on the cached profile -> reconnect the session now
+    if (restoreRetry) { clearTimeout(restoreRetry); restoreRetry = null; retryRestore(); }
+  }
+  scheduleConnectionCheck();
   return connection;
+}
+// (v6.30.0, user: internet drops / router resets must not sign you out; retry until the
+// server is back) - while offline/unreachable the status is checked every 15 s, otherwise every 5 min.
+let connTimer = null;
+function scheduleConnectionCheck() {
+  clearTimeout(connTimer);
+  connTimer = setTimeout(checkConnection, connection === 'ok' ? 5 * 60 * 1000 : 15 * 1000);
+  connTimer.unref();
+}
+// Actions that need the online server or would let the offline state be abused
+// (shop rotation follows the local clock): refused while offline, everything else works.
+function isOnline() { return connection === 'ok' || connection === 'unknown'; }
+function offlineError() {
+  const err = new Error(connection === 'unreachable'
+    ? "The online server can't be reached right now - this works again as soon as it's back."
+    : "You're offline - this works again as soon as you're back online.");
+  err.status = 503; err.offline = true; return err;
 }
 function noteNetworkError(e) {
   // Netzwerkfehler (kein HTTP-Status) -> Status beim naechsten Mal neu pruefen
   if (e && !e.status && /fetch|network|ENOTFOUND|ECONN|timeout/i.test(String(e.message || e))) checkConnection();
 }
-setInterval(checkConnection, 5 * 60 * 1000).unref();
 
 // ----- Aktueller Nutzer -----
 let current = null; // { id, username, avatar, email }
@@ -1154,7 +1185,7 @@ async function sendChat({ to, body }) {
 module.exports = {
   restoreSession, signUp, signIn, signOut, requestPasswordReset, completePasswordReset, updateAccount,
   listRiotAccounts, startVerification, checkVerification, cancelVerification, verificationStatus, onRiotLinked, setActiveRiotAccount, removeRiotAccount,
-  getCurrent, getConnection, checkConnection, linkedRiotAccounts, usernameAvailable, MAX_RIOT_ACCOUNTS, getChallengeRun, activeRiotAccount, setAvatar,
+  getCurrent, getConnection, isOnline, offlineError, checkConnection, linkedRiotAccounts, usernameAvailable, MAX_RIOT_ACCOUNTS, getChallengeRun, activeRiotAccount, setAvatar,
   searchUsers, listFriends, sendFriendRequest, acceptFriendRequest, removeFriendship, publishProfile, getFriendProfile, friendsActivity,
   sendBoosterGift, claimBoosterGifts, onGiftsChange, getPendingGifts, refreshPendingGifts, getNotices,
   createTrade, decideTrade, listTrades, chatHistory, sendChat, tradeWarnings: items => progression.tradeWarnings(progression.normTradeItems(items) || [])

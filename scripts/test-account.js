@@ -32,6 +32,7 @@
 //   promos all|none|packs  (owned / none / all as unopened packs)
 //   theme <themeKey|classic>   set + equip the theme in the open window
 //   snapshot save|load|list [name]
+//   offline on|off             simulate an internet drop in the open instance (checks every 15 s)
 // Sets: base, neon, lockin, worlds, ranked (unreleased sets are visible with "start --set2").
 // After a change the open window is reloaded automatically.
 
@@ -276,6 +277,13 @@ function stop() {
       const key = a[0] || 'classic';
       const r = await cdp(`localStorage.setItem('ttp_theme', ${JSON.stringify(key)}); location.reload(); return 1;`);
       console.log(r ? `Theme = ${key}` : 'no open window'); break;
+    }
+    case 'offline': {
+      const flag = path.join(UD, 'ttp-data', 'simulate-offline');
+      if (a[0] === 'on') { fs.writeFileSync(flag, '1'); console.log('Offline simulated - the app notices within ~15 s (or on the next server call).'); }
+      else if (a[0] === 'off') { try { fs.unlinkSync(flag); } catch (e) {} console.log('Online again - the app reconnects within ~15 s.'); }
+      else die('offline on|off');
+      break;
     }
     case 'snapshot': {
       const name = (a[1] || '').replace(/[^\w-]/g, '');
