@@ -47,6 +47,7 @@
     desert: ['#2a1424', '#ffb35c', '#f6ece4', '#7a4a2a'], forest: ['#0a1a12', '#7ee08a', '#eaf6ec', '#2c5a38'],
     hallows: ['#0f0e10', '#ff7a18', '#ece6e0', '#3d3530'], haunted: ['#0b0a10', '#ff8a2a', '#efe9f5', '#3a2d45'],
     village: ['#0a1424', '#9fd4ff', '#eaf3ff', '#2c4566'], christmas: ['#12070a', '#f2c25a', '#fbefe2', '#5a2a26'],
+    courtyard: ['#160a14', '#f0c35a', '#fbefe2', '#6e2a26'], dragon: ['#12060a', '#f2c35a', '#fdf0e0', '#7a2a22'],
     magmaplus: ['#0d0604', '#ff8a3a', '#f6e8dc', '#5a2a14'], magma: ['#0d0604', '#ff8a3a', '#f6e8dc', '#5a2a14'], cyberpunk: ['#07080c', '#e8d43a', '#e8ecf2', '#3a3a22'], aurora: ['#050a12', '#6ef0b4', '#e8f4f8', '#23485a'], lanterns: ['#120c1e', '#ffb560', '#fbefe4', '#6a3a3a'], skyisles: ['#1a2448', '#ffd27a', '#fdf6ea', '#5a6aa0'], cherry: ['#120c2a', '#ffb0cc', '#f6eef6', '#5a3a6a'], arctic: ['#16213a', '#9ad8ff', '#f2f8fc', '#3a6a8a']
   };
   const me = { icon: 'avatar-placeholder.svg', name: 'You', level: 1, border: 'none', frame: null };

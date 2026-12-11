@@ -1015,6 +1015,7 @@ document.addEventListener('load', e => {
     // Shop-Cosmetics melden sich bei cosmetics-fx.js bzw. theme-fx.js an
     cos.onload = () => {
       const c12 = document.createElement('script'); c12.src = 'cosmetics-2026-12.js'; document.head.appendChild(c12);
+      const c01 = document.createElement('script'); c01.src = 'cosmetics-2027-01.js'; document.head.appendChild(c01);
       const sc = document.createElement('script'); sc.src = 'shop-cosmetics.js';
       sc.onload = () => { const s2 = document.createElement('script'); s2.src = 'shop-cosmetics-2.js'; document.head.appendChild(s2); };
       document.head.appendChild(sc);
@@ -1024,6 +1025,8 @@ document.addEventListener('load', e => {
       ss.onload = () => { const s2 = document.createElement('script'); s2.src = 'shop-scenes-2.js'; document.head.appendChild(s2); };
       // Dezember-Pass 2026: Winter Village + Christmas Eve (3D)
       const d12 = document.createElement('script'); d12.src = 'theme-2026-12.js'; document.head.appendChild(d12);
+      // Januar-Pass 2027: Spring Courtyard + Dragon Parade
+      const j01 = document.createElement('script'); j01.src = 'theme-2027-01.js'; document.head.appendChild(j01);
       document.head.appendChild(ss);
     };
     document.head.appendChild(cos);

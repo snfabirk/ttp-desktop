@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spring Courtyard - January tiers 5/10/13/15 (Theme Lab)</title>
+<!-- Theme Lab (nicht im Installationspaket): Januar 2027 = Lunar New Year.
+     Erste 4 Stufen: Stufe 15 Theme "Spring Courtyard" (stehende Szene: Hof
+     mit Mondtor, Haupthalle, roter Tuer mit Spruchbaendern, Pflaumenbaum,
+     Teetisch, Kumquat; leise Bewegung: Laternen pendeln, Bluetenblaetter,
+     Teedampf), Stufe 5 Border "Red Envelope", Stufe 10 Rahmen "Paper Cut",
+     Stufe 13 Profilbild "Lucky Pony".
+     Easter Egg: 5x an die Tuer klopfen -> Fluegel gehen auf, warmes Licht
+     faellt in den Hof, Feuerwerk ueber den Daechern, Tuer schliesst wieder. -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #160a14; --panel-bg: rgba(28, 10, 16, .64); --border: #6e2a26;
+    --gold: #f0c35a; --red: #d8322a; --text: #fbefe2; --text-dim: #d4b4a0; --text-faint: #96705e;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Georgia, serif; color: var(--text); }
+  body { background: linear-gradient(180deg, #07061a 0%, #140b2a 38%, #2e1030 66%, #5a1c26 100%); }
+  #fw { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+  .scene { position: fixed; inset: 0; pointer-events: none; }
+  .scene svg { width: 100%; height: 100%; display: block; }
+  .scene .hit { pointer-events: auto; cursor: pointer; }
+
+  /* leise Bewegung */
+  .lan { transform-box: view-box; animation: sway 6s ease-in-out infinite; }
+  .lan.b { animation-duration: 7.2s; animation-delay: -2s; } .lan.c { animation-duration: 5.4s; animation-delay: -4s; } .lan.d { animation-duration: 6.6s; animation-delay: -1s; }
+  @keyframes sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+  .glow { animation: breathe 4.5s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+  .steam { animation: steam 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; filter: blur(2.5px); }
+  .steam.b { animation-delay: -2.5s; }
+  @keyframes steam { 0% { opacity: 0; transform: translateY(6px) scaleX(.8); } 35% { opacity: .45; } 100% { opacity: 0; transform: translateY(-30px) scaleX(1.3) skewX(10deg); } }
+  .petal { position: fixed; top: -20px; width: 9px; height: 7px; border-radius: 60% 40% 60% 40%; background: radial-gradient(circle at 35% 35%, #fff1f5, #f6a9c0 70%); pointer-events: none; opacity: .85; z-index: 1; }
+
+  /* Tuer (Easter Egg) */
+  .leaf { transform-box: fill-box; transition: transform 1.6s cubic-bezier(.45, .05, .25, 1); }
+  .leaf.l { transform-origin: 0% 50%; } .leaf.r { transform-origin: 100% 50%; }
+  .open .leaf.l { transform: perspective(600px) scaleX(.16) skewY(-7deg); }
+  .open .leaf.r { transform: perspective(600px) scaleX(.16) skewY(7deg); }
+  .doorlight, .spill { opacity: 0; transition: opacity 1.4s ease; }
+  .open .doorlight { opacity: 1; } .open .spill { opacity: .85; }
+  .knock { transform-box: fill-box; transform-origin: 50% 0; }
+  .knock.hit-a { animation: knock .35s ease-out; }
+  @keyframes knock { 30% { transform: rotate(16deg); } 70% { transform: rotate(-6deg); } }
+  .flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 25%, rgba(255, 210, 140, .22), transparent 60%); opacity: 0; transition: opacity .25s; z-index: 1; }
+
+  /* ----- Beispiel-App ----- */
+  .nav { position: fixed; top: 18px; left: 24px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 18px; background: var(--panel-bg); backdrop-filter: blur(10px); z-index: 5; }
+  .nav span { padding: 5px 11px; border-radius: 14px; font-family: 'Cinzel', serif; font-size: .78rem; letter-spacing: .5px; color: var(--text-dim); }
+  .nav span.on { background: linear-gradient(180deg, #ffd77a, #e0a43a); color: #3a0c06; }
+  header { position: relative; text-align: center; padding-top: 34px; z-index: 2; pointer-events: none; }
+  h1 { margin: 0; font-family: 'Cinzel', serif; font-weight: 900; font-size: 3rem; letter-spacing: 3px;
+    background: linear-gradient(180deg, #fff0b8 0%, #f0c35a 50%, #c07a22 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 120, 60, .35)); }
+  .subtitle { margin: 6px 0 0; color: var(--text-dim); font-style: italic; letter-spacing: 6px; text-transform: uppercase; }
+  .wrap { position: relative; z-index: 2; max-width: 1080px; margin: 30px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; padding: 0 30px; pointer-events: none; }
+  .wrap > * { pointer-events: auto; }
+  .card { background: var(--panel-bg); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255, 200, 120, .1); }
+  .card h3 { margin: 0 0 8px; color: var(--gold); font-family: 'Cinzel', serif; font-size: 1rem; letter-spacing: 1px; }
+  .muted { color: var(--text-dim); font-size: .9rem; }
+  .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(110, 42, 38, .55); font-size: .9rem; }
+  .row:last-child { border-bottom: none; } .xp { color: var(--gold); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .tile { display: flex; flex-direction: column; gap: 6px; } .tile b { font-family: 'Cinzel', serif; color: var(--gold); letter-spacing: 1px; }
+  .tag { display: inline-block; margin-bottom: 8px; padding: 1px 8px; border: 1px dashed var(--text-faint); border-radius: 9px; color: var(--text-faint); font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; background: rgba(20, 6, 10, .5); }
+  .name { font-family: 'Cinzel', serif; font-size: 1.4rem; color: var(--gold); letter-spacing: 1px; }
+
+  /* ----- Stufe 5: Red Envelope - roter Lackring mit goldenen Wolken, unten
+     Glueckmuenze + Quaste; Glanz wandert ab und zu darueber ----- */
+  .avatar { display: flex; align-items: center; gap: 22px; }
+  .ering { --s: 88px; position: relative; width: var(--s); height: var(--s); flex-shrink: 0; margin: 4px 10px 22px; }
+  .ering img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: block; z-index: 1; }
+  .ering svg { position: absolute; left: -22%; top: -22%; width: 144%; height: 144%; overflow: visible; z-index: 2; pointer-events: none; }
+  .ering .sheen { animation: sheen 7s ease-in-out infinite; transform-origin: 0 0; }
+  @keyframes sheen { 0%, 62% { transform: rotate(-140deg); opacity: 0; } 66% { opacity: 1; } 84% { opacity: 1; } 88%, 100% { transform: rotate(60deg); opacity: 0; } }
+  .ering .tassel { animation: tassel 4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+  @keyframes tassel { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+  /* ----- Stufe 10: Paper Cut - rote Scherenschnitt-Ecken, die leicht vom
+     Rahmen abstehen (Schatten), feine rote Doppellinie ----- */
+  .pcut { position: relative; padding: 28px 30px 26px; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 236, 210, .05), rgba(0,0,0,.14));
+    box-shadow: inset 0 0 0 1px rgba(216, 50, 42, .55), inset 0 0 0 5px rgba(0,0,0,0), inset 0 0 0 6px rgba(216, 50, 42, .28), 0 10px 28px rgba(0,0,0,.4); }
+  .pcut .corner { position: absolute; width: 62px; height: 62px; pointer-events: none; z-index: 3; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.55)); }
+  .pcut .corner svg { width: 100%; height: 100%; display: block; }
+  .pcut .tl { left: -6px; top: -6px; } .pcut .tr { right: -6px; top: -6px; transform: scaleX(-1); }
+  .pcut .bl { left: -6px; bottom: -6px; transform: scaleY(-1); } .pcut .br { right: -6px; bottom: -6px; transform: scale(-1, -1); }
+  .pcut .fu { position: absolute; left: 50%; top: -17px; width: 34px; height: 34px; margin-left: -17px; z-index: 3; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.55)); }
+</style>
+</head>
+<body>
+<canvas id="fw"></canvas>
+<div class="flash" id="flash"></div>
+
+<!-- gemeinsame Scherenschnitt-Ecke (Maske = ausgeschnittene Loecher) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="paperG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ee3d33"/><stop offset="1" stop-color="#b3161a"/></linearGradient>
+    <mask id="pcMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <path d="M0 0 H88 A88 88 0 0 1 0 88 Z" fill="#fff"/>
+      <g id="scallops" fill="#fff"></g>
+      <!-- Loecher -->
+      <path d="M8 68 A68 68 0 0 0 68 8 L62 8 A62 62 0 0 1 8 62 Z" fill="#000"/>
+      <g fill="#000" id="dots"></g>
+      <g transform="translate(30 30)">
+        <g fill="#000"><ellipse cx="0" cy="-10" rx="6.2" ry="8"/><ellipse cx="0" cy="-10" rx="6.2" ry="8" transform="rotate(72)"/><ellipse cx="0" cy="-10" rx="6.2" ry="8" transform="rotate(144)"/><ellipse cx="0" cy="-10" rx="6.2" ry="8" transform="rotate(216)"/><ellipse cx="0" cy="-10" rx="6.2" ry="8" transform="rotate(288)"/></g>
+        <circle r="5.2" fill="#fff"/><g fill="#000"><circle r="1.2"/><circle cx="0" cy="-3" r=".9"/><circle cx="2.8" cy="-.9" r=".9"/><circle cx="1.7" cy="2.4" r=".9"/><circle cx="-1.7" cy="2.4" r=".9"/><circle cx="-2.8" cy="-.9" r=".9"/></g>
+      </g>
+      <g transform="translate(60 17)"><circle r="7" fill="#000"/><circle r="4" fill="#fff"/><circle r="1.8" fill="#000"/><path d="M6 3 C12 6 16 4 20 0" stroke="#000" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+      <g transform="translate(17 60) rotate(90) scale(1 -1)"><circle r="7" fill="#000"/><circle r="4" fill="#fff"/><circle r="1.8" fill="#000"/><path d="M6 3 C12 6 16 4 20 0" stroke="#000" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+      <path d="M48 44 L52 40 L56 44 L52 48 Z M42 52 L46 48 L50 52 L46 56 Z M54 34 L57 31 L60 34 L57 37 Z M34 54 L37 51 L40 54 L37 57 Z" fill="#000"/>
+      <path d="M4 4 L14 4 L4 14 Z" fill="#000"/>
+    </mask>
+    <symbol id="pcCorner" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#paperG)" mask="url(#pcMask)"/></symbol>
+  </defs>
+</svg>
+
+<div class="scene">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" id="sceneSvg">
+    <defs>
+      <radialGradient id="moonG"><stop offset="0" stop-color="#fff2d6" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a0" stop-opacity=".25"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="plaster" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3442"/><stop offset="1" stop-color="#2a1c28"/></linearGradient>
+      <linearGradient id="farG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2236"/><stop offset="1" stop-color="#22142a"/></linearGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a30"/><stop offset="1" stop-color="#140c12"/></linearGradient>
+      <linearGradient id="roofG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a3a"/><stop offset="1" stop-color="#12121e"/></linearGradient>
+      <linearGradient id="pillar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a0c0c"/><stop offset=".45" stop-color="#b3221c"/><stop offset="1" stop-color="#5a0808"/></linearGradient>
+      <linearGradient id="doorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b01e1a"/><stop offset="1" stop-color="#6e0c0c"/></linearGradient>
+      <linearGradient id="goldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".5" stop-color="#e8b64a"/><stop offset="1" stop-color="#93641a"/></linearGradient>
+      <radialGradient id="lantG" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#ffe6a8"/><stop offset=".45" stop-color="#ff6a3a"/><stop offset="1" stop-color="#a81212"/></radialGradient>
+      <radialGradient id="lglow"><stop offset="0" stop-color="#ffb060" stop-opacity=".5"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient>
+      <radialGradient id="winG"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".9"/><stop offset="1" stop-color="#e88a3a" stop-opacity=".6"/></radialGradient>
+      <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd890"/><stop offset="1" stop-color="#ff9a4a"/></linearGradient>
+      <linearGradient id="spillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc070" stop-opacity=".55"/><stop offset="1" stop-color="#ffc070" stop-opacity="0"/></linearGradient>
+      <pattern id="lattice" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="url(#winG)"/><path d="M0 7 H14 M7 0 V14 M0 0 L14 14" stroke="#3a1206" stroke-width="2"/></pattern>
+      <g id="lantern"><path d="M0 0 V22" stroke="#2a0a06" stroke-width="2"/>
+        <circle cx="0" cy="52" r="58" fill="url(#lglow)" class="glow"/>
+        <rect x="-11" y="20" width="22" height="7" rx="2" fill="url(#goldG)"/>
+        <ellipse cx="0" cy="52" rx="27" ry="27" fill="url(#lantG)"/>
+        <path d="M-14 28 C-20 40 -20 64 -14 76 M0 26 V78 M14 28 C20 40 20 64 14 76" fill="none" stroke="#8a1010" stroke-width="1.6" opacity=".7"/>
+        <rect x="-11" y="76" width="22" height="7" rx="2" fill="url(#goldG)"/>
+        <path d="M-5 83 V104 M0 83 V108 M5 83 V104" stroke="#f0c24a" stroke-width="2"/></g>
+      <g id="blossom"><g fill="#ffd6e2"><ellipse cx="0" cy="-5" rx="4" ry="5"/><ellipse cx="0" cy="-5" rx="4" ry="5" transform="rotate(72)"/><ellipse cx="0" cy="-5" rx="4" ry="5" transform="rotate(144)"/><ellipse cx="0" cy="-5" rx="4" ry="5" transform="rotate(216)"/><ellipse cx="0" cy="-5" rx="4" ry="5" transform="rotate(288)"/></g><circle r="2.2" fill="#e8456e"/></g>
+    </defs>
+
+    <!-- Sterne + Mond -->
+    <g fill="#fff" id="stars"></g>
+    <circle cx="1440" cy="190" r="170" fill="url(#moonG)"/>
+    <circle cx="1440" cy="190" r="48" fill="#fff3dc"/>
+    <g fill="#f0d8b4" opacity=".35"><circle cx="1426" cy="180" r="9"/><circle cx="1454" cy="208" r="6"/><circle cx="1450" cy="172" r="3.5"/></g>
+
+    <!-- Ferne: Berge, Pagode, Lichter -->
+    <path d="M0 520 L120 470 L240 500 L380 440 L520 500 L640 460 L780 510 L900 470 L1040 500 L1200 450 L1340 500 L1480 460 L1600 490 L1600 700 L0 700 Z" fill="url(#farG)"/>
+    <g transform="translate(700 560)" fill="#1a0e1e">
+      <rect x="-20" y="-40" width="40" height="40"/><path d="M-56 -36 Q-30 -46 0 -48 Q30 -46 56 -36 L46 -44 Q20 -52 0 -54 Q-20 -52 -46 -44 Z"/>
+      <rect x="-16" y="-86" width="32" height="40"/><path d="M-46 -82 Q-24 -92 0 -94 Q24 -92 46 -82 L38 -90 Q18 -98 0 -100 Q-18 -98 -38 -90 Z"/>
+      <rect x="-12" y="-128" width="24" height="36"/><path d="M-36 -124 Q-18 -132 0 -134 Q18 -132 36 -124 L30 -131 Q14 -138 0 -140 Q-14 -138 -30 -131 Z"/>
+      <path d="M0 -140 V-170" stroke="#1a0e1e" stroke-width="4"/>
+      <g fill="#ffb060" opacity=".8"><rect x="-5" y="-30" width="10" height="12"/><rect x="-4" y="-76" width="8" height="10"/><rect x="-3" y="-118" width="6" height="9"/></g>
+    </g>
+    <g fill="#ffb060" opacity=".6"><circle cx="560" cy="540" r="2.2"/><circle cx="590" cy="548" r="1.6"/><circle cx="820" cy="546" r="2"/><circle cx="860" cy="540" r="1.5"/><circle cx="1080" cy="530" r="2"/><circle cx="160" cy="540" r="1.8"/></g>
+
+    <!-- Boden hinter der Mauer (sichtbar im Mondtor) -->
+    <rect x="0" y="640" width="900" height="140" fill="#2e1e28"/>
+    <ellipse cx="330" cy="760" rx="120" ry="18" fill="#ffb060" opacity=".15"/>
+
+    <!-- Hofmauer mit Mondtor (Loch per evenodd) -->
+    <path fill-rule="evenodd" fill="url(#plaster)" d="M-20 560 H930 V772 H-20 Z M330 668 m-104 0 a104 104 0 1 0 208 0 a104 104 0 1 0 -208 0 Z"/>
+    <circle cx="330" cy="668" r="104" fill="none" stroke="#6e5a66" stroke-width="10"/>
+    <circle cx="330" cy="668" r="112" fill="none" stroke="#1e121a" stroke-width="3" opacity=".6"/>
+    <rect x="-20" y="764" width="250" height="10" fill="#1e121a" opacity=".6"/>
+    <!-- Mauerkrone (Ziegel) -->
+    <path d="M-20 548 H940 L930 566 H-20 Z" fill="#1c1c2a"/>
+    <path d="M-20 548 H940" stroke="#3a3a52" stroke-width="3"/>
+    <g stroke="#2c2c40" stroke-width="2" id="wallTiles"></g>
+    <!-- Laternen an der Mauer -->
+    <path d="M40 570 Q190 610 330 572 Q470 610 620 574" fill="none" stroke="#2a0a06" stroke-width="2"/>
+    <g class="lan c" style="transform-origin:120px 590px"><use href="#lantern" transform="translate(120 590) scale(.55)"/></g>
+    <g class="lan" style="transform-origin:540px 590px"><use href="#lantern" transform="translate(540 590) scale(.55)"/></g>
+
+    <!-- Haupthalle -->
+    <rect x="950" y="548" width="600" height="222" fill="#2a1418"/>
+    <!-- Fenstergitter (warm beleuchtet) -->
+    <rect x="1006" y="610" width="88" height="120" fill="url(#lattice)" opacity=".85"/>
+    <rect x="1426" y="610" width="88" height="120" fill="url(#lattice)" opacity=".85"/>
+    <rect x="1006" y="610" width="88" height="120" fill="none" stroke="#4a1a0e" stroke-width="5"/>
+    <rect x="1426" y="610" width="88" height="120" fill="none" stroke="#4a1a0e" stroke-width="5"/>
+    <!-- Tuerlicht innen (sichtbar, wenn offen) -->
+    <g class="doorlight"><rect x="1140" y="592" width="220" height="172" fill="url(#inside)"/>
+      <rect x="1222" y="640" width="56" height="80" fill="#c84a1a" opacity=".5"/><circle cx="1250" cy="660" r="22" fill="#fff2c0" opacity=".55"/></g>
+    <!-- Tuerfluegel -->
+    <g id="door">
+      <g class="leaf l">
+        <rect x="1140" y="592" width="110" height="172" fill="url(#doorG)" stroke="#3a0606" stroke-width="3"/>
+        <g fill="url(#goldG)" id="studsL"></g>
+        <g transform="translate(1195 640) rotate(45)"><rect x="-17" y="-17" width="34" height="34" fill="#c81e1a" stroke="url(#goldG)" stroke-width="2.5"/></g>
+        <text x="1195" y="651" text-anchor="middle" font-family="'Noto Serif SC', 'SimSun', serif" font-weight="900" font-size="26" fill="#ffd46a" transform="rotate(180 1195 641)">福</text>
+        <g class="knock" id="knockL"><circle cx="1236" cy="690" r="10" fill="none" stroke="url(#goldG)" stroke-width="3.5"/><circle cx="1236" cy="680" r="4" fill="url(#goldG)"/></g>
+      </g>
+      <g class="leaf r">
+        <rect x="1250" y="592" width="110" height="172" fill="url(#doorG)" stroke="#3a0606" stroke-width="3"/>
+        <g fill="url(#goldG)" id="studsR"></g>
+        <g transform="translate(1305 640) rotate(45)"><rect x="-17" y="-17" width="34" height="34" fill="#c81e1a" stroke="url(#goldG)" stroke-width="2.5"/></g>
+        <text x="1305" y="651" text-anchor="middle" font-family="'Noto Serif SC', 'SimSun', serif" font-weight="900" font-size="26" fill="#ffd46a" transform="rotate(180 1305 641)">福</text>
+        <g class="knock" id="knockR"><circle cx="1264" cy="690" r="10" fill="none" stroke="url(#goldG)" stroke-width="3.5"/><circle cx="1264" cy="680" r="4" fill="url(#goldG)"/></g>
+      </g>
+    </g>
+    <rect class="hit" id="doorHit" x="1140" y="592" width="220" height="172" fill="transparent"/>
+    <!-- Tuerrahmen + Spruchbaender -->
+    <rect x="1132" y="584" width="236" height="10" fill="#4a1a0e"/>
+    <rect x="1110" y="600" width="24" height="150" fill="#c81e1a" stroke="#7a0c0c" stroke-width="1.5"/>
+    <rect x="1366" y="600" width="24" height="150" fill="#c81e1a" stroke="#7a0c0c" stroke-width="1.5"/>
+    <g font-family="'Noto Serif SC', 'SimSun', serif" font-weight="700" font-size="18" fill="#ffd46a" text-anchor="middle">
+      <text x="1122" y="628">春</text><text x="1122" y="660">回</text><text x="1122" y="692">大</text><text x="1122" y="724">地</text>
+      <text x="1378" y="628">福</text><text x="1378" y="660">满</text><text x="1378" y="692">人</text><text x="1378" y="724">间</text>
+    </g>
+    <rect x="1180" y="558" width="140" height="24" fill="#c81e1a" stroke="#7a0c0c" stroke-width="1.5"/>
+    <text x="1250" y="577" text-anchor="middle" font-family="'Noto Serif SC', 'SimSun', serif" font-weight="700" font-size="17" fill="#ffd46a" letter-spacing="6">万象更新</text>
+    <!-- Saeulen -->
+    <rect x="962" y="552" width="24" height="216" fill="url(#pillar)"/><rect x="1100" y="552" width="10" height="216" fill="url(#pillar)"/>
+    <rect x="1390" y="552" width="10" height="216" fill="url(#pillar)"/><rect x="1526" y="552" width="24" height="216" fill="url(#pillar)"/>
+    <!-- Dach -->
+    <path d="M880 500 C924 536 966 548 1016 548 L1484 548 C1534 548 1576 536 1620 500 L1600 500 C1550 470 1510 444 1486 432 L1014 432 C990 444 950 470 900 500 Z" fill="url(#roofG)"/>
+    <g stroke="#3a3a52" stroke-width="2" opacity=".7" id="roofTiles"></g>
+    <path d="M880 500 C924 536 966 548 1016 548 L1484 548 C1534 548 1576 536 1620 500" fill="none" stroke="url(#goldG)" stroke-width="3"/>
+    <rect x="952" y="548" width="596" height="12" fill="#4a1a0e"/>
+    <g fill="#e8b64a" opacity=".85" id="beam"></g>
+    <path d="M1006 432 H1494" stroke="#1a1a28" stroke-width="12" stroke-linecap="round"/>
+    <path d="M1000 432 C990 420 994 408 1006 410 M1500 432 C1510 420 1506 408 1494 410" fill="none" stroke="#1a1a28" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="1250" cy="424" r="9" fill="url(#goldG)"/>
+    <!-- Treppe -->
+    <rect x="1110" y="768" width="280" height="10" fill="#5a4a52"/><rect x="1096" y="778" width="308" height="10" fill="#4a3a42"/>
+    <!-- Lichtschein der offenen Tuer auf dem Hof -->
+    <path class="spill" d="M1140 788 L1360 788 L1460 900 L1040 900 Z" fill="url(#spillG)"/>
+    <!-- Laternen am Dachvorsprung -->
+    <g class="lan b" style="transform-origin:1040px 560px"><use href="#lantern" transform="translate(1040 560) scale(.78)"/></g>
+    <g class="lan" style="transform-origin:1180px 560px"><use href="#lantern" transform="translate(1180 560) scale(.62)"/></g>
+    <g class="lan d" style="transform-origin:1320px 560px"><use href="#lantern" transform="translate(1320 560) scale(.62)"/></g>
+    <g class="lan c" style="transform-origin:1460px 560px"><use href="#lantern" transform="translate(1460 560) scale(.78)"/></g>
+
+    <!-- Hofboden -->
+    <path d="M-20 772 H1620 V900 H-20 Z" fill="url(#floor)"/>
+    <g stroke="#4a3840" stroke-width="1.5" opacity=".55" id="floorLines"></g>
+
+    <!-- Pflaumenbaum links -->
+    <g fill="none" stroke="#1a0c10" stroke-linecap="round">
+      <path d="M110 910 C120 820 90 760 130 690 C160 640 150 590 190 540" stroke-width="26"/>
+      <path d="M190 540 C230 480 300 450 360 380 C390 344 430 330 470 316" stroke-width="13"/>
+      <path d="M170 570 C120 520 80 470 40 440" stroke-width="11"/>
+      <path d="M300 450 C320 410 300 370 320 330" stroke-width="7"/>
+      <path d="M140 660 C200 650 240 620 280 600" stroke-width="8"/>
+      <path d="M60 460 C40 410 54 370 30 330" stroke-width="6"/>
+      <path d="M400 340 C420 300 410 270 440 240" stroke-width="5"/>
+      <path d="M250 610 C290 610 320 580 350 570" stroke-width="5"/>
+    </g>
+    <g id="blossoms"></g>
+
+    <!-- Teetisch + Kumquat -->
+    <g transform="translate(600 820)">
+      <ellipse cx="0" cy="40" rx="120" ry="14" fill="#000" opacity=".35"/>
+      <rect x="-110" y="-6" width="220" height="16" rx="3" fill="#4a1e14"/><rect x="-104" y="10" width="12" height="34" fill="#2e120c"/><rect x="92" y="10" width="12" height="34" fill="#2e120c"/>
+      <path d="M-26 -6 C-30 -34 30 -34 26 -6 Z" fill="#e8ecef"/><path d="M-26 -6 C-30 -34 30 -34 26 -6" fill="none" stroke="#2a5a9a" stroke-width="2"/>
+      <path d="M-14 -22 C-4 -16 6 -16 14 -22" stroke="#2a5a9a" stroke-width="2" fill="none"/>
+      <path d="M24 -14 C40 -18 44 -26 48 -32" stroke="#e8ecef" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M-26 -18 C-40 -22 -40 -6 -26 -10" stroke="#e8ecef" stroke-width="4" fill="none"/>
+      <ellipse cx="0" cy="-30" rx="8" ry="3" fill="#e8ecef"/><circle cx="0" cy="-34" r="3" fill="#2a5a9a"/>
+      <path d="M-70 -6 L-66 -18 H-50 L-46 -6 Z M52 -6 L56 -18 H72 L76 -6 Z" fill="#e8ecef"/>
+      <path class="steam" d="M50 -38 C42 -52 58 -60 48 -82" fill="none" stroke="#f2e6dc" stroke-width="6" stroke-linecap="round"/>
+      <path class="steam b" d="M-58 -24 C-66 -38 -50 -46 -58 -64" fill="none" stroke="#f2e6dc" stroke-width="5" stroke-linecap="round"/>
+      <g transform="translate(-74 -18)"><rect x="-6" y="-4" width="12" height="4" fill="#c81e1a"/><g fill="#e8a030"><circle cx="-3" cy="-7" r="4"/><circle cx="4" cy="-8" r="4"/><circle cx="0" cy="-13" r="4"/></g></g>
+    </g>
+    <g transform="translate(860 812)">
+      <ellipse cx="0" cy="52" rx="60" ry="10" fill="#000" opacity=".35"/>
+      <path d="M-40 10 L-32 50 H32 L40 10 Z" fill="#2a4a8a"/><path d="M-42 6 H42 V14 H-42 Z" fill="#1e3a6e"/>
+      <path d="M-20 30 C-10 22 10 22 20 30" stroke="#e8ecef" stroke-width="2" fill="none" opacity=".7"/>
+      <path d="M0 8 V-40" stroke="#3a2412" stroke-width="5"/>
+      <g fill="#1e4a24"><ellipse cx="0" cy="-60" rx="56" ry="38"/><ellipse cx="-30" cy="-40" rx="30" ry="22"/><ellipse cx="32" cy="-42" rx="30" ry="22"/></g>
+      <g fill="#2e6a32" opacity=".7"><ellipse cx="-10" cy="-74" rx="34" ry="18"/><ellipse cx="24" cy="-58" rx="20" ry="12"/></g>
+      <g fill="#f29a2a" id="kumquats"></g>
+      <rect x="-4" y="-14" width="8" height="26" fill="#c81e1a"/><rect x="-6" y="-16" width="12" height="4" fill="url(#goldG)"/>
+    </g>
+  </svg>
+</div>
+
+<div class="nav"><span class="on">⌂ Overview</span><span>Profile</span><span>Album</span><span>Challenge</span><span>Pass</span><span>Shop</span></div>
+<header><h1>League of Legends</h1><p class="subtitle">Three-Trick-Pony</p></header>
+
+<div class="wrap">
+  <div>
+    <span class="tag">Stufe 15 · Theme „Spring Courtyard“</span>
+    <div class="card">
+      <h3>Today</h3>
+      <div class="row"><span>First Win of the Day</span><span class="xp">+400 XP</span></div>
+      <div class="row"><span>Champion of the Day</span><span class="xp">+500 XP</span></div>
+      <div class="row"><span>Team Player</span><span class="xp">+300 XP</span></div>
+    </div>
+    <div class="tiles">
+      <div class="card tile"><b>⚔️ Challenge</b><span class="muted">Day 12 · Mid</span></div>
+      <div class="card tile"><b>🎖️ Pass</b><span class="muted">Tier 15 / 30</span></div>
+    </div>
+    <p class="muted" style="margin-top:14px;font-size:.8rem;text-shadow:0 1px 3px #000">Easter Egg: 5× an die rote Tür klopfen.</p>
+  </div>
+  <div>
+    <span class="tag">Stufe 10 · Rahmen „Paper Cut“ · Stufe 5 · Border „Red Envelope“ · Stufe 13 · Bild „Lucky Pony“</span>
+    <div class="pcut">
+      <div class="corner tl"><svg><use href="#pcCorner"/></svg></div><div class="corner tr"><svg><use href="#pcCorner"/></svg></div>
+      <div class="corner bl"><svg><use href="#pcCorner"/></svg></div><div class="corner br"><svg><use href="#pcCorner"/></svg></div>
+      <svg class="fu" viewBox="-20 -20 40 40"><rect x="-13" y="-13" width="26" height="26" transform="rotate(45)" fill="url(#paperG)"/><rect x="-10" y="-10" width="20" height="20" transform="rotate(45)" fill="none" stroke="#ffd46a" stroke-width="1"/>
+        <text x="0" y="7" text-anchor="middle" font-family="'Noto Serif SC', 'SimSun', serif" font-weight="900" font-size="18" fill="#ffd46a" transform="rotate(180 0 0) translate(0 1)">福</text></svg>
+      <div class="card avatar">
+        <div class="ering">
+          <img src="../public/avatars/avatar-pass-2027-01-lucky.svg" alt="">
+          <svg viewBox="-72 -72 144 144">
+            <defs>
+              <linearGradient id="lacq" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a44"/><stop offset=".5" stop-color="#d0241e"/><stop offset="1" stop-color="#7a0a0c"/></linearGradient>
+              <linearGradient id="rgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset=".5" stop-color="#e8b64a"/><stop offset="1" stop-color="#9a6a1a"/></linearGradient>
+              <linearGradient id="sheenG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6d8" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <path id="cloudM" d="M-6 1.5 C-7.5 -3 -2.5 -5 -.5 -2 C.5 -5.5 6 -4.5 5 -.5 C7.5 -.5 7.5 3 5 3 L-4.5 3 C-6.8 3 -7 1.5 -6 1.5 Z M-2 1 C-2 -1 .5 -1.5 1 .5"/>
+              <mask id="bandMask"><circle r="56.5" fill="#fff"/><circle r="47.5" fill="#000"/></mask>
+            </defs>
+            <circle r="52" fill="none" stroke="url(#lacq)" stroke-width="9"/>
+            <circle r="56.6" fill="none" stroke="url(#rgold)" stroke-width="1.6"/>
+            <circle r="47.4" fill="none" stroke="url(#rgold)" stroke-width="1.6"/>
+            <g id="clouds" fill="none" stroke="url(#rgold)" stroke-width="1.15" stroke-linejoin="round"></g>
+            <g mask="url(#bandMask)"><g class="sheen"><rect x="-8" y="-80" width="16" height="80" fill="url(#sheenG)"/></g></g>
+            <!-- Glueckmuenze + Quaste unten -->
+            <g transform="translate(0 56)">
+              <g class="tassel"><path d="M0 8 V14" stroke="#c81e1a" stroke-width="2"/><rect x="-3" y="13" width="6" height="4" rx="1" fill="url(#rgold)"/>
+                <path d="M-2.5 17 C-3 24 -4 28 -5 32 M0 17 V34 M2.5 17 C3 24 4 28 5 32" stroke="#d8262a" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>
+              <circle r="9.5" fill="url(#rgold)" stroke="#6a4410" stroke-width="1.2"/>
+              <circle r="7" fill="none" stroke="#8a5a14" stroke-width=".8"/>
+              <rect x="-2.8" y="-2.8" width="5.6" height="5.6" fill="#3a0a08"/>
+            </g>
+          </svg>
+        </div>
+        <div><div class="name">LUCKSHOT</div><div class="muted">Level 17 · 🪙 2,400</div></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3>About me</h3><span class="muted">New year, new climb.</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+
+  // ---- Szene aufbauen (wiederholte Teile) ----
+  const stars = document.getElementById('stars');
+  for (let i = 0; i < 70; i++) el('circle', { cx: (rnd() * 1600).toFixed(0), cy: (rnd() * 430).toFixed(0), r: (0.6 + rnd() * 1.2).toFixed(1), opacity: (0.3 + rnd() * 0.6).toFixed(2) }, stars);
+  const wt = document.getElementById('wallTiles');
+  for (let x = -10; x < 940; x += 14) el('path', { d: `M${x} 550 V564` }, wt);
+  const rt = document.getElementById('roofTiles');
+  for (let x = 1020; x <= 1480; x += 16) el('path', { d: `M${x} 436 C${x + (x - 1250) * 0.04} 480 ${x + (x - 1250) * 0.1} 520 ${x + (x - 1250) * 0.12} 546` , fill: 'none' }, rt);
+  const beam = document.getElementById('beam');
+  for (let x = 960; x < 1540; x += 30) el('rect', { x, y: 551, width: 16, height: 5, rx: 1 }, beam);
+  ['studsL', 'studsR'].forEach((id, k) => {
+    const g = document.getElementById(id), x0 = k ? 1266 : 1156;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!(r === 1 && (c === 1 || c === 2)) && !(r === 0 && (c === 1 || c === 2)))
+      el('circle', { cx: x0 + c * 26, cy: 680 + r * 22 - (r < 2 ? 70 : 0), r: 3.4 }, g);
+  });
+  const fl = document.getElementById('floorLines');
+  for (let i = -12; i <= 12; i++) el('path', { d: `M${800 + i * 70} 772 L${800 + i * 150} 900` }, fl);
+  [800, 830, 866].forEach(y => el('path', { d: `M-20 ${y} H1620` }, fl));
+  const bl = document.getElementById('blossoms');
+  [[470, 316], [440, 240], [420, 290], [380, 352], [360, 380], [320, 330], [310, 360], [300, 450], [260, 470], [230, 490], [40, 440], [30, 330], [54, 380], [80, 470], [110, 500],
+   [280, 600], [240, 620], [350, 570], [320, 580], [200, 650], [410, 330], [455, 275], [345, 395], [60, 410], [140, 530]].forEach(([x, y]) => {
+    const s = 0.7 + rnd() * 0.7;
+    el('use', { href: '#blossom', transform: `translate(${x + (rnd() - 0.5) * 16} ${y + (rnd() - 0.5) * 16}) scale(${s.toFixed(2)}) rotate(${(rnd() * 70).toFixed(0)})` }, bl);
+  });
+  const kq = document.getElementById('kumquats');
+  for (let i = 0; i < 16; i++) el('circle', { cx: (-46 + rnd() * 92).toFixed(0), cy: (-92 + rnd() * 66).toFixed(0), r: (4 + rnd() * 2).toFixed(1) }, kq);
+  // Scherenschnitt: gewellte Aussenkante + Punktreihe
+  const sc = document.getElementById('scallops'), dots = document.getElementById('dots');
+  for (let a = 0; a <= 90; a += 7.5) { const r = a * Math.PI / 180; el('circle', { cx: (Math.cos(r) * 88).toFixed(2), cy: (Math.sin(r) * 88).toFixed(2), r: 6 }, sc); }
+  for (let a = 9; a <= 81; a += 9) { const r = a * Math.PI / 180; el('circle', { cx: (Math.cos(r) * 78).toFixed(2), cy: (Math.sin(r) * 78).toFixed(2), r: 3 }, dots); }
+  // Ring-Wolken
+  const cl = document.getElementById('clouds');
+  for (let i = 0; i < 10; i++) { const a = -90 + 18 + i * 36; el('use', { href: '#cloudM', transform: `rotate(${a}) translate(0 -52) rotate(${i % 2 ? 0 : 180}) scale(.95)` }, cl); }
+
+  // ---- Bluetenblaetter (wenige, langsam) ----
+  function petal() {
+    const p = document.createElement('div'); p.className = 'petal';
+    const x0 = Math.random() * innerWidth * 0.45, dur = 9000 + Math.random() * 7000, drift = 120 + Math.random() * 260, rot = Math.random() * 720;
+    p.style.left = x0 + 'px'; document.body.appendChild(p);
+    p.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: `translate(${drift * 0.5}px, ${innerHeight * 0.5}px) rotate(${rot / 2}deg)`, offset: 0.5 },
+      { transform: `translate(${drift}px, ${innerHeight + 40}px) rotate(${rot}deg)` }], { duration: dur, easing: 'linear' }).onfinish = () => p.remove();
+  }
+  setInterval(() => { if (!document.hidden && document.querySelectorAll('.petal').length < 14) petal(); }, 1100);
+
+  // ---- Feuerwerk (Canvas hinter der Szene) ----
+  const cv = document.getElementById('fw'), cx = cv.getContext('2d');
+  let W, H, DPR;
+  function size() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  size(); addEventListener('resize', size);
+  const shells = [], sparks = [];
+  const PAL = [['#ffd46a', '#fff2c0'], ['#ff4a3a', '#ffb08a'], ['#ff7ab0', '#ffe0ec'], ['#ffb347', '#fff0d0'], ['#e8b64a', '#ffffff']];
+  function launch(x, kind) {
+    const tx = x ?? W * (0.15 + Math.random() * 0.7), ty = H * (0.1 + Math.random() * 0.22);
+    shells.push({ x: tx + (Math.random() - 0.5) * 60, y: H * 0.72, tx, ty, vy: -(Math.sqrt(2 * 0.12 * (H * 0.72 - ty))), col: PAL[Math.floor(Math.random() * PAL.length)], kind: kind || (Math.random() < 0.3 ? 'willow' : Math.random() < 0.5 ? 'peony' : 'ring'), trail: [] });
+  }
+  function burst(s) {
+    const n = s.kind === 'willow' ? 110 : 90;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.05;
+      const sp = s.kind === 'ring' ? 3.4 + Math.random() * 0.2 : (s.kind === 'willow' ? 2.2 : 1.2) + Math.random() * 2.6;
+      sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (s.kind === 'ring' ? 0.55 : 1), life: 1, decay: s.kind === 'willow' ? 0.006 + Math.random() * 0.004 : 0.012 + Math.random() * 0.01,
+        col: Math.random() < 0.8 ? s.col[0] : s.col[1], drag: s.kind === 'willow' ? 0.975 : 0.965, g: s.kind === 'willow' ? 0.035 : 0.05, glitter: Math.random() < 0.25, px: s.x, py: s.y });
+    }
+    const f = document.getElementById('flash'); f.style.opacity = 1; setTimeout(() => { f.style.opacity = 0; }, 160);
+  }
+  let running = false;
+  function tick() {
+    cx.globalCompositeOperation = 'source-over';
+    cx.clearRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i]; s.trail.push([s.x, s.y]); if (s.trail.length > 12) s.trail.shift();
+      s.y += s.vy; s.vy += 0.12; s.x += (s.tx - s.x) * 0.02;
+      cx.strokeStyle = 'rgba(255,200,140,.5)'; cx.lineWidth = 2; cx.beginPath(); s.trail.forEach(([x, y], k) => (k ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.stroke();
+      if (s.vy >= -0.4) { burst(s); shells.splice(i, 1); }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i]; p.px = p.x; p.py = p.y;
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.g; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      const a = p.glitter ? (Math.random() < 0.5 ? p.life : 0.1) : p.life;
+      cx.globalAlpha = Math.max(0, a); cx.strokeStyle = p.col; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(p.px, p.py); cx.lineTo(p.x, p.y); cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    if (shells.length || sparks.length) requestAnimationFrame(tick); else { running = false; cx.clearRect(0, 0, W, H); }
+  }
+  function show(n, spread = 380) {
+    for (let i = 0; i < n; i++) setTimeout(() => { launch(); if (!running) { running = true; requestAnimationFrame(tick); } }, i * spread + Math.random() * 120);
+  }
+
+  // ---- Easter Egg: 5x klopfen ----
+  let knocks = 0, busy = false;
+  const svgRoot = document.getElementById('sceneSvg');
+  document.getElementById('doorHit').addEventListener('click', () => {
+    if (busy) return;
+    ['knockL', 'knockR'].forEach(id => { const k = document.getElementById(id); k.classList.remove('hit-a'); void k.getBBox(); k.classList.add('hit-a'); });
+    if (++knocks < 5) return;
+    knocks = 0; busy = true;
+    svgRoot.classList.add('open');
+    setTimeout(() => show(9), 900);
+    setTimeout(() => show(5, 160), 4600);
+    setTimeout(() => svgRoot.classList.remove('open'), 8200);
+    setTimeout(() => { busy = false; }, 9900);
+  });
+  window.ttpFireworks = show; // fuer Tests
+</script>
+</body>
+</html>

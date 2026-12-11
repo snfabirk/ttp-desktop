@@ -165,6 +165,16 @@ const COSMETICS = [
   { id: 'avatar-pass-2026-12-yule', type: 'avatar', name: 'Yule Steed', rarity: 'fancy', passMonth: '2026-12', tier: 22, animated: true },
   { id: 'frame-2026-12-fireside', type: 'frame', name: 'Fireside', rarity: 'fancy', passMonth: '2026-12', tier: 25, hasBackground: true },
   { id: 'theme-2026-12-christmas', type: 'theme', name: 'Christmas Eve', rarity: 'animated', passMonth: '2026-12', tier: 30, themeKey: 'christmas', animated: true },
+  // Januar 2027: Lunar New Year (Nutzerwahl 2026-12-11, Entwuerfe
+  // theme-lab/2027-01-spring.html + 2027-01-dragon.html abgenommen)
+  { id: 'border-2027-01-envelope', type: 'border', name: 'Red Envelope', rarity: 'refined', passMonth: '2027-01', tier: 5 },
+  { id: 'frame-2027-01-papercut', type: 'frame', name: 'Paper Cut', rarity: 'refined', passMonth: '2027-01', tier: 10 },
+  { id: 'avatar-pass-2027-01-lucky', type: 'avatar', name: 'Lucky Pony', rarity: 'refined', passMonth: '2027-01', tier: 13 },
+  { id: 'theme-2027-01-courtyard', type: 'theme', name: 'Spring Courtyard', rarity: 'refined', passMonth: '2027-01', tier: 15, themeKey: 'courtyard' },
+  { id: 'border-2027-01-coil', type: 'border', name: 'Golden Coil', rarity: 'fancy', passMonth: '2027-01', tier: 20 },
+  { id: 'avatar-pass-2027-01-jade', type: 'avatar', name: 'Jade Steed', rarity: 'fancy', passMonth: '2027-01', tier: 22, animated: true },
+  { id: 'frame-2027-01-crest', type: 'frame', name: 'Dragon Crest', rarity: 'fancy', passMonth: '2027-01', tier: 25, hasBackground: true },
+  { id: 'theme-2027-01-dragon', type: 'theme', name: 'Dragon Parade', rarity: 'animated', passMonth: '2027-01', tier: 30, themeKey: 'dragon', animated: true },
 
   // ----- Profilbilder (v6.3.0) - Bilder: public/avatars/<id>.svg, erzeugt
   // von theme-lab/avatars/build-avatars.js. Pass: Stufe 13 simpel, 22 besser.

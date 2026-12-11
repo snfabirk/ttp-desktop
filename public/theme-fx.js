@@ -63,7 +63,9 @@ void main(){
   let pointerInside = true;
   const pointer = { x: innerWidth / 2, y: innerHeight * 0.55 };
   // Weitere Szenen (Shop-Themes, shop-scenes.js) melden sich hier an
-  const sceneCtx = { pointer, inside: () => pointerInside };
+  // awake(): die App wird gerade benutzt (bzw. Animationen "Immer") - Szenen mit
+  // holdOpen() (Dragon Parade) duerfen danach noch ausklingen, bevor sie schlafen.
+  const sceneCtx = { pointer, inside: () => pointerInside, awake: () => mode() === 'always' || (mode() === 'active' && isActive()) };
   window.TTPThemeFx = {
     INTERACTIVE: null,
     register(key, factory) {
@@ -110,7 +112,10 @@ void main(){
   function frame(now) {
     rafId = null;
     if (!scene || !scene.animated) return;
-    const target = targetLevel();
+    let target = targetLevel();
+    // v6.27.0 (Nutzer 2026-12-11): erst darf z.B. der Drache aus dem Bild fliegen,
+    // dann haelt die Szene an (nicht bei "Animations: Off" oder verstecktem Fenster)
+    if (target === 0 && scene.holdOpen && mode() !== 'off' && !document.hidden && scene.holdOpen()) target = 1;
     const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
     level = target > level ? Math.min(target, level + FADE_PER_SEC * dt) : Math.max(target, level - FADE_PER_SEC * dt);

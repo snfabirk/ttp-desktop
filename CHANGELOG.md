@@ -1,5 +1,15 @@
 # Internal Changelog
 
+## 6.27.0 — 2026-12-11
+
+- January 2027 pass "Lunar New Year" (user's theme pick 2026-12-11, drafts theme-lab/2027-01-spring.html + 2027-01-dragon.html approved after several feedback rounds), active from 2027-01-01: tier 5 border Red Envelope, 10 frame Paper Cut, 13 avatar Lucky Pony, 15 theme Spring Courtyard (courtyard with moon gate, red door; easter egg: knock 5x -> doors open + fireworks), 20 border Golden Coil (gold dragon circling the picture, canvas), 22 avatar Jade Steed, 25 frame Dragon Crest (gold dragon lying on the top edge, hover tilt, optional background), 30 animated theme Dragon Parade (alley at night, dancing dragon chases the pearl/cursor, lanterns, firecrackers; easter egg: drum 5x -> rear + roar + colourful fireworks above the UI + gold rain).
+- New public/dragon-render.js (shared dragon renderer: tube body from pre-rendered scale tiles - the draft ran at 7 fps before that), cosmetics-2027-01.js, theme-2027-01.js; CSS in cosmetics.css / style.css; previews for pass/shop hovers.
+- theme-fx.js: scenes may implement holdOpen() and read ctx.awake(); on idle ("only while using") the dragon first flies out and the cracker particles fade, then the scene sleeps; it flies back in when the cursor returns (user request).
+
+## 6.26.1 — 2026-12-11
+
+- Fix (user): Arena daily/weekly quests only updated after reloading the page. The live refreshes (3 s champ-select watcher on a new game, back-in-window, 2-min rank poll without a run) got `quests` from /api/arena/progress but ignored them; new applyQuests() in arena.html takes them over and re-renders.
+
 ## 6.26.0 — 2026-12-08
 
 - Riot legal notice ("isn't endorsed by Riot Games ...", required for Riot API products; was only in README.md) now in the app: small text at the bottom of login.html and below Apply/Close in settings.html. Prep for presenting the project publicly (user plans: Riot Third Party Dev Discord etc.; code signing postponed - no paid cert until there are testers).

@@ -1322,13 +1322,73 @@ html[data-theme="christmas"] .site-header h1 { text-shadow: 0 0 24px rgba(242, 1
   background: radial-gradient(circle 360px at var(--mx, 50%) var(--my, 50%), rgba(255, 190, 110, .16), transparent 70%); }
 .pv-pop canvas.xmas-pv { position: absolute; inset: 0; z-index: 0; border-radius: 14px; }
 
+/* ===== Januar 2027, Stufe 15: Spring Courtyard - Hof mit Mondtor und roter
+   Tuer bei Nacht (Lunar New Year); stehende Szene hinter dem Inhalt ===== */
+html[data-theme="courtyard"] {
+  --bg: #160a14; --bg-rgb: 22, 10, 20; --input-bg: #26121c; --border: #6e2a26; --border-hover: #f0c35a; --gold: #f0c35a;
+  --text: #fbefe2; --text-dim: #d4b4a0; --text-faint: #a8826e; --red: #ff6a5a; --green: #7fd6a4; --live-accent: #7fd6a4;
+  --history-view-accent: #f0c35a; --scrollbar: #6e2a26; --scrollbar-hover: #f0c35a;
+  background: linear-gradient(180deg, #07061a 0%, #140b2a 38%, #2e1030 66%, #5a1c26 100%); background-attachment: fixed;
+}
+html[data-theme="courtyard"] body { background: transparent; }
+html[data-theme="courtyard"] .site-header h1 { text-shadow: 0 0 22px rgba(255, 120, 60, 0.4); }
+.court-fx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.court-fx > svg, .court-fx > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.court-fx .cy-lan { transform-box: view-box; animation: cy-sway 6s ease-in-out infinite; }
+.court-fx .cy-lan.cy-b { animation-duration: 7.2s; animation-delay: -2s; }
+.court-fx .cy-lan.cy-c { animation-duration: 5.4s; animation-delay: -4s; }
+.court-fx .cy-lan.cy-d { animation-duration: 6.6s; animation-delay: -1s; }
+@keyframes cy-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+.court-fx .cy-glow { animation: cy-breathe 4.5s ease-in-out infinite; }
+@keyframes cy-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.court-fx .cy-steam { animation: cy-steam 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; filter: blur(2.5px); }
+.court-fx .cy-steam.cy-b { animation-delay: -2.5s; }
+@keyframes cy-steam { 0% { opacity: 0; transform: translateY(6px) scaleX(.8); } 35% { opacity: .45; } 100% { opacity: 0; transform: translateY(-30px) scaleX(1.3) skewX(10deg); } }
+.court-fx .cy-petal { position: absolute; top: -20px; width: 9px; height: 7px; border-radius: 60% 40% 60% 40%; background: radial-gradient(circle at 35% 35%, #fff1f5, #f6a9c0 70%); opacity: .85; }
+.court-fx .cy-leaf { transform-box: fill-box; transition: transform 1.6s cubic-bezier(.45, .05, .25, 1); }
+.court-fx .cy-leaf.cy-l { transform-origin: 0% 50%; }
+.court-fx .cy-leaf.cy-r { transform-origin: 100% 50%; }
+.court-fx .cy-open .cy-leaf.cy-l { transform: perspective(600px) scaleX(.16) skewY(-7deg); }
+.court-fx .cy-open .cy-leaf.cy-r { transform: perspective(600px) scaleX(.16) skewY(7deg); }
+.court-fx .cy-doorlight, .court-fx .cy-spill { opacity: 0; transition: opacity 1.4s ease; }
+.court-fx .cy-open .cy-doorlight { opacity: 1; }
+.court-fx .cy-open .cy-spill { opacity: .85; }
+.court-fx .cy-knock { transform-box: fill-box; transform-origin: 50% 0; }
+.court-fx .cy-knock.cy-hit-a { animation: cy-knock .35s ease-out; }
+@keyframes cy-knock { 30% { transform: rotate(16deg); } 70% { transform: rotate(-6deg); } }
+html.fx-off .court-fx *, html.fx-off .court-fx { animation: none !important; }
+html.fx-paused .court-fx * { animation-play-state: paused !important; }
+.pv-pop .court-fx.pv-mini { position: absolute; z-index: 0; border-radius: 14px; }
+/* Easter Eggs (Tuer, Trommel): Hand-Cursor ueber der Stelle */
+html.fx-egg-hover, html.fx-egg-hover body { cursor: pointer; }
+
+/* ===== Januar 2027, Stufe 30: Dragon Parade - Altstadtgasse bei Nacht,
+   Tanzdrache (Canvas, theme-2027-01.js + dragon-render.js) hinter dem Inhalt ===== */
+html[data-theme="dragon"] {
+  --bg: #12060a; --bg-rgb: 18, 6, 10; --input-bg: #22100f; --border: #7a2a22; --border-hover: #f2c35a; --gold: #f2c35a;
+  --text: #fdf0e0; --text-dim: #dab8a2; --text-faint: #a8806c; --red: #ff5a4e; --green: #6fd08a; --live-accent: #6fd08a;
+  --history-view-accent: #f2c35a; --scrollbar: #7a2a22; --scrollbar-hover: #f2c35a;
+  background: linear-gradient(180deg, #05040f 0%, #140a24 35%, #3a1024 62%, #2a0c14 80%, #12060a 100%); background-attachment: fixed;
+}
+html[data-theme="dragon"] body { background: transparent; }
+html[data-theme="dragon"] .site-header h1 { text-shadow: 0 0 22px rgba(255, 90, 40, 0.45); }
+.dragon-fx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.dragon-fx .dp-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dragon-fx > .dp-layer { opacity: 0; transition: opacity 1s ease; }
+.dragon-fx.ready > .dp-layer, .dragon-fx.pv-mini > .dp-layer { opacity: 1; }
+.dragon-fx .dp-flash { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(255, 220, 150, .35), rgba(255, 160, 80, .08) 60%, transparent); opacity: 0; transition: opacity .35s; }
+/* Feuerwerk des Easter Eggs liegt ueber der Oberflaeche, ist aber nie klickbar */
+canvas.dp-ov { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 650; pointer-events: none; }
+.pv-pop .dragon-fx.pv-mini { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 14px; }
+
 /* ===== Lesbarkeit in allen Themes (v6.7.2, Nutzer: "dass bei keinem Theme
    irgendwas untergeht") - per Pixel-Messung aller Seiten x Themes geprueft.
    Signaturfarben (Gold, Animated+, Developer's Choice) bleiben, sie bekommen
    bei Bedarf einen Untergrund statt einer anderen Farbe. ===== */
 /* Helle/bunte Szenen: deckendere Karten + hellere Nebentexte */
 html[data-theme="desert"], html[data-theme="skyisles"], html[data-theme="arctic"], html[data-theme="village"],
-html[data-theme="cherry"], html[data-theme="lanterns"], html[data-theme="christmas"], html[data-theme="koi"] { --panel-bg: rgba(var(--bg-rgb), 0.82); }
+html[data-theme="cherry"], html[data-theme="lanterns"], html[data-theme="christmas"], html[data-theme="koi"],
+html[data-theme="courtyard"], html[data-theme="dragon"] { --panel-bg: rgba(var(--bg-rgb), 0.82); }
 html[data-theme="koi"] { --gold: #ff4b55; --border-hover: #ff4b55; --history-view-accent: #ff4b55; --text-faint: #8a8d92; }
 html[data-theme="desert"] { --text-faint: #a8907f; }
 html[data-theme="lanterns"] { --text-faint: #9a7a6c; }
@@ -1340,7 +1400,8 @@ html[data-theme="christmas"] { --text-faint: #9c8274; }
 html[data-theme="aurora"] { --text-faint: #6f8e9a; }
 /* Text, der direkt auf der Szene steht (keine Karte dahinter): dunkler Schein */
 :is(html[data-theme="desert"], html[data-theme="skyisles"], html[data-theme="arctic"], html[data-theme="village"],
-    html[data-theme="cherry"], html[data-theme="lanterns"], html[data-theme="christmas"], html[data-theme="koi"], html[data-theme="magma"], html[data-theme="magmaplus"])
+    html[data-theme="cherry"], html[data-theme="lanterns"], html[data-theme="christmas"], html[data-theme="koi"], html[data-theme="magma"], html[data-theme="magmaplus"],
+    html[data-theme="courtyard"], html[data-theme="dragon"])
   :is(.site-header h1, .site-header h2, .site-header p, .panel-heading, .profile-heading, .trophies-main > p, .role-note, .achievements-status, .rules-status, .edit-toggle, .album-tabs span) {
   text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75), 0 0 22px rgba(0, 0, 0, .5);
 }

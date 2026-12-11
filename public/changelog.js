@@ -27,6 +27,16 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.27.0',
+      date: '2026-12-11',
+      upcoming: 1
+    },
+    {
+      version: '6.26.1',
+      date: '2026-12-11',
+      bugfixes: 1
+    },
+    {
       version: '6.26.0',
       date: '2026-12-08',
       refinements: 1

@@ -323,5 +323,62 @@ A['avatar-pass-2026-12-yule'] = svg(
    <g fill="#ffe7a0">${[...Array(16)].map((_, i) => { const r = rng(i * 11 + 9); const x = (r() * 256).toFixed(0), y = (r() * 256).toFixed(0); return `<circle cx="${x}" cy="${y}" r="${(0.8 + r() * 1.6).toFixed(1)}"><animate attributeName="opacity" values="0;1;0" dur="${(2 + r() * 2).toFixed(1)}s" begin="${(r() * 2).toFixed(1)}s" repeatCount="indefinite"/></circle>`; }).join('')}</g>
    ${FINISH('#e8b64a', 0.65)}`);
 
+// ===== Januar-Pass 2027 (Lunar New Year) =====
+// Stufe 13 "Lucky Pony": rotes Pony mit goldenem Halfter, Glücksknoten an der
+// Mähne, hinten ein Mondtor mit Pflaumenzweig und zwei Laternen.
+const KNOT = (x, y, s, fill = '#d8262a') => `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M0 -14 L14 0 L0 14 L-14 0 Z" fill="${fill}" stroke="#5a0a0a" stroke-width="2"/>
+    <path d="M0 -9 L9 0 L0 9 L-9 0 Z M-4.5 -4.5 L4.5 4.5 M4.5 -4.5 L-4.5 4.5" fill="none" stroke="#ffd46a" stroke-width="1.6"/>
+    <path d="M0 -14 V-22" stroke="#d8262a" stroke-width="3"/>
+    <path d="M-3 14 C-4 24 -6 30 -8 38 M0 14 V40 M3 14 C4 24 6 30 8 38" stroke="#d8262a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <rect x="-4" y="13" width="8" height="5" rx="1.5" fill="#f0c24a"/></g>`;
+const LANTERN = (x, y, s, anim = '') => `<g transform="translate(${x} ${y}) scale(${s})">${anim}
+    <path d="M0 -40 V-26" stroke="#3a1a0a" stroke-width="2"/>
+    <rect x="-9" y="-28" width="18" height="5" rx="2" fill="#e8b64a"/>
+    <ellipse cx="0" cy="-4" rx="20" ry="22" fill="url(#lant)"/>
+    <path d="M-10 -22 C-14 -10 -14 4 -10 16 M0 -26 V18 M10 -22 C14 -10 14 4 10 16" fill="none" stroke="#8a1010" stroke-width="1.5" opacity=".7"/>
+    <rect x="-9" y="15" width="18" height="5" rx="2" fill="#e8b64a"/>
+    <path d="M-4 20 V34 M0 20 V36 M4 20 V34" stroke="#f0c24a" stroke-width="1.6"/></g>`;
+A['avatar-pass-2027-01-lucky'] = svg(
+  radial('bg', [[0, '#6a1a14'], [0.6, '#2c0807'], [1, '#0e0202']], '50%', '40%') + linear('b', [[0, '#ff8a6a'], [0.45, '#d8322a'], [1, '#7a0e0c']]) + linear('m', [[0, '#2a0a08'], [1, '#0a0202']]) +
+  linear('gold', [[0, '#fff0b5'], [0.5, '#e8b64a'], [1, '#93641a']]) + radial('lant', [[0, '#ffe2a0'], [0.45, '#ff6a3a'], [1, '#b01414']], '50%', '45%', '60%') +
+  radial('moon', [[0, '#ffe7b0', 0.55], [1, '#ffe7b0', 0]]) + linear('wall', [[0, '#3a0c0a'], [1, '#1a0404']]),
+  `<rect width="256" height="256" fill="url(#bg)"/>
+   <circle cx="128" cy="118" r="92" fill="url(#moon)"/>
+   <circle cx="128" cy="118" r="78" fill="none" stroke="url(#gold)" stroke-width="5" opacity=".55"/>
+   <circle cx="128" cy="118" r="70" fill="none" stroke="#e8b64a" stroke-width="1.2" stroke-dasharray="2 5" opacity=".5"/>
+   <g stroke="#2a0806" stroke-width="4" fill="none" stroke-linecap="round"><path d="M256 40 C226 52 206 60 176 84"/><path d="M220 54 C214 44 206 40 196 38"/><path d="M196 70 C200 82 198 92 190 100"/></g>
+   <g>${[[236, 46, 1], [210, 56, 0.8], [196, 38, 0.9], [190, 100, 0.8], [182, 80, 0.7], [244, 70, 0.6]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-5" rx="4.2" ry="5.2" fill="#ffd0dc" transform="rotate(${a})"/>`).join('')}<circle r="2.4" fill="#e83a6a"/></g>`).join('')}</g>
+   ${LANTERN(30, 70, 1, '<animateTransform attributeName="transform" type="rotate" values="-3 0 -40;3 0 -40;-3 0 -40" dur="4s" additive="sum" repeatCount="indefinite"/>')}
+   ${FG(pony({ body: 'url(#b)', mane: 'url(#m)', outline: '#2a0606', iris: '#7a3a0a', glow: '#ffcf6a', rim: '#ffe2b0', rimOpacity: 0.6, strand: 'rgba(255,190,120,.3)',
+    maneExtra: KNOT(70, 150, 0.9) + KNOT(62, 206, 0.7),
+    extra: `<g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round">
+              <path d="M150 64 C172 92 194 118 214 132"/><path d="M188 150 C196 128 202 112 206 98"/><path d="M160 146 C172 138 186 134 200 134"/></g>
+            <circle cx="206" cy="98" r="5" fill="url(#gold)" stroke="#5a3d0a" stroke-width="1.5"/><circle cx="188" cy="150" r="5" fill="url(#gold)" stroke="#5a3d0a" stroke-width="1.5"/>
+            <circle cx="160" cy="146" r="4.5" fill="#d8262a" stroke="#5a3d0a" stroke-width="1.5"/>` }))}
+   <g fill="#ffd46a">${[...Array(14)].map((_, i) => { const r = rng(i * 19 + 4); return `<circle cx="${(r() * 256).toFixed(0)}" cy="${(r() * 256).toFixed(0)}" r="${(0.8 + r() * 1.4).toFixed(1)}" opacity="${(0.4 + r() * 0.5).toFixed(2)}"/>`; }).join('')}</g>
+   ${FINISH('#e8b64a', 0.65)}`);
+
+// Stufe 22 "Jade Steed" (animiert): Pony aus Jade, Glanz wandert ueber den
+// Kopf, Wolkenmaehne (Xiangyun) treibt, Goldfaeden, Gluehpartikel steigen.
+const CLOUD = (x, y, s, fill, stroke) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-30 6 C-34 -6 -22 -14 -14 -8 C-14 -20 4 -22 6 -10 C14 -18 28 -12 24 0 C34 0 36 12 26 14 L-24 14 C-32 14 -34 8 -30 6 Z M-6 4 C-6 -2 2 -4 4 2" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>`;
+A['avatar-pass-2027-01-jade'] = svg(
+  radial('bg', [[0, '#0f4a3a'], [0.55, '#06241c'], [1, '#020c09']], '50%', '40%') + linear('b', [[0, '#c8ffe6'], [0.35, '#5ed6a4'], [0.75, '#1f8a62'], [1, '#0b4a34']]) + linear('m', [[0, '#fff1b8'], [0.5, '#e8b64a'], [1, '#9c6a14']]) +
+  linear('gold', [[0, '#fff0b5'], [0.5, '#e8b64a'], [1, '#93641a']]) + radial('halo', [[0, '#8affd0', 0.5], [1, '#8affd0', 0]]) +
+  `<linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#eafff5" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <clipPath id="headclip"><path transform="translate(20 30) scale(0.84)" d="${HEAD}"/></clipPath>`,
+  `<rect width="256" height="256" fill="url(#bg)"/>
+   <circle cx="140" cy="118" r="110" fill="url(#halo)"><animate attributeName="opacity" values=".7;1;.7" dur="4s" repeatCount="indefinite"/></circle>
+   <g fill="none" stroke="#e8b64a" opacity=".35"><circle cx="140" cy="118" r="96" stroke-width="1.2" stroke-dasharray="1 7"><animateTransform attributeName="transform" type="rotate" from="0 140 118" to="360 140 118" dur="40s" repeatCount="indefinite"/></circle></g>
+   <g opacity=".55">${[[40, 50, 0.9, 0], [210, 210, 1.1, 1], [200, 40, 0.7, 2], [36, 196, 0.8, 3]].map(([x, y, s, i]) => `<g>${CLOUD(x, y, s, '#0b3a2c', '#e8b64a')}<animateTransform attributeName="transform" type="translate" values="0 0;${i % 2 ? -10 : 10} 0;0 0" dur="${7 + i}s" repeatCount="indefinite"/></g>`).join('')}</g>
+   ${FG(pony({ body: 'url(#b)', mane: 'url(#m)', outline: '#04241a', iris: '#e8b64a', glow: '#ffe08a', rim: '#eafff5', rimOpacity: 0.75, strand: 'rgba(120,70,10,.45)',
+    maneExtra: `<g>${CLOUD(64, 150, 0.6, 'url(#m)', '#5a3d0a')}${CLOUD(58, 206, 0.55, 'url(#m)', '#5a3d0a')}${CLOUD(84, 116, 0.45, 'url(#m)', '#5a3d0a')}<animateTransform attributeName="transform" type="translate" values="0 0;-4 2;0 0" dur="3.5s" repeatCount="indefinite"/></g>`,
+    extra: `<g fill="none" stroke="url(#gold)" stroke-width="2.6" stroke-linecap="round" opacity=".85">
+              <path d="M112 120 C126 112 132 126 146 120 C158 114 164 128 176 124"/><path d="M104 170 C120 160 130 176 146 168"/><path d="M140 70 C150 74 154 84 166 84"/></g>` }))}
+   <g clip-path="url(#headclip)"><rect x="-80" y="0" width="56" height="256" fill="url(#sweep)" transform="skewX(-20)"><animate attributeName="x" values="-140;340" dur="3.4s" repeatCount="indefinite"/></rect></g>
+   <g fill="#ffe7a0">${[...Array(18)].map((_, i) => { const r = rng(i * 23 + 7); const x = (r() * 256).toFixed(0), d = (3 + r() * 3).toFixed(1), b = (r() * 4).toFixed(1); return `<circle cx="${x}" cy="260" r="${(0.9 + r() * 1.6).toFixed(1)}"><animate attributeName="cy" values="260;-10" dur="${d}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></circle>`; }).join('')}</g>
+   ${FINISH('#7fffc8', 0.55)}
+   <circle cx="128" cy="128" r="120" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".7"/>`);
+
 Object.entries(A).forEach(([id, content]) => fs.writeFileSync(path.join(OUT, `${id}.svg`), content));
 console.log(`wrote ${Object.keys(A).length} avatars`);

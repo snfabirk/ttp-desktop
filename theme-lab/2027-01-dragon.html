@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dragon Parade - January tiers 20/22/25/30 (Theme Lab)</title>
+<!-- Theme Lab (nicht im Installationspaket): Januar 2027 = Lunar New Year,
+     zweite 4 Stufen. Stufe 30 Animated-Theme "Dragon Parade": naechtliche
+     Altstadtgasse, Laternenketten (Pendel, schwingen, wenn der Drache
+     vorbeizieht), Boellerketten an den Fassaden zuenden ab und zu (Funken,
+     Rauch, rote Papierfetzen), Zuschauer-Silhouetten vorne.
+     Der Tanzdrache (Segmente auf Stangen, Welle wie beim echten Drachentanz)
+     jagt die Perle - die Perle folgt der Maus mit Verzoegerung; ohne Maus
+     wandert sie frei. Easter Egg: 5x auf die Trommel unten links -> der
+     Drache baeumt sich auf, bruellt, goldenes Feuerwerk + Goldregen.
+     Stufe 20 Border "Golden Coil" (vergoldeter Drache windet sich ums Bild,
+     jagt eine Jade-Perle; Hover: schneller, Maul auf, Augen gluehen), Stufe 22 Profilbild "Jade Steed",
+     Stufe 25 Rahmen "Dragon Crest" (vergoldeter Schnitzwerk-Drache auf schwarzem Lack, jagt eine Jade-Perle;
+     Hover: 3D-Neigung, Welle staerker, Maul auf, Augen gluehen). -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #12060a; --panel-bg: rgba(26, 8, 12, .66); --border: #7a2a22;
+    --gold: #f2c35a; --text: #fdf0e0; --text-dim: #dab8a2; --text-faint: #9a7262;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Georgia, serif; color: var(--text); background: #0a0410; }
+  #cv, .layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+  /* Easter-Egg-Feuerwerk liegt ueber der Oberflaeche (nicht klickbar) */
+  #ov { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 6; }
+  body.drum { cursor: pointer; }
+  .flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, rgba(255, 220, 150, .35), rgba(255, 160, 80, .08) 60%, transparent); opacity: 0; transition: opacity .35s; z-index: 1; }
+
+  .nav { position: fixed; top: 18px; left: 24px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 18px; background: var(--panel-bg); backdrop-filter: blur(10px); z-index: 5; }
+  .nav span { padding: 5px 11px; border-radius: 14px; font-family: 'Cinzel', serif; font-size: .78rem; letter-spacing: .5px; color: var(--text-dim); }
+  .nav span.on { background: linear-gradient(180deg, #ffd77a, #e0a43a); color: #3a0c06; }
+  header { position: relative; text-align: center; padding-top: 34px; z-index: 2; pointer-events: none; }
+  h1 { margin: 0; font-family: 'Cinzel', serif; font-weight: 900; font-size: 3rem; letter-spacing: 3px;
+    background: linear-gradient(180deg, #fff0b8 0%, #f2c35a 50%, #c4701e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 16px rgba(255, 90, 40, .45)); }
+  .subtitle { margin: 6px 0 0; color: var(--text-dim); font-style: italic; letter-spacing: 6px; text-transform: uppercase; }
+  .wrap { position: relative; z-index: 2; max-width: 1080px; margin: 30px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; padding: 0 30px; pointer-events: none; }
+  .wrap > * { pointer-events: auto; }
+  .card { background: var(--panel-bg); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255, 200, 120, .1); }
+  .card h3 { margin: 0 0 8px; color: var(--gold); font-family: 'Cinzel', serif; font-size: 1rem; letter-spacing: 1px; }
+  .muted { color: var(--text-dim); font-size: .9rem; }
+  .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(122, 42, 34, .55); font-size: .9rem; }
+  .row:last-child { border-bottom: none; } .xp { color: var(--gold); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .tile { display: flex; flex-direction: column; gap: 6px; } .tile b { font-family: 'Cinzel', serif; color: var(--gold); letter-spacing: 1px; }
+  .tag { display: inline-block; margin-bottom: 8px; padding: 1px 8px; border: 1px dashed var(--text-faint); border-radius: 9px; color: var(--text-faint); font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; background: rgba(20, 6, 10, .55); }
+  .name { font-family: 'Cinzel', serif; font-size: 1.4rem; color: var(--gold); letter-spacing: 1px; }
+  .avatar { display: flex; align-items: center; gap: 22px; }
+
+  /* ----- Stufe 20: Golden Coil - vergoldeter Drache windet sich auf schwarzem
+     Lackring ums Bild und jagt eine Jade-Perle (passend zu "Dragon Crest") ----- */
+  .fcring { --s: 88px; position: relative; width: var(--s); height: var(--s); flex-shrink: 0; margin: 10px 16px 14px 10px; }
+  .fcring img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: block; z-index: 1; }
+  .fcring canvas { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; z-index: 2; pointer-events: none; }
+
+  /* ----- Stufe 25: Dragon Crest - Lackrahmen, ein Drache liegt auf der Oberkante
+     (Kopf rechts jagt die Perle, Schwanz faellt links herab); gleicher Renderer
+     wie der Parade-Drache. Hover: 3D-Neigung, Koerper wellt sich staerker,
+     Maul geht auf, Augen gluehen, Perle leuchtet auf ----- */
+  .crest { position: relative; margin-top: 70px; padding: 46px 22px 20px; border-radius: 14px; transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 170, 80, .16), transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%23e8b64a' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M0 22 C6 14 16 14 22 22 C28 30 38 30 44 22'/%3E%3Cpath d='M0 0 C6 -8 16 -8 22 0 C28 8 38 8 44 0 M0 44 C6 36 16 36 22 44 C28 52 38 52 44 44'/%3E%3Ccircle cx='22' cy='11' r='2.2'/%3E%3Ccircle cx='0' cy='33' r='2.2'/%3E%3Ccircle cx='44' cy='33' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
+      linear-gradient(180deg, #1c1210, #0a0606);
+    box-shadow: inset 0 0 0 2px #e8b64a, inset 0 0 0 5px #120a08, inset 0 0 0 6px rgba(232, 182, 74, .5), 0 14px 34px rgba(0,0,0,.5); }
+  .crest .crest-cv { position: absolute; left: -46px; top: -70px; width: calc(100% + 92px); height: calc(100% + 110px); pointer-events: none; z-index: 3; }
+  .crest > .card { position: relative; z-index: 2; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<canvas id="ov"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="nav"><span class="on">⌂ Overview</span><span>Profile</span><span>Album</span><span>Challenge</span><span>Pass</span><span>Shop</span></div>
+<header><h1>League of Legends</h1><p class="subtitle">Three-Trick-Pony</p></header>
+
+<div class="wrap">
+  <div>
+    <span class="tag">Stufe 30 · Animated Theme „Dragon Parade“</span>
+    <div class="card">
+      <h3>Today</h3>
+      <div class="row"><span>First Win of the Day</span><span class="xp">+400 XP</span></div>
+      <div class="row"><span>Champion of the Day</span><span class="xp">+500 XP</span></div>
+      <div class="row"><span>Team Player</span><span class="xp">+300 XP</span></div>
+    </div>
+    <div class="tiles">
+      <div class="card tile"><b>⚔️ Challenge</b><span class="muted">Day 12 · Mid</span></div>
+      <div class="card tile"><b>🎖️ Pass</b><span class="muted">Tier 30 / 30</span></div>
+    </div>
+    <p class="muted" style="margin-top:14px;font-size:.8rem;text-shadow:0 1px 3px #000">Die Perle folgt deiner Maus, der Drache jagt sie. Easter Egg: 5× auf die Trommel unten links. Maus 5 s aus dem Fenster: Drache fliegt raus, dann Pause.</p>
+  </div>
+  <div>
+    <span class="tag">Stufe 25 · Rahmen „Dragon Crest“ · Stufe 20 · Border „Golden Coil“ · Stufe 22 · Bild „Jade Steed“</span>
+    <div class="crest" id="crest">
+      <canvas class="crest-cv" id="crestCv"></canvas>
+      <div class="card avatar">
+        <div class="fcring" id="fcring">
+          <img src="../public/avatars/avatar-pass-2027-01-jade.svg" alt="">
+          <canvas id="coilCv"></canvas>
+        </div>
+        <div><div class="name">LUCKSHOT</div><div class="muted">Level 30 · 🪙 2,400</div></div>
+      </div>
+      <div class="card" style="margin-top:12px"><h3>About me</h3><span class="muted">Chasing the pearl.</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// Dragon Parade - Canvas-Szene
+// =====================================================================
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const ov = document.getElementById('ov'), og = ov.getContext('2d');
+const bg = document.createElement('canvas'), bgc = bg.getContext('2d');
+const fg = document.createElement('canvas'), fgc = fg.getContext('2d');
+const fgF = document.createElement('canvas'), fgFc = fgF.getContext('2d');
+const drc = document.createElement('canvas'), drx = drc.getContext('2d');
+// Ebenen: Gasse | Szene | Menge hinten | Trommel | Menge vorne | UI | Feuerwerk
+[[bg, 0], [fg, 0], [drc, 0], [fgF, 0]].forEach(([el]) => { el.className = 'layer'; });
+cv.before(bg); cv.after(fg); fg.after(drc); drc.after(fgF);
+let W = 0, H = 0, DPR = 1, S = 1, groundY = 0;
+const TAU = Math.PI * 2;
+let seed = 11; const srnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// weiche Leucht-Sprites (einmal vorgerendert)
+function sprite(r, stops) {
+  const c = document.createElement('canvas'); c.width = c.height = r * 2; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(r, r, 0, r, r, r); stops.forEach(([o, col]) => gr.addColorStop(o, col)); x.fillStyle = gr; x.fillRect(0, 0, r * 2, r * 2); return c;
+}
+const GLOW = sprite(128, [[0, 'rgba(255,190,110,.55)'], [0.35, 'rgba(255,120,60,.18)'], [1, 'rgba(255,90,40,0)']]);
+const GOLDGLOW = sprite(128, [[0, 'rgba(255,240,190,.9)'], [0.25, 'rgba(255,200,90,.35)'], [1, 'rgba(255,160,40,0)']]);
+const SMOKE = sprite(64, [[0, 'rgba(190,160,170,.35)'], [0.6, 'rgba(150,120,140,.12)'], [1, 'rgba(120,100,120,0)']]);
+
+// ---------- Hintergrund (Gasse) ----------
+function roofPath(c, x0, x1, y, h) {
+  const w = x1 - x0;
+  c.beginPath();
+  c.moveTo(x0 - w * 0.08, y - h * 0.15);
+  c.quadraticCurveTo(x0 + w * 0.05, y + h * 0.1, x0 + w * 0.12, y + h * 0.1);
+  c.lineTo(x1 - w * 0.12, y + h * 0.1);
+  c.quadraticCurveTo(x1 - w * 0.05, y + h * 0.1, x1 + w * 0.08, y - h * 0.15);
+  c.lineTo(x1 - w * 0.06, y - h * 0.05);
+  c.lineTo(x1 - w * 0.16, y - h);
+  c.lineTo(x0 + w * 0.16, y - h);
+  c.lineTo(x0 + w * 0.06, y - h * 0.05);
+  c.closePath();
+}
+function buildBG() {
+  bg.width = W * DPR; bg.height = H * DPR; bgc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const c = bgc;
+  // Himmel
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#05040f'); sky.addColorStop(0.35, '#140a24'); sky.addColorStop(0.62, '#3a1024'); sky.addColorStop(0.8, '#2a0c14'); sky.addColorStop(1, '#12060a');
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  seed = 11;
+  c.fillStyle = '#fff';
+  for (let i = 0; i < 90; i++) { c.globalAlpha = 0.2 + srnd() * 0.6; c.beginPath(); c.arc(srnd() * W, srnd() * H * 0.4, 0.5 + srnd() * 1.1, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+  // Stadt-Glow am Horizont
+  const hz = c.createRadialGradient(W * 0.5, H * 0.62, 0, W * 0.5, H * 0.62, W * 0.7);
+  hz.addColorStop(0, 'rgba(255,110,60,.28)'); hz.addColorStop(1, 'rgba(255,110,60,0)');
+  c.fillStyle = hz; c.fillRect(0, 0, W, H);
+  // ferne Silhouette (Daecher, Pagode)
+  c.fillStyle = '#1c0c1e';
+  seed = 3;
+  for (let x = -40 * S; x < W + 60 * S;) {
+    const w = (70 + srnd() * 90) * S, y = H * (0.5 + srnd() * 0.06), h = (16 + srnd() * 10) * S;
+    roofPath(c, x, x + w, y, h); c.fill(); c.fillRect(x + w * 0.1, y, w * 0.8, H * 0.4);
+    x += w * 0.92;
+  }
+  const px = W * 0.66, py = H * 0.5;
+  for (let k = 0; k < 5; k++) { const w = (90 - k * 14) * S, y = py - k * 34 * S; roofPath(c, px - w / 2, px + w / 2, y, 14 * S); c.fill(); c.fillRect(px - w * 0.32, y, w * 0.64, 34 * S); }
+  c.fillRect(px - 2 * S, py - 5 * 34 * S - 26 * S, 4 * S, 30 * S);
+  c.fillStyle = 'rgba(255,170,90,.55)';
+  for (let k = 0; k < 5; k++) c.fillRect(px - 4 * S, py - k * 34 * S + 12 * S, 8 * S, 10 * S);
+  // Ladenhaeuser (vordere Reihe)
+  groundY = H * 0.8;
+  seed = 21;
+  for (let x = -30 * S; x < W + 40 * S;) {
+    const w = (190 + srnd() * 110) * S, h = H * (0.24 + srnd() * 0.12), top = groundY - h;
+    const wall = c.createLinearGradient(0, top, 0, groundY);
+    wall.addColorStop(0, '#2a141c'); wall.addColorStop(1, '#170a10');
+    c.fillStyle = wall; c.fillRect(x, top, w, h);
+    // Obergeschoss: Fenster mit Gitter
+    const nwin = Math.max(2, Math.round(w / (70 * S)));
+    for (let k = 0; k < nwin; k++) {
+      const ww = w / nwin * 0.56, wx = x + (k + 0.22) * w / nwin, wy = top + h * 0.14, wh = h * 0.24;
+      const lit = srnd() < 0.8;
+      c.fillStyle = lit ? (srnd() < 0.5 ? '#ffb45a' : '#ff8a44') : '#2a1a20';
+      c.globalAlpha = lit ? 0.8 : 1; c.fillRect(wx, wy, ww, wh); c.globalAlpha = 1;
+      c.strokeStyle = '#3a1408'; c.lineWidth = 2 * S;
+      c.beginPath(); for (let j = 1; j < 3; j++) { c.moveTo(wx + ww * j / 3, wy); c.lineTo(wx + ww * j / 3, wy + wh); } c.moveTo(wx, wy + wh / 2); c.lineTo(wx + ww, wy + wh / 2); c.stroke();
+      c.strokeRect(wx, wy, ww, wh);
+      if (lit) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; c.drawImage(GLOW, wx + ww / 2 - ww, wy + wh / 2 - ww, ww * 2, ww * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    }
+    // Balkon-Brett + kleines Vordach
+    c.fillStyle = '#120608'; c.fillRect(x, top + h * 0.44, w, 5 * S);
+    c.fillStyle = '#1a1a28'; roofPath(c, x + 4 * S, x + w - 4 * S, top + h * 0.56, 12 * S); c.fill();
+    // Laden unten: warmes Licht
+    const shop = c.createLinearGradient(0, top + h * 0.6, 0, groundY);
+    shop.addColorStop(0, 'rgba(255,150,70,.32)'); shop.addColorStop(1, 'rgba(255,110,50,.1)');
+    c.fillStyle = shop; c.fillRect(x + w * 0.12, top + h * 0.62, w * 0.76, groundY - top - h * 0.62);
+    c.fillStyle = 'rgba(30,10,12,.65)';
+    for (let k = 0; k < 4; k++) c.fillRect(x + w * (0.12 + k * 0.19), top + h * 0.62, 3 * S, groundY - top - h * 0.62);
+    // senkrechtes Schild
+    if (srnd() < 0.75) {
+      const sx = x + w * (0.06 + srnd() * 0.04), sy = top + h * 0.05, sh = h * 0.42, sw = 22 * S;
+      c.fillStyle = srnd() < 0.6 ? '#9a1414' : '#1a2a4a'; c.fillRect(sx, sy, sw, sh);
+      c.strokeStyle = '#e8b64a'; c.lineWidth = 1.6 * S; c.strokeRect(sx + 2 * S, sy + 2 * S, sw - 4 * S, sh - 4 * S);
+      c.fillStyle = '#e8b64a'; for (let k = 0; k < 3; k++) { const yy = sy + sh * (0.2 + k * 0.28); c.fillRect(sx + sw * 0.3, yy, sw * 0.4, 2 * S); c.fillRect(sx + sw * 0.48, yy - 6 * S, 2 * S, 12 * S); }
+    }
+    // Dach
+    c.fillStyle = '#16141f'; roofPath(c, x, x + w, top, 30 * S); c.fill();
+    c.strokeStyle = 'rgba(232,182,74,.55)'; c.lineWidth = 2 * S; c.beginPath(); c.moveTo(x - w * 0.08, top - 30 * S * 0.15); c.quadraticCurveTo(x + w * 0.05, top + 3 * S, x + w * 0.12, top + 3 * S); c.lineTo(x + w * 0.88, top + 3 * S); c.quadraticCurveTo(x + w * 0.95, top + 3 * S, x + w * 1.08, top - 30 * S * 0.15); c.stroke();
+    x += w + (6 + srnd() * 10) * S;
+  }
+  // Strasse
+  const st = c.createLinearGradient(0, groundY, 0, H);
+  st.addColorStop(0, '#3a1a1a'); st.addColorStop(1, '#0e0608');
+  c.fillStyle = st; c.fillRect(0, groundY, W, H - groundY);
+  c.strokeStyle = 'rgba(90,50,50,.45)'; c.lineWidth = 1;
+  for (let i = 0; i < 7; i++) { const y = groundY + (H - groundY) * (i / 7) ** 1.4; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  // nasse Spiegelungen
+  c.globalCompositeOperation = 'lighter';
+  seed = 5;
+  for (let i = 0; i < 26; i++) { const x = srnd() * W, w = (6 + srnd() * 18) * S; const gr = c.createLinearGradient(0, groundY, 0, H); gr.addColorStop(0, 'rgba(255,140,70,.22)'); gr.addColorStop(1, 'rgba(255,140,70,0)'); c.fillStyle = gr; c.fillRect(x, groundY, w, (H - groundY) * (0.4 + srnd() * 0.5)); }
+  c.globalCompositeOperation = 'source-over';
+  buildFG();
+}
+// Zuschauer-Silhouetten (vorne, verdecken die Stangen-Enden)
+function buildFG() {
+  fg.width = fgF.width = W * DPR; fg.height = fgF.height = H * DPR; fgc.setTransform(DPR, 0, 0, DPR, 0, 0); fgFc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  seed = 41;
+  const base = H * 0.965;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let x = -20 * S; x < W + 20 * S; x += (22 + srnd() * 26) * S) {
+      const s = (pass ? 1.15 : 0.9) * (0.85 + srnd() * 0.35) * S, hy = base - (pass ? 54 : 70) * s - srnd() * 10 * S;
+      const c = pass ? fgFc : fgc; // vordere Reihe liegt vor der Trommel
+      c.fillStyle = pass ? '#07030a' : '#12080e';
+      c.beginPath(); c.ellipse(x, hy, 11 * s, 13 * s, 0, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(x - 30 * s, H); c.quadraticCurveTo(x - 28 * s, hy + 18 * s, x, hy + 14 * s); c.quadraticCurveTo(x + 28 * s, hy + 18 * s, x + 30 * s, H); c.fill();
+      if (srnd() < 0.12) { c.beginPath(); c.ellipse(x + 4 * s, hy - 26 * s, 8 * s, 9 * s, 0, 0, TAU); c.fill(); }
+      c.strokeStyle = pass ? 'rgba(255,140,70,.22)' : 'rgba(255,140,70,.14)'; c.lineWidth = 1.4 * S;
+      c.beginPath(); c.ellipse(x, hy, 11 * s, 13 * s, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    }
+  }
+}
+
+// ---------- Laternenketten (Pendel) ----------
+let strings = [];
+function buildStrings() {
+  strings = [
+    { y: H * 0.08, sag: H * 0.07, n: 9, s: 0.75 },
+    { y: H * 0.2, sag: H * 0.06, n: 7, s: 1 },
+    { y: H * 0.03, sag: H * 0.05, n: 12, s: 0.55 }
+  ].map(o => ({ ...o, lan: [...Array(o.n)].map((_, i) => ({ u: (i + 0.5) / o.n, a: rand(-0.05, 0.05), v: 0 })) }));
+}
+const strY = (st, u) => st.y + st.sag * 4 * u * (1 - u);
+function drawLantern(x, y, s, a, t) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  const L = 22 * s * S, r = 17 * s * S;
+  g.strokeStyle = '#2a0a06'; g.lineWidth = 1.5 * S; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, L - r); g.stroke();
+  const cy = L;
+  g.fillStyle = '#e8b64a'; g.fillRect(-r * 0.45, cy - r * 1.08, r * 0.9, r * 0.22); g.fillRect(-r * 0.45, cy + r * 0.88, r * 0.9, r * 0.22);
+  const gr = g.createRadialGradient(-r * 0.2, cy - r * 0.2, r * 0.1, 0, cy, r * 1.1);
+  gr.addColorStop(0, '#ffe2a0'); gr.addColorStop(0.45, '#ff5a30'); gr.addColorStop(1, '#9a0e0e');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(0, cy, r * 1.05, r * 0.95, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(120,10,10,.6)'; g.lineWidth = 1.2 * S;
+  g.beginPath(); g.ellipse(0, cy, r * 0.5, r * 0.93, 0, 0, TAU); g.moveTo(0, cy - r * 0.95); g.lineTo(0, cy + r * 0.95); g.stroke();
+  g.strokeStyle = '#f0c24a'; g.lineWidth = 1.4 * S; g.beginPath();
+  for (let k = -1; k <= 1; k++) { g.moveTo(k * r * 0.2, cy + r * 1.1); g.lineTo(k * r * 0.25 + Math.sin(t * 2 + k) * r * 0.08, cy + r * 1.9); }
+  g.stroke();
+  g.restore();
+  g.globalCompositeOperation = 'lighter';
+  const gx = x + Math.sin(a) * -22 * s * S * -1, gy = y + Math.cos(a) * 22 * s * S, gs = 64 * s * S * (0.95 + 0.05 * Math.sin(t * 3 + x));
+  g.globalAlpha = 0.8; g.drawImage(GLOW, gx - gs, gy - gs, gs * 2, gs * 2); g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+// ---------- Drache ----------
+// Bewegung (Nutzer 2026-12-11): keine Loopings - der Kopf hat einen festen
+// Wenderadius und kreist nie um die Perle (liegt sie zu nah hinter ihm, fliegt
+// er erst weiter und wendet dann im weiten Bogen). Der Koerper folgt exakt der
+// Kopfbahn (64 feine Stuetzpunkte, wie die Taenzer, die dem Vordermann folgen).
+const N = 64;
+let segs = [], head = null, pearl = null, trail = [], side = 1;
+let mouse = { x: 0, y: 0, active: false, last: 0 };
+const R = () => 20 * S; // 20 % duenner (Nutzer 2026-12-11)
+const BODY = () => 640 * S;
+const taper = u => (u < 0.05 ? 0.9 + u * 2 : u > 0.6 ? Math.max(0.3, 1 - (u - 0.6) / 0.4 * 0.7) : 1);
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+function initDragon() {
+  head = { x: W * 0.55, y: H * 0.66, ang: 0 };
+  trail = []; for (let d = 0; d <= BODY() + 40 * S; d += 4 * S) trail.push({ x: head.x - d, y: head.y });
+  segs = [...Array(N)].map(() => ({ x: head.x, y: head.y, px: head.x, py: head.y, vx: 0, vy: 0 }));
+  pearl = { x: W * 0.7, y: H * 0.62 };
+  sampleBody();
+}
+function sampleBody() {
+  const sp = BODY() / (N - 1); let j = 0, acc = 0;
+  for (let i = 0; i < N; i++) {
+    const want = i * sp;
+    while (j < trail.length - 2) { const l = Math.hypot(trail[j + 1].x - trail[j].x, trail[j + 1].y - trail[j].y); if (acc + l >= want) break; acc += l; j++; }
+    const a = trail[j], b = trail[j + 1] || a, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = Math.min(1, Math.max(0, (want - acc) / l));
+    const sg = segs[i]; sg.px = sg.x; sg.py = sg.y; sg.x = lerp(a.x, b.x, k); sg.y = lerp(a.y, b.y, k); sg.vx = sg.x - sg.px; sg.vy = sg.y - sg.py;
+  }
+}
+
+let egg = null; // { t0 } waehrend des Easter Eggs
+// Aus dem Bild: kurze Pause, bevor er wieder hereinkommt (Nutzer 2026-12-11)
+let away = null; // { at, fromRight }
+// Leerlauf wie in der App (Animationen "nur bei Benutzung", 5 s ohne Maus):
+// erst fliegt der Drache aus dem Bild, dann haelt alles an; Maus zurueck -> er kommt wieder.
+const IDLE_MS = 5000;
+let fxMode = 'live'; // live | leaving | asleep
+let lastUse = performance.now(), inside = true;
+window.SLEEP = false;
+let waveBoost = 0, jaw = 0.2;
+// Flugbereich (Nutzer 2026-12-11): nie hoeher als die Fassaden, nie unten aus
+// dem Bild; Neigung hoechstens ~25 Grad, Wenden nur ausserhalb links/rechts.
+const yTop = () => H * 0.585, yBot = () => H * 0.8;
+function respawn(fromRight) {
+  const y = Math.min(yBot() - 20 * S, Math.max(yTop() + 20 * S, pearl.y));
+  head.x = fromRight ? W + 40 * S : -40 * S; head.y = y; head.ang = fromRight ? Math.PI : 0;
+  trail = []; for (let d = 0; d <= BODY() + 40 * S; d += 4 * S) trail.push({ x: head.x + (fromRight ? d : -d), y });
+  segs.forEach(sg => { sg.x = sg.px = head.x; sg.y = sg.py = y; });
+  sampleBody(); sampleBody();
+}
+function updateDragon(dt, t) {
+  const rear = egg && egg.phase === 'rear';
+  const band = { x0: W * 0.08, x1: W * 0.92, y0: yTop() + 25 * S, y1: yBot() - 25 * S };
+  let tx, ty;
+  if (rear) { tx = egg.rx; ty = yTop(); }
+  else if (fxMode === 'leaving') { tx = Math.cos(head.ang) >= 0 ? W + 900 * S : -900 * S; ty = (band.y0 + band.y1) / 2; }
+  else if (mouse.active && performance.now() - mouse.last < 6000) { tx = Math.min(band.x1, Math.max(band.x0, mouse.x)); ty = Math.min(band.y1, Math.max(band.y0, mouse.y)); }
+  else { tx = W * (0.5 + 0.36 * Math.sin(t * 0.13)); ty = (band.y0 + band.y1) / 2 + (band.y1 - band.y0) * 0.45 * Math.sin(t * 0.31 + 1); }
+  const pk = rear ? 0.06 : 0.035;
+  pearl.x += (tx - pearl.x) * pk * dt; pearl.y += (ty - pearl.y) * pk * dt;
+  if (away) { // draussen warten
+    if (fxMode === 'leaving') { away.at = Infinity; return; }
+    if (t >= away.at && fxMode === 'live') { respawn(away.fromRight); away = null; } else return;
+  }
+  const speed = (rear ? 6 : fxMode === 'leaving' ? 5.5 : 4) * S, turn = rear ? 0.04 : 0.02, TILT = rear ? 0.7 : 0.42;
+  const dirR = Math.cos(head.ang) >= 0; // fliegt nach rechts?
+  const base = dirR ? 0 : Math.PI;
+  // gewuenschte Neigung zur Perle (Perle hinter ihm: nur Hoehe angleichen, weiterfliegen)
+  const dx = pearl.x - head.x, dy = pearl.y - head.y, ahead = dirR ? dx > 0 : dx < 0;
+  let tilt = Math.atan2(dy, Math.max(Math.abs(dx), 160 * S)) * (ahead ? 1 : 0.6);
+  tilt = Math.max(-TILT, Math.min(TILT, tilt));
+  // Rand des Bandes: Neigung Richtung Mitte erzwingen
+  if (!rear) { if (head.y < yTop() + 30 * S) tilt = Math.max(tilt, 0.15); if (head.y > yBot() - 30 * S) tilt = Math.min(tilt, -0.15); }
+  const want = dirR ? tilt : Math.PI - tilt;
+  head.ang += Math.max(-turn, Math.min(turn, wrapA(want - head.ang))) * dt;
+  head.x += Math.cos(head.ang) * speed * dt; head.y += Math.sin(head.ang) * speed * dt;
+  head.y = Math.min(yBot() - 21 * S, Math.max(yTop() + 21 * S, head.y)); // Platz fuer das Wippen
+  trail.unshift({ x: head.x, y: head.y });
+  let acc = 0; for (let i = 1; i < trail.length; i++) { acc += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (acc > BODY() + 60 * S) { trail.length = i + 1; break; } }
+  sampleBody();
+  // ganz draussen (Kopf bis Schwanz) und die Perle liegt hinter ihm -> kommt umgedreht zurueck
+  const tail = segs[N - 1];
+  const outR = dirR && tail.x > W + 30 * S, outL = !dirR && tail.x < -30 * S;
+  if (!rear && fxMode === 'leaving' && (outR || outL)) { away = { at: Infinity, fromRight: outR }; return; }
+  if (!rear && outR && pearl.x < head.x) away = { at: t + 1.2 + Math.random() * 1.6, fromRight: true };
+  if (!rear && outL && pearl.x > head.x) away = { at: t + 1.2 + Math.random() * 1.6, fromRight: false };
+  side = dirR ? 1 : -1;
+  waveBoost *= Math.pow(0.97, dt);
+  jaw += ((egg && egg.phase === 'roar' ? 0.75 : 0.16 + 0.1 * Math.sin(t * 2.2)) - jaw) * 0.12 * dt;
+}
+function renderPts(t) {
+  const A = (21 + waveBoost * 9) * S;
+  return segs.map((s, i) => { const u = i / (N - 1); return { x: s.x, y: s.y + A * Math.sin(t * 2.2 - u * 7.5) * (u < 0.04 ? 0.75 : 1), r: R() * taper(u) }; });
+}
+// ===== Drachen-Renderer (Parade + Rahmen "Dragon Crest") =====
+// P: Punkte {x, y, r} vom Kopf (0) zum Schwanz; o: { S, jaw, legs, glow }
+function normals(P, sd = 1) {
+  return P.map((p, i) => {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+    let tx = a.x - b.x, ty = a.y - b.y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; // t = Richtung Kopf
+    return { tx, ty, nx: sd * ty, ny: -sd * tx }; // n = Ruecken (feste Seite)
+  });
+}
+// ruft fn(p, m, u) in festen Abstaenden entlang des Koerpers auf
+function arcWalk(P, Nm, step, start, fn, u0 = 0, u1 = 1) {
+  const D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y));
+  const tot = D[D.length - 1]; let i = 0;
+  for (let s0 = start + u0 * tot; s0 <= u1 * tot; s0 += step) {
+    while (i < P.length - 2 && D[i + 1] < s0) i++;
+    const k = Math.min(1, (s0 - D[i]) / ((D[i + 1] - D[i]) || 1)), a = P[i], b = P[i + 1];
+    fn({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), r: lerp(a.r, b.r, k) }, Nm[i], s0 / tot);
+  }
+}
+const lerp = (a, b, k) => a + (b - a) * k;
+function tubePath(c, P, Nm) {
+  const n = P.length, top = [], bot = [];
+  for (let i = 0; i < n; i++) { const p = P[i], m = Nm[i]; top.push([p.x + m.nx * p.r, p.y + m.ny * p.r]); bot.push([p.x - m.nx * p.r, p.y - m.ny * p.r]); }
+  c.beginPath(); c.moveTo(top[n - 1][0], top[n - 1][1]);
+  for (let i = n - 2; i >= 0; i--) { const a = top[i + 1], b = top[i]; c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  c.lineTo(top[0][0], top[0][1]); c.lineTo(bot[0][0], bot[0][1]);
+  for (let i = 1; i < n; i++) { const a = bot[i - 1], b = bot[i]; c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  c.lineTo(bot[n - 1][0], bot[n - 1][1]); c.closePath();
+}
+function band(c, P, Nm, off, w, col) { // wenige lange Striche statt einem pro Segment (schnell)
+  c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+  const n = P.length, step = 6;
+  for (let i0 = 0; i0 < n - 1; i0 += step) {
+    const i1 = Math.min(n - 1, i0 + step), mid = P[(i0 + i1) >> 1];
+    c.lineWidth = Math.max(0.5, mid.r * w); c.beginPath();
+    for (let i = i0; i <= i1; i++) { const p = P[i], m = Nm[i], x = p.x + m.nx * p.r * off, y = p.y + m.ny * p.r * off; i === i0 ? c.moveTo(x, y) : c.lineTo(x, y); }
+    c.stroke();
+  }
+}
+// Material: rot (Parade) oder vergoldetes Schnitzwerk (Rahmen "Dragon Crest")
+const GOLD_PAL = {"#2a0404": "#2a1804", "#ffe08a": "#fff2c0", "#ff9a2a": "#d8a640", "#ffe58a": "#fff4c8", "#4a0e04": "#3a2206", "#d8261c": "#e8b64a", "#7a0a0a": "#6a4410", "#f0c24a": "#5a3a0a", "#e0401a": "#7a4a10", "rgba(120,30,6,.55)": "rgba(80,48,8,.6)", "#8a1010": "#7a5216", "#c8221a": "#d8a640", "#a86a1a": "#8a6018", "rgba(242,207,134,.4)": "rgba(255,244,200,.35)", "rgba(242,207,134,.85)": "rgba(255,244,200,.8)", "#ff7a1a": "#e8b64a", "#d8261a": "#a8741a", "#6e0808": "#4a300a", "#a8141a": "#8a6018", "#cf2420": "#c08a28", "#ff4a32": "#e8b64a", "rgba(255,200,160,.6)": "rgba(255,252,225,.85)", "#e8be72": "#a87a24", "#fff0c4": "#e8c060", "#a8742e": "#5a3a0a", "rgba(140,84,30,.7)": "rgba(60,36,6,.7)", "rgba(255,140,100,.5)": "rgba(255,245,200,.45)", "rgba(255,90,60,.35)": "rgba(255,225,150,.3)", "rgba(90,0,0,.35)": "rgba(60,34,0,.45)", "rgba(255,212,110,.85)": "rgba(70,42,6,.8)", "#9a0e0e": "#6a4a10", "#ff5a1a": "#c8962e", "#ffd25a": "#fff0b0", "rgba(40,0,0,.6)": "rgba(40,24,0,.6)", "#c08a2a": "#1e6a4a", "#f0c860": "#4ec08a", "#fff4c8": "#c8ffe0", "#3a2406": "#0a2a1c", "rgba(90,60,10,.6)": "rgba(10,50,30,.6)", "#f6eee6": "#fff6d0", "#ffe8b0": "#f0d080", "#f2cf86": "#fff0c0", "#ff8a2a": "#c8962e", "#ff6a44": "#fff0b0", "rgba(255,210,170,.6)": "rgba(255,255,235,.85)", "rgba(255,212,110,.8)": "rgba(80,50,8,.8)", "#fff6b0": "#ffd0b0", "#ffc23a": "#ff4a2a", "#c8620a": "#8a0a0a", "#ffb03a": "#d8a640", "#4a1a04": "#3a2206"};
+let PAL = null; const C = k => (PAL && PAL[k]) || k;
+function finPts(p, m, t, i, k = 1) {
+  const r = p.r, fl = Math.sin(t * 5 + i * 0.8) * 0.12;
+  const at = (up, along) => [p.x + m.nx * r * (0.8 + (up - 0.8) * k) + m.tx * r * along, p.y + m.ny * r * (0.8 + (up - 0.8) * k) + m.ty * r * along];
+  return [at(0.8, 0.6), at(1.55 + fl, 0.15), at(1.12, -0.05), at(1.75 + fl, -0.35), at(1.15, -0.5), at(1.45 + fl, -0.85), at(0.8, -0.65)];
+}
+function drawFins(c, list, t, S) {
+  const path = k => { c.beginPath(); list.forEach(([p, m, u]) => { const q = finPts(p, m, t, u * 24, k); c.moveTo(...q[0]); for (let j = 1; j < q.length; j++) c.lineTo(...q[j]); c.closePath(); }); };
+  c.lineJoin = 'round';
+  path(1); c.fillStyle = C('#e0401a'); c.fill(); c.strokeStyle = C('#4a0e04'); c.lineWidth = 1.1 * S; c.stroke();
+  path(0.72); c.fillStyle = C('#ff9a2a'); c.fill();
+  path(0.42); c.fillStyle = C('#ffe58a'); c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1;
+}
+function drawLeg(c, p, m, t, side, S, ph) {
+  const r = p.r, far = side < 0;
+  const hip = [p.x - m.nx * r * 0.35 + m.tx * r * 0.1 * side, p.y - m.ny * r * 0.35 + m.ty * r * 0.1 * side];
+  const sw = Math.sin(t * 3.2 + ph + (far ? Math.PI : 0));
+  const knee = [hip[0] - m.nx * r * 0.95 - m.tx * r * (0.25 + 0.35 * sw), hip[1] - m.ny * r * 0.95 - m.ty * r * (0.25 + 0.35 * sw)];
+  const foot = [knee[0] - m.nx * r * 0.6 + m.tx * r * (0.45 + 0.2 * sw), knee[1] - m.ny * r * 0.6 + m.ty * r * (0.45 + 0.2 * sw)];
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = C('#2a0404'); c.lineWidth = r * 0.5; c.beginPath(); c.moveTo(...hip); c.lineTo(...knee); c.lineTo(...foot); c.stroke();
+  c.strokeStyle = far ? C('#8a1010') : C('#c8221a'); c.lineWidth = r * 0.37; c.stroke();
+  // Ellbogen-Flamme
+  for (let k = 0; k < 3; k++) { const pts = curvePts(knee[0], knee[1], knee[0] + m.tx * r * (0.5 + k * 0.12) + m.nx * r * (0.1 - k * 0.12), knee[1] + m.ty * r * (0.5 + k * 0.12) + m.ny * r * (0.1 - k * 0.12), 0.05 * r, 5); taperShape(c, pts, r * 0.16, 0.5); c.fillStyle = far ? C('#a86a1a') : (k % 2 ? C('#ffe08a') : C('#ff9a2a')); c.fill(); }
+  c.strokeStyle = far ? C('rgba(242,207,134,.4)') : C('rgba(242,207,134,.85)'); c.lineWidth = r * 0.16; c.beginPath(); c.moveTo(knee[0] + m.tx * r * 0.08, knee[1] + m.ty * r * 0.08); c.lineTo(foot[0] + m.tx * r * 0.08, foot[1] + m.ty * r * 0.08); c.stroke();
+  // Krallen
+  c.strokeStyle = far ? '#b08a3a' : '#fff0c0'; c.lineWidth = 2.6 * S;
+  for (let k = -1; k <= 1; k++) {
+    const a = Math.atan2(-m.ny, -m.nx) + k * 0.5 + 0.4, L = r * 0.55;
+    const ex = foot[0] + Math.cos(a) * L, ey = foot[1] + Math.sin(a) * L;
+    c.beginPath(); c.moveTo(...foot); c.quadraticCurveTo(foot[0] + Math.cos(a - 0.5) * L * 0.8, foot[1] + Math.sin(a - 0.5) * L * 0.8, ex, ey); c.stroke();
+  }
+}
+const TILES = {};
+function bodyTile(gold) { // 1 Einheit = Radius; x = Richtung Schwanz (1 Periode), y = -1 Ruecken .. +1 Bauch
+  const key = gold ? 'g' : 'r'; if (TILES[key]) return TILES[key];
+  PAL = gold ? GOLD_PAL : null;
+  const U = 48, cv2 = document.createElement('canvas'); cv2.width = U; cv2.height = U * 2; const x = cv2.getContext('2d');
+  x.setTransform(U, 0, 0, U, 0, U); // y: -1..1
+  const bandR = (off, w, col) => { x.fillStyle = col; x.fillRect(0, -off - w / 2, 1, w); };
+  bandR(0, 2, C('#6e0808'));
+  bandR(0.28, 0.9, C('#a8141a')); bandR(0.48, 0.56, C('#cf2420')); bandR(0.64, 0.3, C('#ff4a32')); bandR(0.72, 0.12, C('rgba(255,200,160,.6)'));
+  bandR(-0.58, 0.62, C('#e8be72')); bandR(-0.5, 0.28, C('#fff0c4')); bandR(-0.86, 0.2, C('#a8742e'));
+  // weiche Uebergaenge
+  const vg = x.createLinearGradient(0, -1, 0, 1); vg.addColorStop(0, 'rgba(0,0,0,.35)'); vg.addColorStop(0.12, 'rgba(0,0,0,0)'); vg.addColorStop(0.88, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)');
+  x.fillStyle = vg; x.fillRect(0, -1, 1, 2);
+  // Bauchplatten
+  x.strokeStyle = C('rgba(140,84,30,.7)'); x.lineWidth = 0.05;
+  [0.25, 0.75].forEach(px => { x.beginPath(); x.moveTo(px, 0.3); x.quadraticCurveTo(px - 0.12, 0.62, px, 1.0); x.stroke(); });
+  // Schuppen (nahtlos: auch um eine Periode verschoben)
+  [-0.12, 0.18, 0.46, 0.7].forEach((row, ri) => {
+    x.beginPath();
+    [0, 0.5].forEach(c0 => [-1, 0, 1].forEach(sh => { const cx = c0 + (ri % 2 ? 0.25 : 0) + sh, cy = -row; x.moveTo(cx, cy - 0.27); x.arc(cx, cy, 0.27, -Math.PI / 2, Math.PI / 2); }));
+    x.fillStyle = row > 0.6 ? C('rgba(255,140,100,.5)') : C('rgba(255,90,60,.35)'); x.fill();
+    x.strokeStyle = C('rgba(90,0,0,.35)'); x.lineWidth = 0.09; x.stroke();
+    x.strokeStyle = C('rgba(255,212,110,.85)'); x.lineWidth = 0.04; x.stroke();
+  });
+  return (TILES[key] = cv2);
+}
+function drawDragon(c, P, t, o) {
+  PAL = o.gold ? GOLD_PAL : null;
+  const S = o.S, n = P.length, Nm = normals(P, o.side || 1), r0 = Math.max(...P.map(p => p.r));
+  const legIdx = [Math.round(n * 0.2), Math.round(n * 0.58)];
+  // ferne Beine (hinter dem Koerper)
+  if (o.legs) legIdx.forEach((i, k) => drawLeg(c, P[i], Nm[i], t, -1, S, k * 1.7));
+  // Rueckenflossen
+  { const fins = []; arcWalk(P, Nm, r0 * 0.8, r0 * 0.6, (p, m, u) => fins.push([p, m, u]), 0, 0.93); drawFins(c, fins, t, S); }
+  // Schwanzquaste (Flammen)
+  {
+    const p = P[n - 1], q = P[n - 4]; let dx = p.x - q.x, dy = p.y - q.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    for (let layer = 0; layer < 2; layer++) for (let k = -3; k <= 3; k++) {
+      const a = Math.atan2(dy, dx) + k * 0.24 + Math.sin(t * 5 + k) * 0.12, L = P[0].r * (layer ? 1.6 : 2.4) * (1 - Math.abs(k) * 0.12);
+      const ex = p.x + Math.cos(a) * L, ey = p.y + Math.sin(a) * L, w = p.r * (layer ? 0.5 : 0.8);
+      c.fillStyle = layer ? C('#ffe08a') : (k % 2 ? C('#ff7a1a') : C('#d8261a'));
+      c.beginPath(); c.moveTo(p.x - dy * w, p.y + dx * w); c.quadraticCurveTo(p.x + Math.cos(a) * L * 0.6 - dy * w * 1.4, p.y + Math.sin(a) * L * 0.6 + dx * w * 1.4, ex, ey);
+      c.quadraticCurveTo(p.x + Math.cos(a) * L * 0.5, p.y + Math.sin(a) * L * 0.5, p.x + dy * w, p.y - dx * w); c.fill();
+    }
+  }
+  // Koerper: Basis + Schattierung (auf die Roehre geclippt)
+  tubePath(c, P, Nm); c.fillStyle = C('#6e0808'); c.fill();
+  // Koerper-Kacheln (Schattierung + Bauchplatten + Schuppen, vorgerendert)
+  const tile = bodyTile(o.gold), sd = o.side || 1, stp = r0 * 0.9;
+  arcWalk(P, Nm, stp, 0, (p, m) => {
+    c.save(); c.translate(p.x, p.y); c.rotate(Math.atan2(-m.ty, -m.tx)); c.scale(p.r, -sd * p.r);
+    const w = stp / p.r * 1.14; c.drawImage(tile, -w / 2, -1, w, 2); c.restore(); // an der Schwanzspitze gestreckt statt Luecken
+  });
+  // Umriss
+  tubePath(c, P, Nm); c.strokeStyle = C('#2a0404'); c.lineWidth = 2 * S; c.stroke();
+  // Goldringe an den Stangen-Gelenken
+  if (!o.gold) arcWalk(P, Nm, r0 * 2.6, r0 * 1.6, (p, m) => {
+    const a = [p.x + m.nx * p.r * 1.02, p.y + m.ny * p.r * 1.02], b = [p.x - m.nx * p.r * 1.02, p.y - m.ny * p.r * 1.02];
+    c.lineCap = 'butt'; c.strokeStyle = '#3a1a04'; c.lineWidth = 6 * S; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke();
+    const gg = c.createLinearGradient(...a, ...b); gg.addColorStop(0, '#fff2b8'); gg.addColorStop(0.5, '#e8b64a'); gg.addColorStop(1, '#8a5a14');
+    c.strokeStyle = gg; c.lineWidth = 3.6 * S; c.stroke();
+  }, 0, 0.93);
+  // Seidenfransen am Bauch
+  c.strokeStyle = 'rgba(255,236,190,.7)'; c.lineWidth = 1.1 * S; c.lineCap = 'round';
+  c.beginPath();
+  if (!o.gold) arcWalk(P, Nm, r0 * 0.34, 0, (p, m, u) => {
+    const r = p.r, bx = p.x - m.nx * r * 0.98, by = p.y - m.ny * r * 0.98, sw = Math.sin(t * 4 + u * 40) * 3 * S;
+    c.moveTo(bx, by); c.quadraticCurveTo(bx - m.nx * r * 0.3 + sw, by - m.ny * r * 0.3, bx - m.nx * r * 0.55 + sw * 1.5 + m.tx * r * 0.2, by - m.ny * r * 0.55 + m.ty * r * 0.2);
+  }, 0.08, 0.88);
+  c.stroke();
+  // nahe Beine
+  if (o.legs) legIdx.forEach((i, k) => drawLeg(c, P[i], Nm[i], t, 1, S, k * 1.7 + 0.8));
+  drawDragonHead(c, P, t, o);
+}
+function taperShape(c, pts, w0, w1) { // gefuellter, spitz zulaufender Strang entlang pts
+  const L = [], R = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const w = lerp(w0, w1, i / (pts.length - 1)) / 2; L.push([pts[i][0] - ty * w, pts[i][1] + tx * w]); R.push([pts[i][0] + ty * w, pts[i][1] - tx * w]);
+  }
+  c.beginPath(); c.moveTo(...L[0]); L.forEach(q => c.lineTo(...q)); R.reverse().forEach(q => c.lineTo(...q)); c.closePath();
+}
+function curvePts(x0, y0, x1, y1, bend, k = 10, wave = 0, ph = 0) {
+  const out = [], dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  for (let i = 0; i <= k; i++) { const u = i / k, b = Math.sin(u * Math.PI) * bend + Math.sin(u * 6 + ph) * wave * u; out.push([x0 + dx * u + nx * b, y0 + dy * u + ny * b]); }
+  return out;
+}
+function drawDragonHead(c, P, t, o) {
+  const p = P[0], q = P[Math.min(P.length - 1, 4)];
+  const ang = Math.atan2(p.y - q.y, p.x - q.x), s = p.r * 2.3, jaw = o.jaw;
+  c.save(); c.translate(p.x, p.y); c.rotate(ang); if ((o.side || 1) < 0) c.scale(1, -1); c.scale(s, s);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  const lw = 1.7 * o.S / s;
+  const lg = (x0, y0, x1, y1, stops) => { const g0 = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, col]) => g0.addColorStop(k, col)); return g0; };
+  // --- Flammenmaehne (3 Lagen) ---
+  [[C('#9a0e0e'), 1.0, 0.2], [C('#ff5a1a'), 0.85, 0.16], [C('#ffd25a'), 0.6, 0.11]].forEach(([col, len, w], L) => {
+    for (let k = 0; k < 8; k++) {
+      const y0 = -0.78 + k * 0.15, ph = t * 4 + k * 0.9 + L;
+      const pts = curvePts(-0.25, y0, -0.25 - (1.15 + (k % 3) * 0.2) * len, y0 + 0.05 + Math.sin(ph) * 0.1, (k % 2 ? 0.12 : -0.1), 8, 0.05, ph);
+      taperShape(c, pts, w, 0.005); c.fillStyle = col; c.fill();
+      if (L === 0) { c.strokeStyle = C('rgba(40,0,0,.6)'); c.lineWidth = lw * 0.6; c.stroke(); }
+    }
+  });
+  // --- Geweih ---
+  const horn = (x0, y0, x1, y1, bend, w) => { const pts = curvePts(x0, y0, x1, y1, bend, 12); taperShape(c, pts, w, 0.02); c.fillStyle = lg(x0, y0, x1, y1, [[0, C('#c08a2a')], [0.5, C('#f0c860')], [1, C('#fff4c8')]]); c.fill(); c.strokeStyle = C('#3a2406'); c.lineWidth = lw * 0.7; c.stroke(); return pts; };
+  const h1 = horn(0.02, -0.6, -1.05, -1.32, 0.25, 0.17);
+  horn(h1[5][0], h1[5][1], -0.38, -1.62, -0.12, 0.08);
+  horn(h1[8][0], h1[8][1], -0.95, -1.62, -0.1, 0.06);
+  c.strokeStyle = C('rgba(90,60,10,.6)'); c.lineWidth = lw * 0.6; for (let k = 2; k < 11; k += 2) { const [x, y] = h1[k]; c.beginPath(); c.arc(x, y, 0.05, 0, Math.PI); c.stroke(); }
+  // --- Unterkiefer (dreht) ---
+  c.save(); c.translate(0.05, 0.05); c.rotate(jaw);
+  // Bart unter dem Kiefer
+  for (let k = 0; k < 9; k++) {
+    const x = 0.05 + k * 0.1, ph = t * 3.4 + k * 0.7;
+    const pts = curvePts(x, 0.24, x - 0.35 - k * 0.03 + Math.sin(ph) * 0.06, 0.85 - k * 0.025, 0.08, 8, 0.04, ph);
+    taperShape(c, pts, 0.09, 0.01); c.fillStyle = k % 2 ? C('#f6eee6') : C('#ffe8b0'); c.fill();
+  }
+  c.fillStyle = lg(0, 0, 0, 0.32, [[0, C('#d8261c')], [1, C('#7a0a0a')]]); c.strokeStyle = C('#2a0404'); c.lineWidth = lw;
+  c.beginPath(); c.moveTo(-0.1, 0); c.lineTo(1.0, 0.02); c.bezierCurveTo(1.12, 0.06, 1.1, 0.22, 0.95, 0.26); c.bezierCurveTo(0.6, 0.32, 0.2, 0.32, -0.05, 0.26); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = C('#f2cf86'); c.beginPath(); c.moveTo(0.05, 0.2); c.bezierCurveTo(0.4, 0.27, 0.75, 0.26, 0.98, 0.2); c.lineTo(0.95, 0.24); c.bezierCurveTo(0.6, 0.31, 0.2, 0.31, 0.02, 0.25); c.fill();
+  c.fillStyle = '#fffaf0'; c.strokeStyle = '#6a4a3a'; c.lineWidth = lw * 0.4;
+  for (let k = 0; k < 7; k++) { const x = 0.28 + k * 0.1; c.beginPath(); c.moveTo(x, 0.025); c.lineTo(x + 0.035, -0.07); c.lineTo(x + 0.07, 0.025); c.fill(); }
+  c.beginPath(); c.moveTo(0.9, 0.03); c.lineTo(0.95, -0.18); c.lineTo(1.0, 0.03); c.fill(); c.stroke(); // Reisszahn unten
+  c.restore();
+  // --- Rachen + Zunge ---
+  const jx = 0.05 + Math.cos(jaw) * 1.0, jy = 0.05 + Math.sin(jaw) * 1.0;
+  c.fillStyle = lg(0, 0, 1, 0, [[0, '#1a0202'], [1, '#5a0a0a']]); c.beginPath(); c.moveTo(0.0, 0.05); c.lineTo(1.12, -0.02); c.lineTo(jx, jy); c.closePath(); c.fill();
+  { const tw = Math.sin(t * 7) * 0.04, ex = 0.25 + Math.cos(jaw * 0.6) * 0.95, ey = 0.12 + Math.sin(jaw * 0.6) * 0.95 + tw;
+    const pts = curvePts(0.2, 0.1, ex, ey, 0.06, 8); taperShape(c, pts, 0.09, 0.05); c.fillStyle = '#ff5a7a'; c.fill();
+    c.strokeStyle = '#ff5a7a'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + 0.12, ey - 0.05); c.moveTo(ex, ey); c.lineTo(ex + 0.1, ey + 0.07); c.stroke(); }
+  // --- Wangenfaecher (hinten) ---
+  for (let k = 0; k < 5; k++) {
+    const a = Math.PI * (0.78 + k * 0.09) + Math.sin(t * 3 + k) * 0.04, L = 0.55 - Math.abs(k - 2) * 0.06;
+    const pts = curvePts(-0.18, -0.05, -0.18 + Math.cos(a) * L, -0.05 + Math.sin(a) * L, 0.06, 6);
+    taperShape(c, pts, 0.14, 0.01); c.fillStyle = lg(-0.18, -0.05, -0.18 + Math.cos(a) * L, -0.05 + Math.sin(a) * L, [[0, C('#ff8a2a')], [1, C('#ffe58a')]]); c.fill(); c.strokeStyle = C('#4a0e04'); c.lineWidth = lw * 0.6; c.stroke();
+  }
+  // --- Oberkopf + Schnauze ---
+  c.fillStyle = lg(0, -0.95, 0, 0.1, [[0, C('#ff6a44')], [0.45, C('#d8261c')], [1, C('#7a0a0a')]]); c.strokeStyle = C('#2a0404'); c.lineWidth = lw;
+  c.beginPath(); c.moveTo(-0.5, -0.2);
+  c.bezierCurveTo(-0.5, -0.78, 0.15, -0.98, 0.52, -0.7);
+  c.bezierCurveTo(0.7, -0.56, 0.86, -0.5, 1.08, -0.42);
+  c.bezierCurveTo(1.22, -0.5, 1.4, -0.42, 1.38, -0.22);
+  c.bezierCurveTo(1.37, -0.06, 1.28, 0.0, 1.14, -0.01);
+  c.lineTo(0.1, 0.06); c.bezierCurveTo(-0.25, 0.1, -0.5, 0.05, -0.5, -0.2); c.closePath(); c.fill(); c.stroke();
+  // Schnauzen-Grate + Nasenschnoerkel
+  c.strokeStyle = C('#f0c24a'); c.lineWidth = 0.035;
+  for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(0.68 + k * 0.13, -0.6 + k * 0.03, 0.09, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+  c.lineWidth = 0.04; c.beginPath(); c.arc(1.22, -0.28, 0.08, Math.PI * 0.2, Math.PI * 1.7); c.stroke();
+  c.fillStyle = C('#2a0404'); c.beginPath(); c.ellipse(1.28, -0.26, 0.04, 0.025, 0.5, 0, TAU); c.fill();
+  c.strokeStyle = C('rgba(255,210,170,.6)'); c.lineWidth = 0.035; c.beginPath(); c.moveTo(0.3, -0.84); c.bezierCurveTo(0.6, -0.78, 0.85, -0.6, 1.2, -0.5); c.stroke();
+  // Wangen-Schuppen + Spirale
+  c.strokeStyle = C('rgba(255,212,110,.8)'); c.lineWidth = 0.025;
+  for (let k = 0; k < 4; k++) for (let j = 0; j < 2; j++) { c.beginPath(); c.arc(-0.32 + k * 0.13 + j * 0.06, -0.22 + j * 0.12, 0.06, Math.PI * 0.5, Math.PI * 1.5); c.stroke(); }
+  c.lineWidth = 0.045; c.beginPath(); for (let a = 0; a < 10; a += 0.25) { const r = 0.02 + a * 0.016; c.lineTo(0.12 + Math.cos(a) * r, -0.12 + Math.sin(a) * r); } c.stroke();
+  // Oberzaehne + Reisszahn
+  c.fillStyle = '#fffaf0'; c.strokeStyle = '#6a4a3a'; c.lineWidth = lw * 0.4;
+  for (let k = 0; k < 7; k++) { const x = 0.3 + k * 0.1; c.beginPath(); c.moveTo(x, 0.0); c.lineTo(x + 0.035, 0.09); c.lineTo(x + 0.07, 0.0); c.fill(); }
+  c.beginPath(); c.moveTo(1.0, -0.01); c.lineTo(1.05, 0.22); c.lineTo(1.11, -0.01); c.fill(); c.stroke();
+  // --- Stirnjuwel ---
+  c.fillStyle = C('#f0c24a'); c.beginPath(); c.arc(0.16, -0.72, 0.085, 0, TAU); c.fill();
+  c.fillStyle = '#2ad1a0'; c.beginPath(); c.arc(0.16, -0.72, 0.05, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(0.145, -0.735, 0.015, 0, TAU); c.fill();
+  // --- Auge ---
+  c.fillStyle = 'rgba(40,0,0,.55)'; c.beginPath(); c.ellipse(0.44, -0.47, 0.23, 0.18, -0.15, 0, TAU); c.fill();
+  if (o.glow) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = o.glow; c.drawImage(GOLDGLOW, 0.44 - 0.5, -0.47 - 0.5, 1, 1); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  const eg = c.createRadialGradient(0.47, -0.49, 0.01, 0.44, -0.47, 0.18); eg.addColorStop(0, C('#fff6b0')); eg.addColorStop(0.55, C('#ffc23a')); eg.addColorStop(1, C('#c8620a'));
+  c.fillStyle = eg; c.strokeStyle = C('#2a0404'); c.lineWidth = lw; c.beginPath(); c.ellipse(0.44, -0.47, 0.17, 0.13, -0.15, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = '#120202'; c.beginPath(); c.ellipse(0.47, -0.47, 0.028, 0.105, 0, 0, TAU); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(0.51, -0.52, 0.025, 0, TAU); c.fill();
+  // Braue: Flammen-Zacken
+  for (let k = 0; k < 4; k++) {
+    const pts = curvePts(0.62 - k * 0.12, -0.6 - k * 0.02, 0.3 - k * 0.2 + Math.sin(t * 4 + k) * 0.03, -0.86 - k * 0.04, -0.06, 6);
+    taperShape(c, pts, 0.09, 0.01); c.fillStyle = k % 2 ? C('#ffe08a') : C('#ffb03a'); c.fill(); c.strokeStyle = C('#4a1a04'); c.lineWidth = lw * 0.5; c.stroke();
+  }
+  // --- Schnurrhaare (spitz zulaufend, wehend) ---
+  for (let k = 0; k < 2; k++) {
+    const ph = t * 2.4 + k * 1.3, pts = [];
+    for (let i = 0; i <= 16; i++) { const u = i / 16; pts.push([1.2 - u * 2.2 + Math.sin(u * 4 + ph) * 0.06, -0.18 + k * 0.08 + u * (0.55 + k * 0.25) + Math.sin(u * 5 - ph) * 0.18 * u]); }
+    taperShape(c, pts, 0.06, 0.005); c.fillStyle = C('#ffe08a'); c.fill();
+  }
+  c.restore();
+}
+
+function drawPoles(P) {
+  g.lineCap = 'round';
+  const Nm = normals(P, side), r0 = R(); let k = 0;
+  arcWalk(P, Nm, r0 * 2.6, r0 * 1.6, p => {
+    const gr = g.createLinearGradient(p.x - 3 * S, 0, p.x + 3 * S, 0); gr.addColorStop(0, '#3a2410'); gr.addColorStop(0.5, '#8a6034'); gr.addColorStop(1, '#2a1a0c');
+    g.strokeStyle = gr; g.lineWidth = 5 * S; g.beginPath(); g.moveTo(p.x, p.y + p.r * 0.4); g.lineTo(p.x + (k++ % 2 ? 6 : -6) * S, H); g.stroke();
+  }, 0, 0.93);
+  g.strokeStyle = '#6a4a24'; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(pearl.x, pearl.y + 14 * S); g.lineTo(pearl.x - 10 * S, H); g.stroke();
+}
+function drawPearl(t) {
+  const r = 13 * S;
+  g.globalCompositeOperation = 'lighter';
+  const gs = r * (6 + Math.sin(t * 3) * 0.6);
+  g.drawImage(GOLDGLOW, pearl.x - gs, pearl.y - gs, gs * 2, gs * 2);
+  g.globalCompositeOperation = 'source-over';
+  const gr = g.createRadialGradient(pearl.x - r * 0.35, pearl.y - r * 0.35, r * 0.1, pearl.x, pearl.y, r);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#ffe7a0'); gr.addColorStop(1, '#e0901a');
+  g.fillStyle = gr; g.beginPath(); g.arc(pearl.x, pearl.y, r, 0, TAU); g.fill();
+  // Flammenkranz
+  g.strokeStyle = 'rgba(255,170,60,.85)'; g.lineWidth = 2.2 * S; g.lineCap = 'round';
+  for (let k = 0; k < 6; k++) {
+    const a = t * 1.6 + k / 6 * TAU;
+    g.beginPath(); g.arc(pearl.x, pearl.y, r * 1.45, a, a + 0.6); g.stroke();
+  }
+}
+
+// ---------- Partikel: Funken, Rauch, Papierfetzen, Feuerwerk ----------
+const blooms = [];
+const sparks = [], smokes = [], papers = [], shells = [], rings = [];
+function puff(x, y, n = 1, big = 1) { for (let i = 0; i < n; i++) smokes.push({ x: x + rand(-8, 8) * S, y: y + rand(-6, 6) * S, r: rand(14, 26) * S * big, vr: rand(0.25, 0.5) * S, vx: rand(0.1, 0.5) * S, vy: rand(-0.5, -0.15) * S, a: 0.9 }); }
+function spray(x, y, n, col, sp = 3, g0 = 0.06, life = 0.03) {
+  for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(0.4, 1) * sp * S; sparks.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: rand(0.6, 1.4) * life, col: col || (Math.random() < 0.6 ? '#ffd46a' : '#fff2c0'), g: g0 * S, drag: 0.96, glit: Math.random() < 0.3 }); }
+}
+function paper(x, y, n) { for (let i = 0; i < n; i++) papers.push({ x, y, vx: rand(-1.6, 1.6) * S, vy: rand(-3, -0.5) * S, rot: rand(0, TAU), vr: rand(-0.2, 0.2), w: rand(4, 8) * S, h: rand(3, 5) * S, life: 1 }); }
+// Feuerwerk: bunte Palette, mehrere Effekt-Arten, Farbwechsel im Verglimmen
+const FWC = ['#ff3a3a', '#ffd46a', '#5affa0', '#4ab4ff', '#c07aff', '#ff6ad0', '#5affff', '#ff9a2a', '#ffffff', '#b4ff4a'];
+const pickC = () => FWC[Math.floor(Math.random() * FWC.length)];
+const KINDS = ['peony', 'peony', 'chrys', 'ring', 'double', 'willow', 'crackle', 'palm'];
+function launch(x, kind) {
+  const tx = x ?? rand(0.1, 0.9) * W, ty = rand(0.06, 0.32) * H, y0 = H * 0.8;
+  let c1 = pickC(), c2 = pickC(); while (c2 === c1) c2 = pickC();
+  shells.push({ x: tx + rand(-40, 40) * S, y: y0, tx, vy: -Math.sqrt(2 * 0.13 * S * (y0 - ty)), c1, c2, kind: kind || KINDS[Math.floor(Math.random() * KINDS.length)], trail: [] });
+}
+function spark(s, a, v, o) {
+  sparks.push(Object.assign({ fw: true, x: s.x, y: s.y, px: s.x, py: s.y, vx: Math.cos(a) * v * 1.35, vy: Math.sin(a) * v * 1.35, life: 1, decay: rand(0.011, 0.018), col: s.c1, g: 0.05 * S, drag: 0.965, glit: false }, o));
+}
+function burst(s) {
+  const k = s.kind;
+  if (k === 'ring' || k === 'double') {
+    const tilt = rand(0.35, 0.75);
+    for (let i = 0; i < 70; i++) spark(s, i / 70 * TAU, 3.5 * S, { vyMul: tilt, col: s.c1, col2: s.c2 });
+    if (k === 'double') for (let i = 0; i < 50; i++) spark(s, i / 50 * TAU, 2.1 * S, { vyMul: tilt, col: s.c2 });
+  } else if (k === 'willow') {
+    for (let i = 0; i < 110; i++) spark(s, rand(0, TAU), rand(1.6, 4) * S, { col: Math.random() < 0.85 ? '#ffd46a' : '#fff4c8', decay: rand(0.005, 0.008), g: 0.035 * S, drag: 0.975, glit: true });
+  } else if (k === 'palm') {
+    for (let j = 0; j < 7; j++) { const a = -Math.PI / 2 + (j - 3) * 0.45; for (let i = 0; i < 14; i++) spark(s, a + rand(-0.06, 0.06), (1.5 + i * 0.22) * S, { col: s.c1, col2: '#ffd46a', decay: rand(0.008, 0.012), g: 0.045 * S }); }
+  } else if (k === 'crackle') {
+    for (let i = 0; i < 90; i++) spark(s, rand(0, TAU), rand(1, 3.6) * S, { col: '#fff4c8', col2: s.c1, glit: true, decay: rand(0.012, 0.02) });
+  } else if (k === 'chrys') {
+    for (let i = 0; i < 90; i++) spark(s, i / 90 * TAU + rand(0, 0.05), rand(2.6, 4) * S, { col: s.c1, col2: s.c2 });
+    for (let i = 0; i < 30; i++) spark(s, rand(0, TAU), rand(0.5, 1.4) * S, { col: '#ffffff', decay: rand(0.02, 0.03) });
+  } else {
+    for (let i = 0; i < 90; i++) spark(s, i / 90 * TAU + rand(0, 0.05), rand(1, 4) * S, { col: Math.random() < 0.8 ? s.c1 : s.c2 });
+  }
+  sparks.forEach(p => { if (p.vyMul) { p.vy *= p.vyMul; p.vyMul = 0; } });
+  blooms.push({ x: s.x, y: s.y, r: 50 * S, a: 1 });
+  flash(0.5);
+}
+function flash(o) { const f = document.getElementById('flash'); f.style.opacity = o; clearTimeout(flash.t); flash.t = setTimeout(() => { f.style.opacity = 0; }, 140); }
+
+// Boellerketten an den Fassaden
+let crackers = [];
+function buildCrackers() {
+  crackers = [0.03, 0.97].map(fx => ({ x: W * fx, y0: H * 0.3, n: 18, popped: 0, active: false, next: 0, fade: 1 }));
+  crackers[0].next = performance.now() + 4000; crackers[1].next = performance.now() + 11000;
+}
+function drawCrackers(now, dt) {
+  crackers.forEach(c => {
+    if (fxMode !== 'live' && c.active) { c.active = false; c.fade = 0; c.next = now + rand(2000, 5000); }
+    if (!c.active && now > c.next && c.fade >= 1 && fxMode === 'live') { c.active = true; c.popped = 0; c.acc = 0; }
+    if (c.active) {
+      c.acc += dt * 0.32;
+      while (c.acc >= 1 && c.popped < c.n) {
+        c.acc -= 1; const i = c.n - 1 - c.popped, y = c.y0 + i * 9.5 * S + 18 * S, x = c.x + (i % 2 ? 5 : -5) * S;
+        spray(x, y, 9, null, 3.2, 0.08, 0.05); puff(x, y, 1, 0.8); paper(x, y, 2); c.popped++;
+        if (Math.random() < 0.5) flash(0.18);
+      }
+      if (c.popped >= c.n) { c.active = false; c.fade = 0; c.next = now + rand(9000, 15000); }
+    }
+    if (c.fade < 1) { c.fade = Math.min(1, c.fade + 0.004 * dt); if (c.fade >= 1) c.popped = 0; }
+    // Schnur + Knoten oben
+    g.strokeStyle = '#3a1a06'; g.lineWidth = 2 * S; g.beginPath(); g.moveTo(c.x, c.y0 - 20 * S); g.lineTo(c.x, c.y0 + (c.n * 9.5 + 18) * S); g.stroke();
+    g.fillStyle = '#d8262a'; g.save(); g.translate(c.x, c.y0 - 10 * S); g.rotate(Math.PI / 4); g.fillRect(-8 * S, -8 * S, 16 * S, 16 * S); g.strokeStyle = '#e8b64a'; g.lineWidth = 1.5 * S; g.strokeRect(-6 * S, -6 * S, 12 * S, 12 * S); g.restore();
+    const shown = c.active ? c.n - c.popped : (c.fade < 1 ? c.n : c.n);
+    g.globalAlpha = c.fade < 1 ? c.fade : 1;
+    for (let i = 0; i < shown; i++) {
+      const y = c.y0 + i * 9.5 * S + 18 * S, x = c.x + (i % 2 ? 5 : -5) * S;
+      g.save(); g.translate(x, y); g.rotate(i % 2 ? -0.5 : 0.5);
+      g.fillStyle = '#a8120e'; g.fillRect(-3 * S, -8 * S, 6 * S, 16 * S); g.fillStyle = '#ff4a36'; g.fillRect(-1.6 * S, -8 * S, 2.2 * S, 16 * S); g.fillStyle = '#e8b64a'; g.fillRect(-3 * S, -8 * S, 6 * S, 2 * S); g.fillRect(-3 * S, 6 * S, 6 * S, 2 * S);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    if (c.active && c.popped < c.n) { // Funke an der Lunte
+      const i = c.n - 1 - c.popped, y = c.y0 + i * 9.5 * S + 26 * S;
+      g.globalCompositeOperation = 'lighter'; const gs = 26 * S; g.drawImage(GOLDGLOW, c.x - gs, y - gs, gs * 2, gs * 2); g.globalCompositeOperation = 'source-over';
+    }
+  });
+}
+
+// Trommel (Easter Egg)
+const drum = { hits: 0, last: 0, pulse: 0 };
+const drumPos = () => ({ x: W * 0.07, y: H * 0.875, r: 44 * S });
+function drawDrum(t, c) {
+  const d = drumPos(), r = d.r * (1 + drum.pulse * 0.06);
+  c.save(); c.translate(d.x, d.y);
+  // Staender
+  c.strokeStyle = '#2a1208'; c.lineWidth = 5 * S; c.beginPath(); c.moveTo(-r * 0.8, r * 1.3); c.lineTo(-r * 0.5, 0); c.moveTo(r * 0.8, r * 1.3); c.lineTo(r * 0.5, 0); c.stroke();
+  // Korpus
+  const gr = c.createLinearGradient(-r, 0, r, 0); gr.addColorStop(0, '#6a0a0a'); gr.addColorStop(0.45, '#d0261e'); gr.addColorStop(1, '#5a0808');
+  c.fillStyle = gr; c.beginPath(); c.moveTo(-r, -r * 0.2); c.bezierCurveTo(-r * 1.12, r * 0.2, -r * 1.12, r * 0.6, -r, r * 0.9); c.lineTo(r, r * 0.9); c.bezierCurveTo(r * 1.12, r * 0.6, r * 1.12, r * 0.2, r, -r * 0.2); c.closePath(); c.fill();
+  c.fillStyle = '#f0c24a'; for (let k = 0; k < 9; k++) { const x = -r * 0.9 + k * r * 0.225; c.beginPath(); c.arc(x, -r * 0.08, 2.2 * S, 0, TAU); c.arc(x, r * 0.8, 2.2 * S, 0, TAU); c.fill(); }
+  // Fell
+  c.fillStyle = '#efe0c4'; c.strokeStyle = '#3a1a06'; c.lineWidth = 2 * S; c.beginPath(); c.ellipse(0, -r * 0.2, r, r * 0.32, 0, 0, TAU); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(200,40,30,.6)'; c.lineWidth = 2 * S; c.beginPath(); c.ellipse(0, -r * 0.2, r * 0.5, r * 0.16, 0, 0, TAU); c.stroke();
+  if (drum.pulse > 0.02) { c.strokeStyle = `rgba(255,230,170,${drum.pulse})`; c.lineWidth = 2.5 * S; c.beginPath(); c.ellipse(0, -r * 0.2, r * (1.1 + (1 - drum.pulse) * 0.8), r * 0.32 * (1.1 + (1 - drum.pulse) * 0.8), 0, 0, TAU); c.stroke(); }
+  // Schlegel
+  const k = drum.pulse * 0.5;
+  c.strokeStyle = '#8a5a2a'; c.lineWidth = 4 * S; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(r * 0.9, -r * 1.2 + k * r); c.lineTo(r * 0.25, -r * 0.35); c.stroke();
+  c.fillStyle = '#d8262a'; c.beginPath(); c.arc(r * 0.25, -r * 0.35, 5 * S, 0, TAU); c.fill();
+  c.restore();
+}
+
+// ---------- Easter Egg ----------
+function startEgg(now) {
+  egg = { t0: now, phase: 'rear', rx: Math.min(W * 0.85, Math.max(W * 0.15, head.x)) };
+  waveBoost = 1.2;
+}
+function updateEgg(now) {
+  if (!egg) return;
+  const e = now - egg.t0;
+  if (egg.phase === 'rear' && (e > 1600 || head.y <= yTop() + 4 * S)) {
+    egg.phase = 'roar'; egg.t1 = now;
+    rings.push({ x: head.x, y: head.y, r: 10 * S, a: 1 }); rings.push({ x: head.x, y: head.y, r: 0, a: 0.7, slow: true });
+    flash(0.9);
+    strings.forEach(st => st.lan.forEach(l => { l.v += rand(-0.08, 0.08); }));
+    // 3 Wellen: Faecher, Doppelschuesse, Finale
+    for (let i = 0; i < 12; i++) setTimeout(() => launch(W * (0.08 + i / 11 * 0.84)), i * 140 + rand(0, 60));
+    for (let i = 0; i < 6; i++) setTimeout(() => { launch(W * rand(0.1, 0.45)); launch(W * rand(0.55, 0.9)); }, 2000 + i * 300);
+    for (let i = 0; i < 22; i++) setTimeout(() => launch(W * rand(0.06, 0.94), i > 16 ? 'willow' : null), 4200 + i * 75);
+    crackers.forEach(c => { if (!c.active) { c.fade = 1; c.next = 0; } });
+  }
+  if (egg.phase === 'roar' && now - egg.t1 > 1300) { egg.phase = 'rain'; egg.t2 = now; }
+  if (egg.phase === 'rain') {
+    if (now - egg.t2 < 5200) for (let i = 0; i < 4; i++) sparks.push({ x: rand(0, W), y: rand(-20, H * 0.25), px: 0, py: 0, vx: rand(-0.3, 0.3) * S, vy: rand(0.5, 1.4) * S, life: 1, decay: rand(0.004, 0.008), col: Math.random() < 0.5 ? '#ffd46a' : pickC(), g: 0.006 * S, drag: 0.995, glit: true, rain: true });
+    if (now - egg.t2 > 6500) egg = null;
+  }
+}
+
+// ---------- Hauptschleife ----------
+let last = performance.now();
+function setSleep(on) {
+  window.SLEEP = on; document.documentElement.classList.toggle('fx-paused', on);
+  (document.getAnimations ? document.getAnimations() : []).forEach(a => {
+    if (!a.effect || a.effect.getTiming().iterations !== Infinity) return;
+    if (on && a.playState === 'running') { a.pause(); a.__held = true; } else if (!on && a.__held) { a.play(); a.__held = false; }
+  });
+}
+function frame(now) {
+  const active = inside || now - lastUse < IDLE_MS;
+  if (!active && fxMode === 'live' && !egg) fxMode = 'leaving';
+  if (active && fxMode === 'leaving' && !(away && away.at === Infinity)) fxMode = 'live'; // dreht wieder um
+  // Schlafen erst, wenn der Drache draussen ist UND alle Papierfetzen/Funken/Rauch verblasst sind
+  if (fxMode === 'leaving' && away && away.at === Infinity && !papers.length && !smokes.length && !sparks.length && !shells.length) fxMode = 'asleep';
+  if (active && (fxMode === 'asleep' || (fxMode === 'leaving' && away && away.at === Infinity))) {
+    fxMode = 'live'; setSleep(false);
+    // kommt von der Seite, die weiter vom Mauszeiger weg ist -> fliegt dir entgegen
+    away = { at: now / 1000 + 0.3, fromRight: mouse.x < W / 2 };
+    pearl.x = away.fromRight ? W * 0.75 : W * 0.25; pearl.y = (yTop() + yBot()) / 2;
+  }
+  if (fxMode === 'asleep') { if (!window.SLEEP) setSleep(true); last = now; requestAnimationFrame(frame); return; }
+  const dt = Math.min(3, (now - last) / 16.667); last = now; const t = now / 1000;
+  updateDragon(dt, t); updateEgg(now);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, W, H);
+  // ferner Laternenstrang (hinter dem Drachen)
+  const P = renderPts(t);
+  [2, 0].forEach(k => drawString(strings[k], P, dt, t));
+  // Rauch hinter der Parade
+  drawSmoke(dt);
+  drawPoles(P);
+  drawPearl(t);
+  drawDragon(g, P, t, { S, jaw, side, legs: true, glow: 0.55 + (egg && egg.phase === 'roar' ? 0.45 : 0) });
+  drawCrackers(now, dt);
+  drawString(strings[1], P, dt, t);
+  drawParticles(dt);
+  drum.pulse *= Math.pow(0.9, dt);
+  { const d = drumPos(); drx.setTransform(DPR, 0, 0, DPR, 0, 0); drx.clearRect(d.x - d.r * 2, d.y - d.r * 2.2, d.r * 4, d.r * 4.4); drawDrum(t, drx); }
+  requestAnimationFrame(frame);
+}
+function drawString(st, P, dt, t) {
+  g.strokeStyle = 'rgba(40,10,6,.9)'; g.lineWidth = 1.6 * S; g.beginPath();
+  for (let u = 0; u <= 1.001; u += 0.05) { const x = -40 * S + u * (W + 80 * S), y = strY(st, u); u ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  st.lan.forEach(l => {
+    const x = -40 * S + l.u * (W + 80 * S), y = strY(st, l.u);
+    // Pendel + Anstoss durch den Drachen
+    let push = 0;
+    for (let i = 0; i < N; i += 6) { const s = segs[i], d = Math.hypot(s.x - x, P[i].y - (y + 30 * S)); if (d < 110 * S) push += s.vx * (1 - d / (110 * S)) * 0.0025 / S; }
+    l.v += (-0.0035 * l.a + push * st.s) * dt + Math.sin(t * 0.7 + l.u * 9) * 0.00005; l.v *= Math.pow(0.985, dt); l.a += l.v * dt;
+    l.a = Math.max(-0.9, Math.min(0.9, l.a));
+    drawLantern(x, y, st.s, l.a, t);
+  });
+}
+function drawSmoke(dt) {
+  for (let i = smokes.length - 1; i >= 0; i--) {
+    const s = smokes[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; s.a -= 0.0035 * dt;
+    if (fxMode !== 'live') s.a -= 0.02 * dt;
+    if (s.a <= 0) { smokes.splice(i, 1); continue; }
+    g.globalAlpha = s.a; g.drawImage(SMOKE, s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+  }
+  g.globalAlpha = 1;
+}
+function drawParticles(dt) {
+  const ovOn = shells.length || blooms.length || sparks.some(p => p.fw || p.rain);
+  if (ovOn || ov.dataset.dirty) { og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, W, H); ov.dataset.dirty = ovOn ? '1' : ''; }
+  ov.style.display = ovOn ? '' : 'none';
+  og.globalCompositeOperation = 'lighter'; og.lineCap = 'round';
+  // Raketen (Overlay)
+  g.globalCompositeOperation = 'lighter';
+  for (let i = shells.length - 1; i >= 0; i--) {
+    const s = shells[i]; s.trail.push([s.x, s.y]); if (s.trail.length > 12) s.trail.shift();
+    s.y += s.vy * dt; s.vy += 0.13 * S * dt; s.x += (s.tx - s.x) * 0.02 * dt;
+    og.strokeStyle = 'rgba(255,200,140,.55)'; og.lineWidth = 2 * S; og.beginPath(); s.trail.forEach(([x, y], k) => (k ? og.lineTo(x, y) : og.moveTo(x, y))); og.stroke();
+    if (s.vy >= -0.4 * S) { burst(s); shells.splice(i, 1); }
+  }
+  g.lineCap = 'round';
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.px = p.x; p.py = p.y;
+    p.vx *= Math.pow(p.drag, dt); p.vy = p.vy * Math.pow(p.drag, dt) + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= (p.decay + (fxMode !== 'live' ? 0.03 : 0)) * dt;
+    if (p.life <= 0 || p.y > H + 20) { sparks.splice(i, 1); continue; }
+    const a = p.glit ? (Math.random() < 0.55 ? p.life : 0.15) : p.life;
+    const X = p.fw || p.rain ? og : g, col = p.col2 && p.life < 0.5 ? p.col2 : p.col;
+    X.globalAlpha = Math.max(0, a); X.strokeStyle = col;
+    if (p.fw) {
+      (p.tr = p.tr || []).push([p.x, p.y]); if (p.tr.length > 7) p.tr.shift();
+      X.lineWidth = 2.6 * S; X.beginPath(); p.tr.forEach(([x, y], k) => (k ? X.lineTo(x, y) : X.moveTo(x, y))); X.stroke();
+      X.fillStyle = col; X.beginPath(); X.arc(p.x, p.y, 2.2 * S, 0, TAU); X.fill();
+      X.globalAlpha = Math.max(0, a) * 0.25; X.beginPath(); X.arc(p.x, p.y, 6 * S, 0, TAU); X.fill();
+    } else {
+      X.lineWidth = (p.rain ? 1.6 : 2.2) * S; X.beginPath(); X.moveTo(p.px, p.py - (p.rain ? 4 * S : 0)); X.lineTo(p.x, p.y); X.stroke();
+    }
+  }
+  g.globalAlpha = 1; og.globalAlpha = 1;
+  // Lichtblitz jeder Explosion
+  for (let i = blooms.length - 1; i >= 0; i--) {
+    const b = blooms[i]; b.r += 9 * S * dt; b.a -= 0.05 * dt;
+    if (b.a <= 0) { blooms.splice(i, 1); continue; }
+    og.globalAlpha = b.a; og.drawImage(GOLDGLOW, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+  }
+  og.globalAlpha = 1;
+  // Bruell-Ringe
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i]; r.r += (r.slow ? 6 : 14) * S * dt; r.a -= (r.slow ? 0.012 : 0.025) * dt;
+    if (r.a <= 0) { rings.splice(i, 1); continue; }
+    g.strokeStyle = `rgba(255,214,120,${r.a})`; g.lineWidth = (r.slow ? 10 : 4) * S; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
+  }
+  g.globalCompositeOperation = 'source-over';
+  // rote Papierfetzen
+  for (let i = papers.length - 1; i >= 0; i--) {
+    const p = papers[i]; p.vy += 0.05 * S * dt; p.vy = Math.min(p.vy, 1.2 * S); p.vx *= Math.pow(0.98, dt); p.x += (p.vx + Math.sin(p.rot * 2) * 0.4 * S) * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    if (p.y > H * 0.95) p.life -= 0.02 * dt;
+    if (fxMode !== 'live') p.life -= 0.025 * dt;
+    if (p.life <= 0) { papers.splice(i, 1); continue; }
+    g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.abs(Math.cos(p.rot * 1.7)) + 0.15); g.globalAlpha = p.life; g.fillStyle = '#d8262a'; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+  }
+  g.globalAlpha = 1;
+}
+
+function resize() {
+  DPR = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; S = Math.max(0.6, Math.min(1.4, Math.min(W / 1600, H / 900)));
+  cv.width = ov.width = drc.width = W * DPR; cv.height = ov.height = drc.height = H * DPR;
+  buildBG(); buildStrings(); buildCrackers();
+  if (!segs.length) initDragon();
+}
+resize(); addEventListener('resize', resize);
+requestAnimationFrame(frame);
+
+const use = () => { lastUse = performance.now(); inside = true; };
+['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, use, { passive: true }));
+document.documentElement.addEventListener('mouseleave', () => { inside = false; lastUse = performance.now(); });
+document.documentElement.addEventListener('mouseenter', use);
+addEventListener('blur', () => { inside = false; });
+addEventListener('pointermove', e => { use(); mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; mouse.last = performance.now();
+  const d = drumPos(); document.body.classList.toggle('drum', Math.hypot(e.clientX - d.x, e.clientY - d.y + d.r * 0.2) < d.r * 1.1); });
+document.addEventListener('pointerleave', () => { mouse.active = false; });
+document.documentElement.addEventListener('mouseleave', () => { mouse.active = false; });
+addEventListener('pointerdown', e => {
+  const d = drumPos();
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y + d.r * 0.2) > d.r * 1.1) return;
+  const now = performance.now();
+  drum.pulse = 1; waveBoost = Math.min(1.2, waveBoost + 0.35);
+  strings.forEach(st => st.lan.forEach(l => { l.v += rand(-0.01, 0.01); }));
+  if (egg) return;
+  if (now - drum.last > 2500) drum.hits = 0;
+  drum.last = now;
+  if (++drum.hits >= 5) { drum.hits = 0; startEgg(now); }
+});
+window.ttpEgg = () => startEgg(performance.now()); // fuer Tests
+
+// =====================================================================
+// Stufe 20: Golden Coil (Profilbild-Ring)
+// =====================================================================
+(function () {
+  const box = document.getElementById('fcring'), cvc = document.getElementById('coilCv'), c = cvc.getContext('2d');
+  let sz = 0, dpr = 1, hover = 0, rot = -1.2, last = performance.now();
+  function fit() { dpr = Math.min(3, (devicePixelRatio || 1) * 1.5); sz = cvc.clientWidth; cvc.width = cvc.height = sz * dpr; }
+  new ResizeObserver(fit).observe(cvc); fit();
+  function draw(now) {
+    if (window.SLEEP) { requestAnimationFrame(draw); return; }
+    const t = now / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    hover += ((box.matches(':hover') ? 1 : 0) - hover) * 0.08;
+    rot += dt * (0.12 + hover * 0.55);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, sz, sz);
+    const cx = sz / 2, cy = sz / 2, Rr = sz * 0.355, k = sz / 141;
+    // Lackring mit Goldkanten + Wolkenmuster
+    c.lineWidth = 8 * k; c.strokeStyle = '#120a08'; c.beginPath(); c.arc(cx, cy, Rr, 0, TAU); c.stroke();
+    c.strokeStyle = '#e8b64a'; c.lineWidth = 1.4 * k; c.beginPath(); c.arc(cx, cy, Rr + 4.3 * k, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, Rr - 4.3 * k, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(232,182,74,.45)'; c.lineWidth = 0.9 * k;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = cx + Math.cos(a) * Rr, y = cy + Math.sin(a) * Rr; c.beginPath(); c.arc(x, y, 1.8 * k, a, a + Math.PI * 1.5); c.stroke(); }
+    // Drache: Kopf vorne (im Uhrzeigersinn), Koerper ueber ~290 Grad dahinter
+    const n = 48, span = 5.0, P = [];
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), a = rot - u * span, w = Math.sin(u * 10 - t * 3) * (1.2 + hover * 1.3) * k;
+      P.push({ x: cx + Math.cos(a) * (Rr + w), y: cy + Math.sin(a) * (Rr + w), r: 6.4 * k * (u < 0.05 ? 0.9 + u * 2 : u > 0.55 ? Math.max(0.3, 1 - (u - 0.55) / 0.45 * 0.7) : 1) });
+    }
+    // Jade-Perle vor dem Kopf
+    const pa = rot + 0.55, px = cx + Math.cos(pa) * (Rr + 3 * k), py = cy + Math.sin(pa) * (Rr + 3 * k), pr = 4.6 * k;
+    c.globalCompositeOperation = 'lighter'; const gs = pr * (4 + hover * 3); c.globalAlpha = 0.55 + hover * 0.45; c.drawImage(GOLDGLOW, px - gs, py - gs, gs * 2, gs * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    const pg = c.createRadialGradient(px - pr * 0.35, py - pr * 0.35, 0.5, px, py, pr); pg.addColorStop(0, '#eafff5'); pg.addColorStop(0.45, '#5ed6a4'); pg.addColorStop(1, '#0b5a3c');
+    c.fillStyle = pg; c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+    drawDragon(c, P, t, { gold: true, S: 0.32 * k, side: 1, jaw: 0.1 + hover * 0.42 + Math.sin(t * 2) * 0.04, legs: true, glow: 0.3 + hover * 0.7 });
+    // Glanzlauf
+    c.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < 2; j++) { const u = (t * 0.4 + j * 0.5) % 1, q = P[Math.min(n - 1, Math.floor(u * n))], g2 = q.r * (1.8 + hover); c.globalAlpha = 0.35 + hover * 0.5; c.drawImage(GOLDGLOW, q.x - g2, q.y - g2, g2 * 2, g2 * 2); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+// =====================================================================
+// Stufe 25: Dragon Crest
+// =====================================================================
+(function () {
+  const box = document.getElementById('crest'), cvc = document.getElementById('crestCv'), c = cvc.getContext('2d');
+  let cw = 0, ch = 0, dpr = 1, hover = 0, hoverT = 0;
+  const L = 46, T = 70; // Rahmen-Ecke im Canvas
+  function fit() { dpr = Math.min(2, devicePixelRatio || 1); cw = cvc.clientWidth; ch = cvc.clientHeight; cvc.width = cw * dpr; cvc.height = ch * dpr; }
+  new ResizeObserver(fit).observe(cvc); fit();
+  // Pfad: Oberkante (rechts -> links), Ecke, linke Kante herab
+  function pathPts(t, amp) {
+    const fw = cw - 92, xH = L + fw - 96, xL = L + 38, rC = 38, down = 96;
+    const segs = [{ len: xH - xL }, { len: Math.PI / 2 * rC }, { len: down }], total = segs.reduce((a, b) => a + b.len, 0);
+    const n = 60, sp = total / (n - 1), out = [];
+    for (let i = 0; i < n; i++) {
+      let d = i * sp, x, y, nx, ny;
+      if (d <= segs[0].len) { x = xH - d; y = T + 2; nx = 0; ny = -1; }
+      else if ((d -= segs[0].len) <= segs[1].len) { const a = -Math.PI / 2 - d / rC; x = xL + Math.cos(a) * rC; y = T + rC + Math.sin(a) * rC; nx = Math.cos(a); ny = Math.sin(a); }
+      else { d -= segs[1].len; x = L + 0; y = T + rC + d; nx = -1; ny = 0; }
+      const u = i / (n - 1), w = amp * Math.sin(u * 12 - t * 2.4) * (0.4 + u * 0.6);
+      out.push({ x: x + nx * w, y: y + ny * w, r: 14 * (u < 0.1 ? 0.92 + u : u > 0.55 ? Math.max(0.3, 1 - (u - 0.55) / 0.45 * 0.7) : 1) });
+    }
+    return out;
+  }
+  function draw(now) {
+    if (window.SLEEP) { requestAnimationFrame(draw); return; }
+    const t = now / 1000;
+    hover += ((box.matches(':hover') ? 1 : 0) - hover) * 0.08;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, ch);
+    const P = pathPts(t, 2.5 + hover * 5);
+    // Perle vor dem Kopf
+    const px = P[0].x + 62 + Math.sin(t * 1.3) * 4, py = P[0].y - 22 + Math.cos(t * 1.1) * 4, pr = 8;
+    c.globalCompositeOperation = 'lighter'; const gs = pr * (4.5 + hover * 3); c.globalAlpha = 0.6 + hover * 0.4; c.drawImage(GOLDGLOW, px - gs, py - gs, gs * 2, gs * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    const pg = c.createRadialGradient(px - pr * 0.35, py - pr * 0.35, 1, px, py, pr); pg.addColorStop(0, '#eafff5'); pg.addColorStop(0.45, '#5ed6a4'); pg.addColorStop(1, '#0b5a3c');
+    c.fillStyle = pg; c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(255,170,60,.8)'; c.lineWidth = 1.5; for (let k = 0; k < 5; k++) { const a = t * 1.8 + k / 5 * TAU; c.beginPath(); c.arc(px, py, pr * 1.5, a, a + 0.6); c.stroke(); }
+    // Goldwolken in den Ecken
+    [[L + 20, T + 60, 1, 0], [cw - 40, ch - 46, 0.9, 1], [cw - 30, T + 40, 0.7, 2]].forEach(([x, y, k, i]) => {
+      c.save(); c.translate(x + Math.sin(t * 0.6 + i) * 3, y); c.scale(k, k);
+      c.strokeStyle = 'rgba(232,182,74,.55)'; c.lineWidth = 2; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(-30, 8); c.bezierCurveTo(-36, -4, -22, -14, -14, -6); c.bezierCurveTo(-14, -20, 4, -22, 6, -10); c.bezierCurveTo(14, -18, 30, -12, 24, 2); c.bezierCurveTo(34, 2, 36, 14, 26, 14); c.lineTo(-24, 14); c.bezierCurveTo(-32, 14, -34, 8, -30, 8); c.stroke();
+      c.beginPath(); c.arc(-4, 4, 5, Math.PI, Math.PI * 2.6); c.stroke(); c.restore();
+    });
+    drawDragon(c, P, t, { gold: true, S: 0.7, side: 1, jaw: 0.1 + hover * 0.42 + Math.sin(t * 2) * 0.04, legs: true, glow: 0.3 + hover * 0.7 });
+    // Glanzlauf ueber den Koerper (staerker bei Hover)
+    c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 2; k++) {
+      const u = ((t * 0.35 + k * 0.5) % 1), i = Math.min(P.length - 1, Math.floor(u * P.length)), q = P[i], gs2 = q.r * (1.6 + hover);
+      c.globalAlpha = 0.35 + hover * 0.5; c.drawImage(GOLDGLOW, q.x - gs2, q.y - gs2, gs2 * 2, gs2 * 2);
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  box.addEventListener('mousemove', e => {
+    const b = box.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    box.style.transform = `perspective(900px) rotateY(${x * 9}deg) rotateX(${-y * 7}deg)`;
+  });
+  box.addEventListener('mouseleave', () => { box.style.transform = ''; });
+})();
+</script>
+</body>
+</html>

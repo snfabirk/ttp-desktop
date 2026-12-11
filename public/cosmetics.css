@@ -441,7 +441,72 @@ body.editing .pframe-frame-2026-12-fireside .fs-orn { transform: scale(0); }
 }
 @keyframes pf-embers { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-40%); opacity: 0; } }
 
+/* ----- Januar-Pass 2027: Lunar New Year - Fruehlingshof (5/10/13/15) +
+   Drachenparade (20/22/25/30). Deko haengt cosmetics-2027-01.js an. ----- */
+.cos-border-2027-01-envelope,
+.cos-border-2027-01-coil { padding: 0; overflow: visible; }
+.cos-border-2027-01-envelope::before,
+.cos-border-2027-01-coil::before { display: none; }
+/* Stufe 5: Red Envelope */
+.cos-border-2027-01-envelope .re-ring { position: absolute; left: -22%; top: -22%; width: 144%; height: 144%; z-index: 2; overflow: visible; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.cos-border-2027-01-envelope .re-sheen { transform-origin: 0 0; animation: cos-re-sheen 7s ease-in-out infinite; }
+@keyframes cos-re-sheen { 0%, 62% { transform: rotate(-140deg); opacity: 0; } 66% { opacity: 1; } 84% { opacity: 1; } 88%, 100% { transform: rotate(60deg); opacity: 0; } }
+.cos-border-2027-01-envelope .re-tassel { transform-box: fill-box; transform-origin: 50% 0; animation: cos-re-tassel 4s ease-in-out infinite; }
+@keyframes cos-re-tassel { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+/* Stufe 20: Golden Coil (Canvas, gezeichnet von cosmetics-2027-01.js) */
+.cos-border-2027-01-coil .gc-cv { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; z-index: 2; pointer-events: none; }
+
+/* Stufe 10: Paper Cut - rote Scherenschnitt-Ecken stehen leicht vom Rahmen ab,
+   feine rote Doppellinie, Fu-Raute (umgedreht = "das Glueck ist da") oben */
+.pframe-frame-2027-01-papercut {
+  --pc: 62px;
+  background: linear-gradient(180deg, rgba(255, 236, 210, .05), rgba(0, 0, 0, .14));
+  box-shadow: inset 0 0 0 1px rgba(216, 50, 42, .6), inset 0 0 0 6px rgba(0, 0, 0, 0), inset 0 0 0 7px rgba(216, 50, 42, .3), 0 10px 28px rgba(0, 0, 0, .4);
+}
+.pframe .pc-corner { position: absolute; width: var(--pc, 62px); height: var(--pc, 62px); z-index: 5; pointer-events: none; filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, .55)); }
+.pframe .pc-corner svg { width: 100%; height: 100%; display: block; }
+.pframe .pc-corner.tl { left: -6px; top: -6px; }
+.pframe .pc-corner.tr { right: -6px; top: -6px; transform: scaleX(-1); }
+.pframe .pc-corner.bl { left: -6px; bottom: -6px; transform: scaleY(-1); }
+.pframe .pc-corner.br { right: -6px; bottom: -6px; transform: scale(-1, -1); }
+.pframe .pc-fu { position: absolute; left: 50%; top: -17px; width: 34px; height: 34px; margin-left: -17px; z-index: 5; pointer-events: none; filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, .55)); }
+.pframe .pc-fu svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pv-board.pframe-frame-2027-01-papercut, .pv-frame-live.pframe-frame-2027-01-papercut { --pc: 30px; }
+.pv-board .pc-fu, .pv-frame-live .pc-fu { width: 20px; height: 20px; margin-left: -10px; top: -10px; }
+
+/* Stufe 25: Dragon Crest - schwarzer Lack mit Goldkanten und Wolkenmuster; ein
+   vergoldeter Drache liegt auf der Oberkante (Canvas ragt ueber den Rahmen) */
+.pframe-frame-2027-01-crest {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 170, 80, .14), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%23e8b64a' stroke-opacity='.11' stroke-width='1.2'%3E%3Cpath d='M0 22 C6 14 16 14 22 22 C28 30 38 30 44 22'/%3E%3Cpath d='M0 0 C6 -8 16 -8 22 0 C28 8 38 8 44 0 M0 44 C6 36 16 36 22 44 C28 52 38 52 44 44'/%3E%3Ccircle cx='22' cy='11' r='2.2'/%3E%3Ccircle cx='0' cy='33' r='2.2'/%3E%3Ccircle cx='44' cy='33' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(28, 18, 16, .85), rgba(10, 6, 6, .9));
+  box-shadow: inset 0 0 0 2px #e8b64a, inset 0 0 0 5px #120a08, inset 0 0 0 6px rgba(232, 182, 74, .5), 0 14px 34px rgba(0, 0, 0, .5);
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+/* Der Drache ragt ueber die Oberkante: Platz nach oben (nicht in Vorschauen) */
+.pframe-frame-2027-01-crest:not(.pv-board):not(.pv-frame-live) { margin-top: 34px; }
+.pframe .dc-cv { position: absolute; left: -46px; top: -70px; width: calc(100% + 92px); height: calc(100% + 110px); z-index: 5; pointer-events: none; }
+/* Optionaler Profil-Hintergrund: Lackwand mit Goldwolken, warmer Laternenschein */
+.pframe-bg.bg-frame-2027-01-crest {
+  background:
+    radial-gradient(ellipse 70% 40% at 50% -5%, rgba(255, 150, 60, .3), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 85% 105%, rgba(200, 40, 30, .25), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'%3E%3Cg fill='none' stroke='%23e8b64a' stroke-opacity='.13' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M20 50 C16 42 26 36 32 42 C32 32 46 30 48 40 C54 34 66 38 62 48 C70 48 72 56 64 56 L24 56 C18 56 16 52 20 50 Z'/%3E%3Cpath d='M80 20 C77 14 85 10 89 14 C89 7 99 6 100 13 C104 9 112 12 110 18 C115 18 116 24 111 24 L83 24 C79 24 77 21 80 20 Z'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, #160b0a 0%, #0c0606 100%);
+}
+.pframe-bg.bg-frame-2027-01-crest::after {
+  content: ''; position: absolute; inset: 0;
+  background-image: radial-gradient(1.6px 1.6px at 18% 82%, #ffd27a 50%, transparent), radial-gradient(1.2px 1.2px at 44% 92%, #ffb347 50%, transparent),
+    radial-gradient(1.4px 1.4px at 66% 78%, #ffd27a 50%, transparent), radial-gradient(1px 1px at 84% 88%, #ff8a4a 50%, transparent);
+  animation: pf-embers 8s linear infinite; opacity: .7;
+}
+
 /* Mini-Vorschauen im Pass */
+.mini-frame-frame-2027-01-papercut { border: 1px solid #d8322a; background: radial-gradient(circle at 0 0, #d8322a 0 26%, transparent 27%), radial-gradient(circle at 100% 0, #d8322a 0 26%, transparent 27%), radial-gradient(circle at 0 100%, #d8322a 0 26%, transparent 27%), radial-gradient(circle at 100% 100%, #d8322a 0 26%, transparent 27%), #22100f; }
+.mini-frame-frame-2027-01-crest { border: 2px solid #e8b64a; background: linear-gradient(180deg, #e8b64a 0 14%, #120a08 14%); box-shadow: 0 0 6px rgba(232, 182, 74, .55); }
+.mini-theme-courtyard { background: radial-gradient(circle at 78% 26%, #fff3dc 0 6%, transparent 7%), radial-gradient(circle at 30% 70%, transparent 0 14%, #4a3442 15% 100%) 0 0 / 60% 100% no-repeat, linear-gradient(180deg, #07061a, #2e1030 55%, #b01e1a 56%, #6e0c0c 75%, #140c12 76%); border: 1px solid #f0c35a; }
+.mini-theme-dragon { background: radial-gradient(circle at 70% 60%, #ffe7a0 0 5%, transparent 6%), linear-gradient(170deg, transparent 0 52%, #d8261c 52% 60%, transparent 60%), linear-gradient(180deg, #05040f, #3a1024 58%, #2a141c 60%, #170a10 80%, #3a1a1a 81%); border: 1px solid #f2c35a; box-shadow: 0 0 8px rgba(255, 90, 40, .55); }
 .mini-frame-frame-2026-12-snowdrift { border: 1px solid #5d84ad; background: linear-gradient(180deg, #f4f9ff 0 22%, #b9cfe6 22% 28%, #13223a 28%); }
 .mini-frame-frame-2026-12-fireside { border: 2px solid #6b3a22; background: radial-gradient(ellipse 80% 60% at 50% 110%, rgba(255, 140, 50, .7), transparent 70%), linear-gradient(180deg, #2f6a3a 0 20%, #2a130c 20%); box-shadow: 0 0 6px rgba(255, 140, 50, .5); }
 .mini-theme-village { background: radial-gradient(circle at 74% 26%, #f2f8ff 0 7%, transparent 8%), linear-gradient(180deg, #050b18, #16304f 55%, #d9e8f7 57%, #8fb0d2); border: 1px solid rgba(255, 255, 255, .25); }
