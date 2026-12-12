@@ -739,7 +739,17 @@
     /* Master Sets (v6.6.0) */
     .ms-one .w-big { color: var(--text-dim); }
     .ms-one.has .w-big { color: #f6e27a; text-shadow: 0 0 14px rgba(232,194,90,.45); }
-    .ms-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; overflow: hidden; }
+    .ms-w { min-height: 0; }
+    .ms-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; overflow: hidden; flex: 1 1 auto; min-height: 0; }
+    /* (v6.30.1) more sets than fit: "+N more" row, the full list as a hover card */
+    .ms-row[hidden] { display: none; }
+    .ms-more { flex: none; font-size: .7rem; color: var(--text-faint); font-style: italic; cursor: help; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ms-more b { color: var(--gold); font-style: normal; font-weight: normal; }
+    .ms-more:hover { color: var(--text-dim); }
+    .ms-card { position: fixed; z-index: 2000; width: 340px; max-height: min(70vh, 520px); overflow-y: auto; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 12px; background: rgba(var(--bg-rgb), .96); backdrop-filter: blur(10px); box-shadow: 0 14px 36px rgba(0,0,0,.55); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; }
+    .ms-card.show { opacity: 1; transform: none; }
+    .ms-card .ms-card-t { font-family: 'Cinzel', Georgia, serif; color: var(--gold); font-size: .8rem; margin-bottom: 8px; }
+    .ms-card .ms-list { overflow: visible; margin: 0; }
     .ms-row { display: grid; grid-template-columns: minmax(0, 1fr) 2fr auto; align-items: center; gap: 8px; font-size: .74rem; color: var(--text-dim); }
     .ms-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ms-name i { font-style: normal; color: #e8d43a; margin-right: 3px; }
@@ -975,7 +985,8 @@
           const sets = stickerSetRows();
           const done = sets.filter(s => s.complete).length;
           if (w.w === 1 && w.h === 1) return `<div class="w-body w-center ms-one cs${done ? ' has' : ''}"><div class="w-big">✓ ${done}</div><div class="w-label">Complete Set${done === 1 ? '' : 's'}</div></div>`;
-          const rows = sets.map(s => `<div class="ms-row cs${s.complete ? ' done' : ''}"><span class="ms-name">${s.special ? '<i>★</i>' : ''}${esc(s.name)}</span><span class="ms-bar"><span style="width:${s.total ? Math.round(s.have / s.total * 100) : 0}%"></span></span><span class="ms-num">${s.complete ? '✓ DONE' : `${s.have}/${s.total}`}</span></div>`).join('');
+          // (v6.30.1) done first, then most progress - fitSetLists() shows as many as fit
+          const rows = sets.slice().sort((a, b) => (b.complete - a.complete) || (b.have / (b.total || 1) - a.have / (a.total || 1))).map(s => `<div class="ms-row cs${s.complete ? ' done' : ''}"><span class="ms-name">${s.special ? '<i>★</i>' : ''}${esc(s.name)}</span><span class="ms-bar"><span style="width:${s.total ? Math.round(s.have / s.total * 100) : 0}%"></span></span><span class="ms-num">${s.complete ? '✓ DONE' : `${s.have}/${s.total}`}</span></div>`).join('');
           return `<div class="w-body ms-w">${title(`✓ Complete Sets · ${done} / ${sets.length}`)}<div class="ms-list">${rows}</div></div>`;
         }
       },
@@ -985,7 +996,7 @@
           const sets = stickerSetRows();
           const done = sets.filter(s => s.master).length;
           if (w.w === 1 && w.h === 1) return `<div class="w-body w-center ms-one ms${done ? ' has' : ''}"><div class="w-big">★ ${done}</div><div class="w-label">Master Set${done === 1 ? '' : 's'}</div></div>`;
-          const rows = sets.map(s => `<div class="ms-row ms${s.master ? ' done' : ''}"><span class="ms-name">${s.special ? '<i>★</i>' : ''}${esc(s.name)}</span><span class="ms-state">${s.master ? '★ MASTER SET' : s.complete ? 'complete - Full Arts missing' : 'not complete yet'}</span></div>`).join('');
+          const rows = sets.slice().sort((a, b) => (b.master - a.master) || (b.complete - a.complete) || (b.have / (b.total || 1) - a.have / (a.total || 1))).map(s => `<div class="ms-row ms${s.master ? ' done' : ''}"><span class="ms-name">${s.special ? '<i>★</i>' : ''}${esc(s.name)}</span><span class="ms-state">${s.master ? '★ MASTER SET' : s.complete ? 'complete - Full Arts missing' : 'not complete yet'}</span></div>`).join('');
           return `<div class="w-body ms-w">${title(`★ Master Sets · ${done}`)}<div class="ms-list">${rows}</div></div>`;
         }
       },
@@ -1302,6 +1313,45 @@
       canvas.style.gridTemplateRows = `repeat(${Math.max(rowCount(), min)}, var(--cell))`;
     }
 
+    // (v6.30.1, user) Complete/Master Sets: new sets keep coming, so the list must never be
+    // cut off. Shows as many rows as fit the widget, the rest becomes "+N more" with the
+    // whole list as a hover card. Runs after every render, resize and window resize.
+    function fitSetLists(root = canvas) {
+      root.querySelectorAll('.widget .ms-list').forEach(list => {
+        const rows = [...list.querySelectorAll(':scope > .ms-row')];
+        list.querySelector(':scope > .ms-more')?.remove();
+        rows.forEach(r => { r.hidden = false; });
+        if (list.scrollHeight <= list.clientHeight + 1) return;
+        const more = document.createElement('div');
+        more.className = 'ms-more';
+        list.appendChild(more);
+        let shown = rows.length;
+        const label = () => {
+          const rest = rows.slice(shown), done = rest.filter(r => r.classList.contains('done')).length;
+          more.innerHTML = `<b>+${rest.length}</b> more set${rest.length === 1 ? '' : 's'}${done ? ` · ${done} done` : ''} - hover to see all`;
+        };
+        while (shown > 0 && list.scrollHeight > list.clientHeight + 1) { rows[--shown].hidden = true; label(); }
+        if (!shown) { more.innerHTML = `<b>${rows.length}</b> sets - hover to see all`; }
+      });
+    }
+    let msCard = null;
+    canvas.addEventListener('pointerover', e => {
+      const more = e.target.closest('.ms-more');
+      if (!more || editState) return;
+      const w = more.closest('.widget'), list = more.parentElement;
+      if (!msCard) { msCard = document.createElement('div'); msCard.className = 'ms-card'; document.body.appendChild(msCard); }
+      const t = w.querySelector('.w-title');
+      msCard.innerHTML = `<div class="ms-card-t">${t ? t.textContent : ''}</div><div class="ms-list">${[...list.querySelectorAll(':scope > .ms-row')].map(r => r.outerHTML.replace(' hidden=""', '')).join('')}</div>`;
+      const r = w.getBoundingClientRect();
+      msCard.style.left = `${Math.max(8, Math.min(innerWidth - 348, r.left))}px`;
+      msCard.classList.add('show');
+      const h = msCard.offsetHeight;
+      msCard.style.top = `${r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - 8 - h)}px`;
+      const hide = () => { msCard.classList.remove('show'); more.removeEventListener('pointerleave', hide); };
+      more.addEventListener('pointerleave', hide);
+    });
+    addEventListener('resize', () => fitSetLists());
+
     function widgetInner(w) {
       const def = WIDGETS[w.type];
       return `${def.render(w)}
@@ -1326,6 +1376,7 @@
       });
       setRows();
       canvas.innerHTML = html;
+      fitSetLists();
       applyFrame();
       if (editState) renderPanels();
     }
@@ -1435,6 +1486,7 @@
         if (drag.sizeKey !== key) {
           drag.sizeKey = key;
           drag.el.innerHTML = widgetInner({ ...drag.w, ...next });
+          fitSetLists(drag.el.parentElement);
         }
       }
       const same = drag.next && ['x', 'y', 'w', 'h'].every(k => drag.next[k] === next[k]);

@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.30.1 — 2026-12-12
+
+- Fix (user): Complete Sets / Master Sets widgets cut off the list at the bottom (e.g. 2x1) - and new sets keep coming. fitSetLists() now shows as many rows as fit the widget (sorted: done/master first, then most progress) and turns the rest into "+N more sets · X done - hover to see all"; hovering shows the full list as a card (outside the widget, above/below it). Re-fits after render, live resize and window resize.
+
 ## 6.30.0 — 2026-12-11
 
 - Offline mode (user: internet drops / router resets must not sign you out, show "offline" in a corner, retry until the server is back, browsing allowed, no buying): cloud.js checks the connection every 15 s while offline/unreachable (5 min otherwise, replaces the fixed interval). Back online -> flushPending pushes the dirty progression + pending challenge runs, and a pending session restore reconnects immediately. Server middleware NEEDS_ONLINE refuses shop buy/spin/consumables, booster buy, selling dupes, set sign-up/claim, friends, gifts, trades, chat, account/summoner changes and challenge/arena starts with 503 {offline:true} while offline (the shop rotation follows the local clock, so offline buying could be abused). Equipping, opening owned boosters, claiming pass rewards and browsing keep working and sync later. nav.js: the old offline banner is now a small pill in the bottom-left corner (above every popup, tooltip explains what waits), it polls every 8 s while offline and shows "Back online" for 2.5 s, then republishes the public profile (force). The rejected-upload banner stays.
