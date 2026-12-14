@@ -1,5 +1,9 @@
 # Internal Changelog
 
+## 6.30.2 — 2026-12-14
+
+- Fix (user): taskbar showed the Electron icon instead of the default/equipped app icon. The app never set an AppUserModelID, so the installed app and dev test instances (electron.exe) shared Electron's default ID and Windows cached the Electron icon for it. electron-main.js now sets app.setAppUserModelId('com.fabian.threetrickpony') when packaged (= appId of the installer shortcuts, so the taskbar uses the shortcut icon that updateShortcutIcons keeps in sync) and '...dev' for test instances.
+
 ## 6.30.1 — 2026-12-12
 
 - Fix (user): Complete Sets / Master Sets widgets cut off the list at the bottom (e.g. 2x1) - and new sets keep coming. fitSetLists() now shows as many rows as fit the widget (sorted: done/master first, then most progress) and turns the rest into "+N more sets · X done - hover to see all"; hovering shows the full list as a card (outside the widget, above/below it). Re-fits after render, live resize and window resize.

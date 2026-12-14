@@ -45,6 +45,14 @@ app.whenReady().then(() => {
 // zweiter Prozess versuchen, denselben Server-Port zu belegen (EADDRINUSE).
 // Ein zweiter Start-Versuch zeigt stattdessen einfach das Fenster der schon
 // laufenden Instanz.
+// v6.30.2: feste AppUserModelID. Ohne sie teilten sich installierte App und
+// Test-Instanzen (electron.exe) Electrons Standard-ID - Windows hat dann fuer
+// die Taskleiste das Electron-Icon gemerkt (weder Standard- noch
+// ausgeruestetes Icon). Installiert = appId der Verknuepfungen (Taskleiste
+// nimmt deren Icon), Test-Instanzen bekommen eine eigene ID.
+if (process.platform === 'win32') {
+  app.setAppUserModelId(app.isPackaged ? 'com.fabian.threetrickpony' : 'com.fabian.threetrickpony.dev');
+}
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
