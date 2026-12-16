@@ -1,5 +1,8 @@
 # Internal Changelog
 
+## 6.34.1 - 2026-12-16
+- AFK protection never applies when I was AFK myself (`wasAfk` on me) - Riot could also set hadAfkTeammate on an AFK player's teammates and in theory on me. Recent games tag now reads "🛡 AFK · ±0 LP"; tooltip/hint say it only counts for AFK teammates.
+
 ## 6.34.0 - 2026-12-16
 - Arena AFK protection (user): a game counts as AFK when Riot sets `challenges.hadAfkTeammate` on me or `wasAfk` on anyone in my subteam (duo or trio, queue 1740/1750). AFK game with a loss (base <= 0): 0 LP, skipped by the streak (doesn't break it) and by the form window. AFK wins count normally. History entries carry `afk: true`; "Recent Arena Games" shows "🛡 ±0 LP" with a tooltip; rank hint explains it. Only new games - already processed games are never recalculated.
 

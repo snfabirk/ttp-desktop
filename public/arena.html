@@ -901,7 +901,7 @@
         if (d == null) return '';
         // v6.31.0: Serien-/Form-Bonus als Flamme + Aufschluesselung im Tooltip
         const b = (state.rankBonuses || {})[id];
-        if (b && b.shielded) return `<small class="g-lp shield" title="AFK protection: Riot detected an AFK player in your team. No LP lost, your streak and form stay as they were.">🛡 ±0 LP</small>`;
+        if (b && b.shielded) return `<small class="g-lp shield" title="AFK protection: Riot detected an AFK teammate. No LP lost, your streak and form stay as they were. (Never applies if you were AFK yourself.)">🛡 AFK · ±0 LP</small>`;
         const tip = b ? ` title="${esc([b.afk ? 'A teammate was AFK (detected by Riot)' : '', `${b.base > 0 ? '+' : ''}${b.base} LP for the place`, b.form ? `${b.form > 0 ? '+' : ''}${b.form} LP hot form` : '', b.streakBonus ? `+${b.streakBonus} LP streak (${b.streak} in a row)` : '', b.boost ? `+${b.boost} LP split boost` : ''].filter(Boolean).join(' · '))}"` : '';
         return `<small class="g-lp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}"${tip}>${b && b.streakBonus ? '🔥 ' : ''}${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} LP</small>`;
       };
@@ -1084,7 +1084,7 @@
       const cls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero');
       $('rkHint').innerHTML = `Your own Arena rank (not Riot's), counted from your Arena games since this update. Everyone starts in Iron IV. You gain or lose LP depending on your place - the higher your rank, the better you need to place to gain LP. A loss can only drop you to 0 LP; losing again at 0 LP drops you a division.`
         + `<div style="margin-top:6px"><b>Splits:</b> three per year (Jan-Apr, May-Aug, Sep-Dec). Every split starts again in Iron IV - but you gain double LP at first, shrinking step by step until you're back in the tier you ended the last split in.</div>`
-        + `<div style="margin-top:6px"><b>Streak:</b> LP gains in a row give +4, +8, then +12 extra LP.<br><b>Hot form:</b> if your last 15 places are better than your tier asks for, gains grow by up to 50 % and losses shrink by up to 30 %.<br><b>AFK protection:</b> if Riot detects an AFK player in your team, a loss costs no LP and doesn't touch your streak or form.</div>`
+        + `<div style="margin-top:6px"><b>Streak:</b> LP gains in a row give +4, +8, then +12 extra LP.<br><b>Hot form:</b> if your last 15 places are better than your tier asks for, gains grow by up to 50 % and losses shrink by up to 30 %.<br><b>AFK protection:</b> if Riot detects an AFK teammate, a loss costs no LP and doesn't touch your streak or form - gains still count as usual. Doesn't apply if you were AFK yourself.</div>`
         + `<div class="rk-table">${t.map((_, i) => `<span>${ordinal(i + 1)}</span>`).join('')}${t.map(v => `<span class="${cls(v)}">${v > 0 ? '+' : ''}${v}</span>`).join('')}</div>`
         + `<div style="margin-top:4px">LP per place in ${r.label.split(' ')[0]}</div>`;
       renderSplits(rk);
