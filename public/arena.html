@@ -325,12 +325,113 @@
     .rk-lp { color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 0.95rem; }
     .rk-sub { color: var(--text-faint); font-family: Georgia, serif; font-size: 0.75rem; min-height: 1em; }
     .rk-bar { height: 7px; }
+    .rk-boosts { color: var(--gold); }
+    /* ---- v6.33.0 Split-Historie + Split-Truhe ---- */
+    /* Reihe ohne Challenge: Rang 80 % + Split 20 %; mit Challenge: 40 / 40 / 20 */
+    .rank-row { display: grid; grid-template-columns: 4fr 1fr; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+    .rank-row > .card { margin-bottom: 0; }
+    .rank-row:not(:has(> .card:not([hidden]))) { display: none; }
+    .top-row.with-split { grid-template-columns: 2fr 2fr 1fr; }
+    .split-tile[hidden] { display: none; }
+    .split-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; cursor: pointer; padding: 12px 10px; min-width: 0; transition: transform .2s, border-color .2s, box-shadow .2s; }
+    .split-tile:hover, .split-tile:focus-visible { transform: translateY(-2px); border-color: var(--border-hover); box-shadow: 0 8px 18px rgba(0,0,0,.35); outline: none; }
+    .split-tile .st-k { font-family: 'Cinzel', Georgia, serif; color: var(--gold); font-size: .62rem; letter-spacing: 2px; }
+    .split-tile .st-name { font-family: 'Cinzel', Georgia, serif; color: var(--text); font-weight: 700; font-size: .95rem; white-space: nowrap; }
+    .split-tile .st-days { color: var(--text-faint); font-size: .72rem; }
+    .split-tile { position: relative; gap: 4px; }
+    /* offene Truhen = Zahl an der Ecke (wie eine Benachrichtigung) */
+    .split-tile .st-badge { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: .75rem; font-weight: bold; color: #1a1208; background: linear-gradient(180deg, #f0d9a0, #b08a3a); box-shadow: 0 0 0 2px var(--bg), 0 0 12px rgba(240,217,160,.55); animation: shPulse 1.8s ease-in-out infinite; }
+    .split-tile .st-badge[hidden] { display: none; }
+
+    .split-tile .st-more { margin-top: 4px; color: var(--gold); font-size: .7rem; opacity: .75; }
+    .split-tile:hover .st-more { opacity: 1; }
+    .sh-ov { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(4,6,14,.55); backdrop-filter: blur(6px); opacity: 0; transition: opacity .25s; }
+    .sh-ov[hidden] { display: none; }
+    .sh-ov.on { opacity: 1; }
+    .split-card { position: relative; width: min(1100px, 94vw); margin: 0; transform: translateY(10px) scale(.98); transition: transform .25s; }
+    .sh-ov.on .split-card { transform: none; }
+    .sh-close { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text-dim); cursor: pointer; }
+    .sh-close:hover { border-color: var(--gold); color: var(--gold); }
+    .split-card .sh-head { padding-right: 40px; }
+    .sh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .sh-head h3 { margin: 0; font-family: 'Cinzel', Georgia, serif; color: var(--gold); font-size: .95rem; letter-spacing: 1.5px; }
+    .sh-head small { color: var(--text-faint); font-size: .72rem; }
+    .sh-list { display: flex; gap: 10px; overflow-x: auto; padding: 10px 2px 6px; scrollbar-width: thin; }
+    .sh-wrap { position: relative; }
+    .sh-wrap::before, .sh-wrap::after { content: ''; position: absolute; top: 0; bottom: 6px; width: 46px; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .2s; }
+    .sh-wrap::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+    .sh-wrap::after { right: 0; background: linear-gradient(-90deg, var(--bg), transparent); }
+    .sh-wrap.can-left::before, .sh-wrap.can-right::after { opacity: 1; }
+    .sh-arrow { position: absolute; top: 50%; z-index: 2; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; border: 1px solid var(--gold); background: var(--bg); color: var(--gold); font-size: 1.2rem; line-height: 1; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s, transform .15s; }
+    .sh-arrow:hover { transform: scale(1.1); }
+    .sh-arrow.left { left: -6px; } .sh-arrow.right { right: -6px; }
+    .sh-wrap.can-left .sh-arrow.left, .sh-wrap.can-right .sh-arrow.right { opacity: 1; pointer-events: auto; }
+    .sh-list { scroll-behavior: smooth; scrollbar-width: none; }
+    .sh-list::-webkit-scrollbar { display: none; }
+    .rk-promo-note { margin: 12px auto 0; max-width: 460px; padding: 10px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--green) 55%, transparent); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--text-dim); font-size: .85rem; line-height: 1.45; }
+    .rk-promo-note b { display: block; color: var(--green); margin-bottom: 2px; }
+    .sh-tile { position: relative; flex: 0 0 148px; border-radius: 10px; padding: 10px 10px 9px; text-align: center; border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.15)); transition: transform .2s, border-color .2s, box-shadow .2s; }
+    .sh-tile:hover { transform: translateY(-2px); border-color: var(--border-hover); box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+    .sh-tile.now { border-color: var(--gold); background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 12%, transparent), rgba(0,0,0,.12)); }
+    .sh-tile .sh-tag { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 8px; font-size: .62rem; letter-spacing: 1px; font-weight: bold; background: linear-gradient(#f0d9a0, #b08a3a); color: #1a1208; white-space: nowrap; }
+    .sh-split { font-family: 'Cinzel', Georgia, serif; font-size: .74rem; color: var(--text-dim); letter-spacing: .5px; }
+    .sh-em { width: 64px; height: 64px; margin: 2px auto 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .sh-em img { width: 100%; height: 100%; object-fit: contain; transform: scale(3.4); }
+    .sh-final { font-family: 'Cinzel', Georgia, serif; font-weight: 700; color: var(--text); font-size: .95rem; }
+    .sh-final small { display: block; font-family: Georgia, serif; font-weight: normal; color: var(--text-faint); font-size: .66rem; letter-spacing: 1px; text-transform: uppercase; }
+    .sh-peakline { color: var(--text-dim); font-size: .72rem; margin-top: 2px; }
+    .sh-peakline b { color: var(--gold); font-weight: normal; }
+    .sh-meta { color: var(--text-faint); font-size: .7rem; margin-top: 3px; line-height: 1.35; }
+    .sh-reward { margin-top: 8px; font-size: .72rem; color: var(--text-dim); display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 26px; }
+    .sh-reward.done { color: var(--green); }
+    .sh-reward .sh-live { color: var(--gold); }
+    .sh-claim { border: 1px solid var(--gold); background: linear-gradient(180deg, #f0d9a0, #b08a3a); color: #1a1208; font-weight: bold; font-size: .74rem; border-radius: 7px; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; animation: shPulse 1.8s ease-in-out infinite; }
+    .sh-claim svg { width: 16px; height: 16px; }
+    @keyframes shPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240,217,160,.55); } 50% { box-shadow: 0 0 0 6px rgba(240,217,160,0); } }
+    .ch-ov { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,.55); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .ch-ov.on { opacity: 1; pointer-events: auto; }
+    .ch-box { width: min(640px, 92vw); text-align: center; }
+    .ch-kicker { font-family: 'Cinzel', Georgia, serif; color: var(--gold); letter-spacing: 4px; font-size: .8rem; }
+    .ch-name { font-family: 'Cinzel', Georgia, serif; color: var(--text); font-size: 1.8rem; font-weight: 700; margin: 4px 0 2px; }
+    .ch-sub { color: var(--text-dim); font-size: .85rem; }
+    .ch-stage { position: relative; height: 330px; margin: 14px 0 4px; }
+    .ch-rays { position: absolute; left: 50%; top: 52%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: 0; transition: opacity .6s; pointer-events: none;
+      background: repeating-conic-gradient(from 0deg, rgba(240,217,160,.22) 0deg 6deg, transparent 6deg 15deg); -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%); mask-image: radial-gradient(circle, #000 20%, transparent 68%); animation: chSpin 24s linear infinite; }
+    .ch-ov.open .ch-rays { opacity: 1; }
+    @keyframes chSpin { to { transform: rotate(360deg); } }
+    .ch-chest { position: absolute; left: 50%; top: 190px; width: 150px; margin-left: -75px; transition: transform .5s cubic-bezier(.3,1.4,.5,1), opacity .4s; cursor: pointer; }
+    .ch-chest .lid { transform-origin: 50% 100%; transform-box: fill-box; transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+    .ch-ov.shake .ch-chest { animation: chShake .5s ease; }
+    @keyframes chShake { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 40% { transform: rotate(4deg); } 60% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); } }
+    .ch-ov.open .ch-chest .lid { transform: translateY(-14px) rotate(-18deg); }
+    .ch-ov.open .ch-chest { transform: translateY(14px) scale(.85); opacity: .9; cursor: default; }
+    .ch-packs { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; }
+    .ch-pack-wrap { position: relative; }
+    .ch-pack { position: relative; width: 104px; height: 148px; border-radius: 8px; box-shadow: 0 12px 26px rgba(0,0,0,.6), 0 0 0 2px rgba(240,217,160,.6); overflow: hidden; opacity: 0; transform: translateY(120px) scale(.4); transition: transform .6s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
+    .ch-ov.open .ch-pack { opacity: 1; transform: none; }
+    .ch-ov.open .ch-pack-wrap:nth-child(2) .ch-pack { transition-delay: .12s; } .ch-ov.open .ch-pack-wrap:nth-child(3) .ch-pack { transition-delay: .24s; } .ch-ov.open .ch-pack-wrap:nth-child(4) .ch-pack { transition-delay: .36s; } .ch-ov.open .ch-pack-wrap:nth-child(5) .ch-pack { transition-delay: .48s; }
+    .ch-pack .crimp { position: absolute; left: 0; right: 0; height: 9px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 3px, rgba(0,0,0,.25) 3px 6px); }
+    .ch-pack .crimp.t { top: 0; } .ch-pack .crimp.b { bottom: 0; }
+    .ch-pack b { position: absolute; left: 4px; right: 4px; top: 42%; font-family: 'Cinzel', Georgia, serif; font-size: .7rem; letter-spacing: 1.5px; color: #fff4d8; text-shadow: 0 1px 4px #000; }
+    .ch-pack .gl { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,240,200,.3) 50%, transparent 65%); background-size: 300% 100%; animation: chGlint 3s linear infinite; }
+    @keyframes chGlint { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+    .ch-x { position: absolute; top: -12px; right: -14px; z-index: 2; min-width: 34px; height: 30px; padding: 0 8px; border-radius: 15px; background: linear-gradient(#f0d9a0, #b08a3a); color: #1a1208; font-family: 'Cinzel', Georgia, serif; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.5); opacity: 0; transform: scale(.4); transition: opacity .3s .7s, transform .4s .7s cubic-bezier(.3,1.6,.5,1); }
+    .ch-ov.open .ch-x { opacity: 1; transform: none; }
+    .ch-math { color: var(--text-dim); font-size: .8rem; min-height: 1.2em; opacity: 0; transition: opacity .4s .9s; }
+    .ch-ov.open .ch-math { opacity: 1; }
+    .ch-btn { margin-top: 14px; padding: 9px 26px; border-radius: 8px; border: 1px solid var(--gold); background: linear-gradient(180deg, #f0d9a0, #b08a3a); color: #1a1208; font-weight: bold; font-size: .9rem; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s 1.1s; }
+    .ch-ov.open .ch-btn { opacity: 1; pointer-events: auto; }
+    .ch-hint { color: var(--text-faint); font-size: .75rem; margin-top: 6px; }
+    .ch-err { color: var(--red); font-size: .8rem; min-height: 1em; margin-top: 6px; }
+    .ch-ov.open .ch-hint { display: none; }
+
+    .rk-boosts:empty { display: none; }
     .rk-table { display: grid; grid-template-columns: repeat(6, auto); gap: 2px 10px; margin-top: 6px; font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; text-align: center; }
     .rk-table .pos { color: var(--green); }
     .rk-table .neg { color: var(--red); }
     .rk-table .zero { color: var(--text-dim); }
     @media (max-width: 900px) {
-      .top-row { grid-template-columns: 1fr; }
+      .top-row, .top-row.with-split, .rank-row { grid-template-columns: 1fr; }
       .rank-card { grid-template-columns: auto 1fr; }
       }
 
@@ -358,7 +459,8 @@
     </nav>
     <p class="status-line" id="status"></p>
 
-    <!-- Arena-Rang (v6.19.0) -->
+    <!-- Arena-Rang (v6.19.0) + aktueller Split (v6.33.0) -->
+    <div class="rank-row" id="rankRow">
     <div class="card rank-card" id="rankCard" hidden>
       <div class="rk-emblem" id="rkEmblem"></div>
       <div class="rk-main">
@@ -369,7 +471,31 @@
         </div>
         <div class="bar rk-bar"><div id="rkBar"></div></div>
         <div class="rk-sub" id="rkSub"></div>
+        <div class="rk-sub rk-boosts" id="rkBoosts"></div>
       </div>
+    </div>
+
+    <!-- v6.33.0 (Nutzer): aktueller Split als kleine Karte (20 %), Klick = Historie -->
+    <div class="card split-tile" id="splitTile" role="button" tabindex="0" hidden>
+      <span class="st-k">ARENA SPLIT</span>
+      <span class="st-name" id="stName"></span>
+      <span class="st-days" id="stDays"></span>
+      <span class="st-badge" id="stBadge" hidden></span>
+      <span class="st-more">Split history ›</span>
+    </div>
+    </div>
+
+    <!-- v6.33.0: Split-Historie als Fenster (+ Truhe je abgeschlossenem Split) -->
+    <div class="sh-ov" id="shOv" hidden>
+    <div class="card split-card" id="splitCard">
+      <button type="button" class="sh-close" id="shClose" aria-label="Close">✕</button>
+      <div class="sh-head"><h3>Split History</h3><small id="shNote"></small></div>
+      <div class="sh-wrap" id="shWrap">
+        <button type="button" class="sh-arrow left" id="shLeft" aria-label="Newer splits">‹</button>
+        <div class="sh-list" id="shList"></div>
+        <button type="button" class="sh-arrow right" id="shRight" aria-label="Older splits">›</button>
+      </div>
+    </div>
     </div>
 
     <!-- Arena gerade nicht im Spiel und keine laufende Challenge -->
@@ -544,8 +670,11 @@
     function show(view) {
       // Rang-Karte: mit laufender Challenge neben dem Fortschritt, sonst allein oben
       const rc = $('rankCard');
-      if (view === 'active') { if (rc.parentNode !== $('topRow')) $('topRow').prepend(rc); }
-      else if (rc.nextElementSibling !== $('unavailable')) $('unavailable').before(rc);
+      // v6.33.0: Split-Historie direkt darunter (mit Challenge: unter der oberen Reihe)
+      const st = $('splitTile');
+      $('topRow').classList.toggle('with-split', view === 'active');
+      if (view === 'active') { if (rc.parentNode !== $('topRow')) $('topRow').prepend(rc); if (st.parentNode !== $('topRow')) $('topRow').append(st); }
+      else { if (rc.parentNode !== $('rankRow')) $('rankRow').prepend(rc); if (st.parentNode !== $('rankRow')) $('rankRow').append(st); }
       $('unavailable').hidden = view !== 'unavailable';
       $('pick').hidden = view !== 'pick';
       $('active').hidden = view !== 'active';
@@ -768,7 +897,11 @@
       // v6.19.1: Arena-Rang-LP je Spiel (nur Spiele seit dem Rang-Start)
       const lpTag = id => {
         const d = (state.rankDeltas || {})[id];
-        return d == null ? '' : `<small class="g-lp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} LP</small>`;
+        if (d == null) return '';
+        // v6.31.0: Serien-/Form-Bonus als Flamme + Aufschluesselung im Tooltip
+        const b = (state.rankBonuses || {})[id];
+        const tip = b ? ` title="${esc([`${b.base > 0 ? '+' : ''}${b.base} LP for the place`, b.form ? `${b.form > 0 ? '+' : ''}${b.form} LP hot form` : '', b.streakBonus ? `+${b.streakBonus} LP streak (${b.streak} in a row)` : '', b.boost ? `+${b.boost} LP split boost` : ''].filter(Boolean).join(' · '))}"` : '';
+        return `<small class="g-lp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}"${tip}>${b && b.streakBonus ? '🔥 ' : ''}${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} LP</small>`;
       };
       // v6.16.0: Platzhalter fuer Spiele, die Riot noch nicht liefert
       const waiting = (p.waiting || []).map(w => `<div class="game pending" title="Riot usually needs a few minutes after the game - the result appears here automatically">
@@ -873,7 +1006,7 @@
     // Auf-/Abstieg (v6.19.1, Nutzer): zentral, bleibt stehen bis "Continue".
     // Auf: altes Emblem wackelt und vergeht, Blitz, neues mit Strahlen.
     // Ab: rot, altes Emblem sackt grau weg, neues sinkt ein.
-    function showPromotion(from, to, down = false) {
+    function showPromotion(from, to, down = false, text = null) {
       return new Promise(resolve => {
         from = withLabel(from); to = withLabel(to);
         const tierUp = from.tier !== to.tier;
@@ -887,9 +1020,9 @@
             <div class="rk-promo-em new"><img src="${rankEmblem(to.tier)}" alt=""></div>
           </div>
           <div class="rk-promo-txt">
-            <div class="rk-promo-kicker">${down ? 'Demoted' : tierUp ? 'New tier' : 'Promoted'}</div>
-            <div class="rk-promo-name">${to.label}</div>
-            <div class="rk-promo-sub">${from.label} → ${to.label} · Arena Rank</div>
+            <div class="rk-promo-kicker">${text ? text.kicker : down ? 'Demoted' : tierUp ? 'New tier' : 'Promoted'}</div>
+            <div class="rk-promo-name">${text ? text.name : to.label}</div>
+            <div class="rk-promo-sub">${text ? text.sub : `${from.label} → ${to.label} · Arena Rank`}</div>${text && text.extra ? text.extra : ''}
           </div>
           <button type="button" class="btn rk-promo-btn">Continue</button>
         </div>`;
@@ -913,7 +1046,7 @@
       card.hidden = false;
       // mit laufender Challenge gehoert die Karte neben den Fortschritt - auch
       // wenn die Schnellabfrage vor dem Umschalten der Ansicht ankommt
-      if (state.run && card.parentNode !== $('topRow')) $('topRow').prepend(card);
+      if (state.run && card.parentNode !== $('topRow')) { $('topRow').prepend(card); $('topRow').append($('splitTile')); $('topRow').classList.add('with-split'); }
       const r = withLabel(rk.rank);
       const recent = rk.recent || [];
       // Neue Ergebnisse seit dem letzten Anschauen -> Animation (erster Besuch: keine)
@@ -924,7 +1057,10 @@
       let anim = null;
       if (fresh.length && !rankAnimating) {
         const prev = recent[fresh.length];
-        const from = prev && prev.after ? prev.after : (rk.games === fresh.length ? { tier: 'IRON', div: 4, lp: 0 } : null);
+        const splitGames = rk.split ? rk.split.games : rk.games;
+        // v6.32.0: erstes Spiel eines neuen Splits startet bei Iron IV, nicht beim alten Rang
+        const newSplit = prev && prev.split && fresh[fresh.length - 1].split && prev.split !== fresh[fresh.length - 1].split;
+        const from = newSplit ? { tier: 'IRON', div: 4, lp: 0 } : prev && prev.after ? prev.after : (splitGames === fresh.length ? { tier: 'IRON', div: 4, lp: 0 } : null);
         if (from) {
           const delta = fresh.reduce((n, g) => n + (g.delta || 0), 0);
           const change = sameDiv(from, r) ? null : (rankValue(r) > rankValue(from) ? 'promoted' : 'demoted');
@@ -937,20 +1073,53 @@
       $('rkSub').textContent = r.tier === 'MASTER' ? `${200 - r.lp} LP to Grandmaster${peak}`
         : r.tier === 'GRANDMASTER' ? `${500 - r.lp} LP to Challenger${peak}`
         : r.tier === 'CHALLENGER' ? `Top of the ladder${peak}`
-        : `${rk.games} game${rk.games === 1 ? '' : 's'}${peak}`;
+        : `${rk.split ? rk.split.games : rk.games} game${(rk.split ? rk.split.games : rk.games) === 1 ? '' : 's'}${peak}`;
+      // v6.32.0: Split + Restlaufzeit vorne
+
+      // v6.31.0: laufende Boni sichtbar machen
+      $('rkBoosts').textContent = [rk.boost > 0 ? `Split boost +${rk.boost}% until ${rk.boostUntil}` : '', rk.streak >= 2 ? `🔥 ${rk.streak} in a row` : '', rk.form > 0 ? `Hot form +${rk.form}%` : ''].filter(Boolean).join(' · ');
       const t = rk.table || [];
       const cls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero');
       $('rkHint').innerHTML = `Your own Arena rank (not Riot's), counted from your Arena games since this update. Everyone starts in Iron IV. You gain or lose LP depending on your place - the higher your rank, the better you need to place to gain LP. A loss can only drop you to 0 LP; losing again at 0 LP drops you a division.`
+        + `<div style="margin-top:6px"><b>Splits:</b> three per year (Jan-Apr, May-Aug, Sep-Dec). Every split starts again in Iron IV - but you gain double LP at first, shrinking step by step until you're back in the tier you ended the last split in.</div>`
+        + `<div style="margin-top:6px"><b>Streak:</b> LP gains in a row give +4, +8, then +12 extra LP.<br><b>Hot form:</b> if your last 15 places are better than your tier asks for, gains grow by up to 50 % and losses shrink by up to 30 %.</div>`
         + `<div class="rk-table">${t.map((_, i) => `<span>${ordinal(i + 1)}</span>`).join('')}${t.map(v => `<span class="${cls(v)}">${v > 0 ? '+' : ''}${v}</span>`).join('')}</div>`
         + `<div style="margin-top:4px">LP per place in ${r.label.split(' ')[0]}</div>`;
-      state.rankDeltas = rk.deltas || {}; // LP stehen in "Recent Arena Games"
+      renderSplits(rk);
+      state.rankDeltas = rk.deltas || {};
+      state.rankBonuses = rk.bonuses || {}; // LP stehen in "Recent Arena Games"
+      // v6.32.0: einmal je Split ein Hinweis "neuer Split" (erster Besuch ueberhaupt: keiner)
+      let splitIntro = null;
+      if (rk.split) {
+        const key = `ttp_arena_split_seen_${puuid}`;
+        const id = `${rk.split.year}-${rk.split.n}`;
+        let seenSplit = null;
+        try { seenSplit = localStorage.getItem(key); } catch (e) {}
+        const last = (rk.pastSplits || [])[0];
+        if (seenSplit !== id) {
+          if (seenSplit && last && last.id === seenSplit) splitIntro = { last, id };
+          try { localStorage.setItem(key, id); } catch (e) {}
+        }
+      }
       // erst abspielen, wenn das Fenster sichtbar ist (sonst laeuft sie ungesehen)
-      if (anim) {
+      if (anim || splitIntro) {
         const go = async () => {
           // warten, bis die Karte wirklich zu sehen ist (Ansicht noch nicht umgeschaltet)
           for (let i = 0; i < 150 && card.offsetParent === null; i++) await wait(100);
           await wait(150);
-          playRankAnim(anim.from, r, anim.delta, anim.change);
+          if (splitIntro) {
+            const fin = withLabel(splitIntro.last.final);
+            const boostTxt = rk.boostUntil ? ` - double LP at first, until you're back in ${rk.boostUntil}` : '';
+            // v6.33.0 (Nutzer): laufende Arena-Challenge laeuft weiter - nur der Rang startet neu
+            const pr = state.run && state.progress;
+            const runNote = pr ? `<div class="rk-promo-note"><b>✓ Your ${esc(pr.variantName)} challenge keeps going</b>${pr.target ? `${pr.count} / ${pr.target} champions done - ` : ''}nothing of it is reset. Only your Arena rank starts over.</div>` : '';
+            await showPromotion(fin, { tier: 'IRON', div: 4, lp: 0 }, false, {
+              kicker: 'New Arena split', name: `Arena Split ${rk.split.n} · ${rk.split.year}`,
+              sub: `You ended the last Arena split in ${esc(fin.label)}. Your Arena rank starts again in Iron IV${boostTxt}.`,
+              extra: runNote
+            });
+          }
+          if (anim) playRankAnim(anim.from, r, anim.delta, anim.change);
         };
         if (!document.hidden) go();
         else document.addEventListener('visibilitychange', function once() {
@@ -960,6 +1129,174 @@
         });
       }
     }
+
+    // ===== v6.33.0: Split-Historie + Split-Truhe =====
+    const PACK_GRAD = {
+      base: 'linear-gradient(135deg, #3a1f6e 0%, #1c2f6b 40%, #0f5d6b 70%, #c8a96e 100%)',
+      lockin: 'linear-gradient(150deg, #1c0306 0%, #4a0c14 38%, #7a1620 70%, #c8a96e 100%)',
+      worlds: 'linear-gradient(150deg, #0c0c10 0%, #24242c 40%, #4a4a56 70%, #d8c48a 100%)',
+      ranked: 'linear-gradient(150deg, #061214 0%, #0d3436 40%, #17605a 72%, #e0c070 100%)',
+      neon: 'linear-gradient(160deg, #07080c 0%, #14161e 38%, #2a0a14 72%, #5a0a1e 100%)'
+    };
+    const ALL_TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+    const tierStep = r => (r && r.tier ? ALL_TIERS.indexOf(r.tier) + 1 : 0);
+    const spName = id => { const [y, n] = String(id).split('-'); return `Split ${n} · ${y}`; };
+    const CHEST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 C3 4 21 4 21 10 Z" fill="#6a3a10"/><rect x="3" y="10" width="18" height="10" rx="1.5" fill="#8a5a2a"/><rect x="2.5" y="9" width="19" height="2.4" fill="#f0c860"/><rect x="10.5" y="11" width="3" height="4" fill="#f0c860"/></svg>';
+    let lastRank = null;
+    function renderSplits(rk) {
+      lastRank = rk;
+      const past = (rk && rk.pastSplits) || [];
+      const tile = $('splitTile');
+      if (!rk || !rk.split) { tile.hidden = true; return; }
+      tile.hidden = false;
+      const rw = rk.rewards || { perRank: 3, sets: [], claimed: {} };
+      // kleine Karte: aktueller Split, Restzeit, Belohnung bisher, offene Truhen
+      const days = Math.max(0, Math.ceil((rk.split.endsAt - Date.now()) / 86400000));
+      $('stName').textContent = `Split ${rk.split.n} · ${rk.split.year}`;
+      $('stDays').textContent = days <= 1 ? 'ends today' : `${days} days left`;
+      const open = past.filter(sp => sp.games && !rw.claimed[sp.id]).length;
+      $('stBadge').hidden = !open;
+      $('stBadge').textContent = open;
+      $('splitTile').title = open ? `${open} split reward${open === 1 ? '' : 's'} to open` : '';
+      const nSets = rw.sets.length;
+      $('shNote').textContent = `Reward per split: ${rw.perRank} boosters of every released set for each rank you reach`;
+      const cur = { id: `${rk.split.year}-${rk.split.n}`, now: true, peak: rk.peak || rk.rank, final: rk.rank, games: rk.split.games };
+      const tiles = [cur, ...past].map(sp => {
+        const peak = withLabel(sp.peak || sp.final || { tier: 'IRON', div: 4, lp: 0 });
+        // v6.33.0 (Nutzer): was zaehlt ist das Ende - End-/aktueller Rang gross, Peak klein
+        const fin = withLabel(sp.final || sp.peak || { tier: 'IRON', div: 4, lp: 0 });
+        const step = Math.max(tierStep(sp.peak), tierStep(sp.final), sp.now ? tierStep(rk.rank) : 0);
+        const claimed = rw.claimed[sp.id];
+        let reward;
+        if (sp.now) reward = `<span class="sh-live">${sp.games ? `Reward so far: ${step * rw.perRank} per set` : 'Play to earn a reward'}</span>`;
+        else if (!sp.games) reward = 'No games played';
+        else if (claimed) reward = `✓ ${claimed.total} boosters claimed`;
+        else reward = `<button type="button" class="sh-claim" data-split="${esc(sp.id)}">${CHEST_ICON} Claim reward</button>`;
+        return `<div class="sh-tile${sp.now ? ' now' : ''}">
+          ${sp.now ? '<span class="sh-tag">NOW</span>' : ''}
+          <div class="sh-split">${spName(sp.id)}</div>
+          <div class="sh-em"><img src="${rankEmblem(fin.tier)}" alt=""></div>
+          <div class="sh-final"><small>${sp.now ? 'Current' : 'Final rank'}</small>${esc(fin.label)}</div>
+          <div class="sh-peakline">Peak <b>${esc(peak.label)}</b></div>
+          <div class="sh-meta">${sp.games} game${sp.games === 1 ? '' : 's'}${sp.now ? ' so far' : ''}</div>
+          <div class="sh-reward${claimed && !sp.now ? ' done' : ''}">${reward}</div>
+        </div>`;
+      });
+      $('shList').innerHTML = tiles.join('');
+      void nSets;
+      updateShArrows();
+    }
+    // Truhe: Klick auf "Claim reward" -> Fenster, Truhe anklicken -> oeffnet sich, Packs erscheinen
+    function openChest(splitId) {
+      const rk = lastRank;
+      const sp = ((rk && rk.pastSplits) || []).find(x => x.id === splitId);
+      if (!sp) return;
+      const rw = rk.rewards;
+      const ranks = Math.max(tierStep(sp.peak), tierStep(sp.final));
+      const per = ranks * rw.perRank;
+      const peak = withLabel(sp.peak || sp.final);
+      const ov = document.createElement('div');
+      ov.className = 'ch-ov';
+      ov.innerHTML = `<div class="ch-box" role="dialog" aria-label="Split reward">
+        <div class="ch-kicker">SPLIT REWARD</div>
+        <div class="ch-name">${spName(sp.id)}</div>
+        <div class="ch-sub">Peak ${esc(peak.label)} - ${ranks} rank${ranks === 1 ? '' : 's'} reached</div>
+        <div class="ch-stage">
+          <div class="ch-rays"></div>
+          <div class="ch-packs">${rw.sets.map(st => `<div class="ch-pack-wrap"><span class="ch-x">×${per}</span><div class="ch-pack" style="background:${PACK_GRAD[st.id] || PACK_GRAD.base}"><span class="crimp t"></span><span class="crimp b"></span><b>${esc(st.name.toUpperCase())}</b><span class="gl"></span></div></div>`).join('')}</div>
+          <svg class="ch-chest" viewBox="0 0 150 120" aria-label="Open the chest">
+            <defs>
+              <linearGradient id="chW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a2a"/><stop offset="1" stop-color="#4a2a10"/></linearGradient>
+              <linearGradient id="chG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cc"/><stop offset=".5" stop-color="#e8b848"/><stop offset="1" stop-color="#8a5a10"/></linearGradient>
+              <radialGradient id="chL" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff2c0" stop-opacity=".9"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></radialGradient>
+            </defs>
+            <ellipse cx="75" cy="52" rx="60" ry="22" fill="url(#chL)"/>
+            <rect x="14" y="52" width="122" height="62" rx="6" fill="url(#chW)" stroke="#2a1608" stroke-width="2"/>
+            <path d="M14 70 H136 M14 96 H136" stroke="#2a1608" stroke-width="1.4" opacity=".6"/>
+            <rect x="14" y="52" width="10" height="62" fill="url(#chG)"/><rect x="126" y="52" width="10" height="62" fill="url(#chG)"/>
+            <rect x="64" y="60" width="22" height="26" rx="3" fill="url(#chG)" stroke="#5a3a08" stroke-width="1.4"/><circle cx="75" cy="72" r="3.4" fill="#2a1608"/><path d="M75 74 V80" stroke="#2a1608" stroke-width="2.4"/>
+            <g class="lid"><path d="M10 54 C10 20 140 20 140 54 Z" fill="url(#chW)" stroke="#2a1608" stroke-width="2"/><path d="M10 54 C10 20 140 20 140 54" fill="none" stroke="url(#chG)" stroke-width="5"/><rect x="8" y="48" width="134" height="9" rx="3" fill="url(#chG)" stroke="#5a3a08" stroke-width="1.2"/><path d="M70 26 V50 M80 26 V50" stroke="url(#chG)" stroke-width="5"/></g>
+          </svg>
+        </div>
+        <div class="ch-math">${ranks} rank${ranks === 1 ? '' : 's'} × ${rw.perRank} boosters of every released set = ${per * rw.sets.length} boosters</div>
+        <button type="button" class="ch-btn">Collect</button>
+        <div class="ch-hint">Click the chest to open it</div>
+        <div class="ch-err"></div>
+      </div>`;
+      document.body.appendChild(ov);
+      requestAnimationFrame(() => ov.classList.add('on'));
+      const close = () => { ov.classList.remove('on'); setTimeout(() => ov.remove(), 320); };
+      ov.addEventListener('click', e => { if (e.target === ov && !ov.classList.contains('open')) close(); });
+      ov.querySelector('.ch-chest').addEventListener('click', () => {
+        if (ov.classList.contains('open') || ov.classList.contains('shake')) return;
+        ov.classList.add('shake');
+        setTimeout(() => { ov.classList.remove('shake'); ov.classList.add('open'); }, 520);
+      });
+      const btn = ov.querySelector('.ch-btn');
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        let r;
+        try { r = await post('/api/arena/split-reward', { puuid, split: sp.id }); }
+        catch (e) { ov.querySelector('.ch-err').textContent = e.message; btn.disabled = false; return; }
+        // Packs fliegen auf den Album-Reiter (wie beim Set-Release)
+        const tab = document.querySelector('a[href="album.html"]');
+        const to = tab ? tab.getBoundingClientRect() : { left: innerWidth / 2, top: 0, width: 0, height: 0 };
+        await Promise.all([...ov.querySelectorAll('.ch-pack')].map((pk, i) => new Promise(res => {
+          const r0 = pk.getBoundingClientRect();
+          const fly = pk.cloneNode(true);
+          Object.assign(fly.style, { position: 'fixed', left: `${r0.left}px`, top: `${r0.top}px`, width: `${r0.width}px`, height: `${r0.height}px`, margin: 0, opacity: 1, transform: 'none', transition: 'none', zIndex: 410 });
+          document.body.appendChild(fly);
+          pk.style.visibility = 'hidden';
+          const dx = to.left + to.width / 2 - (r0.left + r0.width / 2), dy = to.top + to.height / 2 - (r0.top + r0.height / 2);
+          const a = fly.animate([
+            { transform: 'none', opacity: 1 },
+            { transform: `translate(${dx * .3}px, ${dy * .3 - 60}px) rotate(${(i - 1) * 20}deg) scale(.75)`, opacity: 1, offset: .35 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(${(i - 1) * 40}deg) scale(.08)`, opacity: .3 }
+          ], { duration: 820, delay: i * 160, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+          a.onfinish = () => { fly.remove(); if (tab) tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 300 }); res(); };
+        })));
+        if (window.TTPNav && window.TTPNav.refreshBoosters) window.TTPNav.refreshBoosters();
+        window.dispatchEvent(new CustomEvent('ttp:boosters'));
+        if (r.rank) renderSplits(r.rank);
+        close();
+      });
+    }
+    // v6.33.0 (Nutzer): viele Splits -> waagrecht blaettern (Pfeile, Mausrad, Kanten verblassen)
+    function updateShArrows() {
+      const l = $('shList'), w = $('shWrap');
+      w.classList.toggle('can-left', l.scrollLeft > 4);
+      w.classList.toggle('can-right', l.scrollLeft + l.clientWidth < l.scrollWidth - 4);
+    }
+    $('shList').addEventListener('scroll', updateShArrows, { passive: true });
+    addEventListener('resize', updateShArrows);
+    // Karte wird erst nach dem Umschalten der Ansicht sichtbar -> Groesse beobachten
+    if (window.ResizeObserver) new ResizeObserver(updateShArrows).observe($('shList'));
+    $('shList').addEventListener('wheel', e => {
+      const l = $('shList');
+      if (l.scrollWidth <= l.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault(); l.scrollLeft += e.deltaY;
+    }, { passive: false });
+    const shPage = dir => { const l = $('shList'); l.scrollLeft += dir * Math.max(158, l.clientWidth - 158); };
+    // fixed im transformierten .content wuerde nur dessen Flaeche abdecken -> an den Body
+    document.body.appendChild($('shOv'));
+    function openHistory() {
+      const ov = $('shOv');
+      ov.hidden = false;
+      requestAnimationFrame(() => { ov.classList.add('on'); updateShArrows(); });
+    }
+    function closeHistory() {
+      const ov = $('shOv');
+      ov.classList.remove('on');
+      setTimeout(() => { ov.hidden = true; }, 250);
+    }
+    $('splitTile').addEventListener('click', openHistory);
+    $('splitTile').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHistory(); } });
+    $('shClose').addEventListener('click', closeHistory);
+    $('shOv').addEventListener('click', e => { if (e.target === $('shOv')) closeHistory(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shOv').hidden && !document.querySelector('.ch-ov')) closeHistory(); });
+    $('shLeft').addEventListener('click', () => shPage(-1));
+    $('shRight').addEventListener('click', () => shPage(1));
+    $('shList').addEventListener('click', e => { const b = e.target.closest('.sh-claim'); if (b) openChest(b.dataset.split); });
     const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];
     const rankValue = r => (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier) ? 2800 + r.lp : TIER_ORDER.indexOf(r.tier) * 400 + (4 - r.div) * 100 + r.lp);
 

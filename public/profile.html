@@ -335,6 +335,20 @@
     .emblem-box.big { width: 62%; max-width: 92px; aspect-ratio: 1; }
     .emblem-box.small { width: 72px; height: 72px; }
     .rank-row { display: flex; align-items: center; gap: 12px; }
+    /* v6.33.0 Widget "Arena Splits" */
+    .asp-row { display: flex; justify-content: space-around; gap: 4px; margin-top: 6px; }
+    .asp-mini { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+    .asp-mini .asp-em { width: 52px; height: 52px; }
+    .asp-mini b { font-family: 'Cinzel', Georgia, serif; font-size: .72rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .asp-mini small { color: var(--text-faint); font-size: .62rem; }
+    .asp-row.compact { margin-top: 2px; }
+    .asp-row.compact .asp-em { width: 42px; height: 42px; }
+    .asp-row.compact .asp-more .asp-n { width: 32px; height: 32px; margin: 5px 0 3px; }
+    .asp-mini small.asp-pk { font-size: .56rem; opacity: .8; white-space: nowrap; }
+    .asp-more { justify-content: center; cursor: help; }
+    .asp-more .asp-n { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: 7px 0 4px; border-radius: 50%; border: 1px dashed var(--border); color: var(--gold); font-family: 'Cinzel', Georgia, serif; font-size: .8rem; }
+    .asp-best { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 18%, transparent); }
+    .asp-best .asp-big { width: 86px; height: 86px; }
     .rank-text { color: var(--text); font-family: 'Cinzel', Georgia, serif; font-size: 1.1rem; }
     .bio-text {
       color: var(--text);
@@ -1209,6 +1223,31 @@
 
       // ----- Arena (v6.13.0): nur Spiele aus Arena-Challenges (Nutzervorgabe) -----
       // v6.19.0: eigener Arena-Rang (Platzierungen -> LP), siehe arena.html
+      // v6.33.0: Peak je Split (laufender + vergangene), 2x2 zusaetzlich bester Split
+      arenaSplits: {
+        group: 'Arena', name: 'Arena Splits', desc: 'Your Arena peak in every split', sizes: [[2, 1], [2, 2]],
+        render(w) {
+          const rk = S() && S().arena && S().arena.rank;
+          if (!rk || !rk.split) return big('–', 'No Arena splits yet', '', 'arena');
+          const TIER_N = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+          const nm = r => r ? r.label || (r.tier.charAt(0) + r.tier.slice(1).toLowerCase()) : 'Unranked';
+          // v6.33.0 (Nutzer): das Ausstellungsstueck ist der End-/aktuelle Rang, der Peak steht klein darunter
+          const cur = { id: `${rk.split.year}-${rk.split.n}`, peak: rk.peak || rk.rank, final: rk.rank, games: rk.split.games, now: true };
+          const list = [cur, ...(rk.pastSplits || [])].map(sp => ({ ...sp, final: sp.final || sp.peak, peak: sp.peak || sp.final })).filter(sp => sp.final);
+          const short = id => { const [y, n] = id.split('-'); return `S${n} · ${y}`; };
+          const mini = sp => `<div class="asp-mini" title="${short(sp.id)}${sp.now ? ' (now)' : ''} · ${sp.now ? 'current' : 'final'} ${esc(nm(sp.final))} · peak ${esc(nm(sp.peak))}"><span class="emblem-box asp-em"><img src="${emblemUrl(sp.final.tier)}" alt=""></span><b>${esc(nm(sp.final))}</b><small>${sp.now ? 'Now' : short(sp.id)}</small><small class="asp-pk">Peak ${esc(nm(sp.peak))}</small></div>`;
+          // passt nicht alles: aktueller + die 2 neuesten, Rest als "+N" (Liste im Tooltip)
+          const shown = list.length > 4 ? list.slice(0, 3) : list, older = list.slice(shown.length);
+          const more = older.length ? `<div class="asp-mini asp-more" title="${esc(older.map(sp => `${short(sp.id)}: ${nm(sp.final)} (peak ${nm(sp.peak)})`).join('\n'))}"><span class="asp-n">+${older.length}</span><small>older</small></div>` : '';
+          const row = `<div class="asp-row">${shown.map(mini).join('')}${more}</div>`;
+          if (w.h < 2) return `<div class="w-body">${title('Arena Splits', 'arena')}${row.replace('asp-row', 'asp-row compact')}</div>`;
+          const past = list.filter(sp => !sp.now && sp.games);
+          // bester Split = bester ENDRANG
+          const val = r => TIER_N.indexOf(r.tier) * 400 + (r.div ? (4 - r.div) * 100 : 0) + (r.lp || 0);
+          const best = (past.length ? past : list).slice().sort((a, b) => val(b.final) - val(a.final))[0];
+          return `<div class="w-body">${title('Arena Splits', 'arena')}<div class="asp-best"><span class="emblem-box asp-big"><img src="${emblemUrl(best.final.tier)}" alt=""></span><div class="rank-col"><small class="w-label">${past.length ? 'BEST SPLIT FINISH' : 'CURRENT SPLIT'}</small><div class="rank-text">${esc(nm(best.final))}</div><small class="w-label">${short(best.id)} · ${best.games} game${best.games === 1 ? '' : 's'} · peak ${esc(nm(best.peak))}</small></div></div>${row}</div>`;
+        }
+      },
       arenaRank: {
         group: 'Arena', name: 'Arena Rank', desc: 'Your Arena rank (placement-based LP)', sizes: [[2, 1], [1, 1], [2, 2]],
         render(w) {

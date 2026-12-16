@@ -111,6 +111,7 @@ app.use(express.json());
 // (v6.10.0) kommende Sets erscheinen zu festen Terminen, auch waehrend die App laeuft:
 // vor jeder API-Anfrage die Set-Liste auffrischen (billig, nur bei Aenderung)
 const { refreshSets: refreshStickerSets } = require('./lib/stickers');
+const STICKERS = require('./lib/stickers'); // v6.33.0 Split-Truhe: freigegebene Sets
 app.use('/api', (req, res, next) => { try { refreshStickerSets(); } catch (e) { /* nie blockieren */ } next(); });
 
 function requireApiKey(req, res, next) {
@@ -877,7 +878,7 @@ function buildProfileStats(puuid) {
       firstStarted: entries.length ? entries[entries.length - 1].since : null // listEntries: neueste zuerst
     },
     // v6.13.0: Arena-Widgets - nur Spiele aus Arena-Challenges + Titel
-    arena: puuid ? { ...progression.arenaLifetime(puuid), titles: arenaStats.titles(puuid), rank: arenaRank.view(puuid) } : null
+    arena: puuid ? { ...progression.arenaLifetime(puuid), titles: arenaStats.titles(puuid), rank: arenaRankView(puuid) } : null
   };
 }
 // Welcher Summoner die Profil-Stats liefert (v6.7.1, Nutzer): die Wahl im
@@ -891,7 +892,8 @@ function statsSummoner(preview) {
 }
 app.get('/api/profile-stats', (req, res) => {
   const { acc, accounts } = statsSummoner(req.query.preview);
-  const puuid = acc ? acc.puuid : '';
+  // v6.33.0: Testinstanz ohne verknuepften Summoner -> Demo-Arena-Daten (nur TTP_TEST_NO_PUSH)
+  const puuid = acc ? acc.puuid : (process.env.TTP_TEST_NO_PUSH && arenaRank.read(DEMO_ARENA).since ? DEMO_ARENA : '');
   res.json({ ...buildProfileStats(puuid), statsSummoner: acc ? { puuid, name: `${acc.game_name}#${acc.tag_line}` } : null, statsAccounts: accounts });
 });
 app.post('/api/profile/stats-summoner', (req, res) => {
@@ -1013,10 +1015,30 @@ app.post('/api/shop/consumable', (req, res) => {
 app.get('/api/album', (req, res) => res.json(progression.getAlbum()));
 // Promo-Sticker (v6.18.0): verdiente Promos werden zu Promo-Packs, im Album
 // geoeffnet. Arena-Titel aller verknuepften Summoner zaehlen fuers Konto.
+// v6.33.0: Demo-Summoner nur in Testinstanzen (TTP_TEST_NO_PUSH) - keine Riot-Abfragen,
+// Rang-Daten werden lokal eingespielt (scripts/test-account.js arena ...)
+const DEMO_ARENA = 'ttp-demo-arena';
+const isDemoArena = puuid => !!process.env.TTP_TEST_NO_PUSH && puuid === DEMO_ARENA;
+function arenaPuuids() {
+  let list = [];
+  try { list = cloud.linkedRiotAccounts().map(a => a.puuid); } catch (e) {}
+  if (process.env.TTP_TEST_NO_PUSH) list.push(DEMO_ARENA);
+  return list;
+}
+// Rang-Ansicht + Split-Truhen (einmal je Split und Konto)
+function arenaRankView(puuid) {
+  const v = arenaRank.view(puuid);
+  const claimed = progression.splitRewardsClaimed();
+  STICKERS.refreshSets();
+  const sets = STICKERS.SETS.filter(st => st.released).map(st => ({ id: st.id, name: st.name }));
+  v.rewards = { perRank: progression.SPLIT_BOOSTERS_PER_RANK, sets, claimed: Object.fromEntries(Object.entries(claimed).map(([k, c]) => [k, { at: c.at, total: (c.per || 0) * (c.sets || []).length }])) };
+  return v;
+}
 function promoCtx() {
   const titles = new Set();
   try { cloud.linkedRiotAccounts().forEach(a => arenaStats.titles(a.puuid).forEach(t => { if (t.at) titles.add(t.id); })); } catch (e) {}
-  return { arenaTitles: [...titles] };
+  const arenaLadder = arenaPuuids().reduce((m, p) => Math.max(m, arenaRank.bestTier(p)), 0);
+  return { arenaTitles: [...titles], arenaLadder };
 }
 app.get('/api/promos', (req, res) => res.json(progression.getPromos(promoCtx())));
 app.post('/api/promos/open', (req, res) => {
@@ -1409,7 +1431,13 @@ function cloudRoute(fn) {
 app.get('/api/auth/me', cloudRoute(async () => {
   await cloud.restoreSession();
   const user = cloud.getCurrent();
-  return { user, riotAccounts: user ? await cloud.listRiotAccounts() : [], connection: cloud.getConnection() };
+  let riotAccounts = user ? await cloud.listRiotAccounts() : [];
+  // v6.33.0: Testinstanz ohne Riot-Konto + eingespielte Arena-Demo -> Demo-Summoner
+  // (nur lokal, nur TTP_TEST_NO_PUSH; scripts/test-account.js arena demo)
+  if (user && !riotAccounts.length && process.env.TTP_TEST_NO_PUSH && arenaRank.read(DEMO_ARENA).since) {
+    riotAccounts = [{ puuid: DEMO_ARENA, game_name: 'Arena Demo', tag_line: 'TEST', is_active: true }];
+  }
+  return { user, riotAccounts, connection: cloud.getConnection() };
 }));
 app.get('/api/cloud/status', cloudRoute(async () => cloud.getConnection()));
 app.post('/api/cloud/recheck', cloudRoute(async () => ({ status: await cloud.checkConnection() })));
@@ -1644,10 +1672,11 @@ function arenaGamesFromCache(puuid, run) {
 }
 
 async function arenaPayload(puuid, { process = true } = {}) {
+  if (isDemoArena(puuid)) process = false;
   let { run, champs, games } = process ? await processArena(puuid) : { run: await loadArenaRun(puuid), champs: await arena.allChampions(), games: [] };
   if (!process && run) games = arenaGamesFromCache(puuid, run);
   if (process) try { await processArenaRank(puuid); } catch (e) { /* naechster Takt */ }
-  const base = { champions: champs.list, ddragonVersion: champs.version, quests: progression.arenaQuests(), rank: arenaRank.view(puuid), ...arenaChain(puuid, run) };
+  const base = { champions: champs.list, ddragonVersion: champs.version, quests: progression.arenaQuests(), rank: arenaRankView(puuid), ...arenaChain(puuid, run) };
   if (!run) return { ...base, run: null };
   let riotGod = null;
   if (process) try {
@@ -1658,6 +1687,15 @@ async function arenaPayload(puuid, { process = true } = {}) {
   return { ...base, run: { variant: run.variant, since: run.since }, progress: arena.view(run, champs.list, games, progression.berlinDayKey()), riotGod };
 }
 
+// v6.33.0: Split-Truhe abholen - Stufe kommt aus dem gespeicherten Split-Archiv
+app.post('/api/arena/split-reward', (req, res) => {
+  const { puuid, split } = req.body || {};
+  if (!puuid || !(arenaPuuids().includes(puuid))) return res.status(400).json({ error: 'That summoner is not linked to your profile.' });
+  const rw = arenaRank.splitReward(puuid, String(split || ''));
+  if (!rw || !rw.ranks) return res.status(400).json({ error: 'No reward for that split.' });
+  const r = progression.claimSplitReward(rw.split, rw.ranks);
+  res.status(r.ok ? 200 : 400).json(r.ok ? { ...r, ranks: rw.ranks, rank: arenaRankView(puuid) } : r);
+});
 app.get('/api/arena/progress', requireApiKey, cloudRoute(async req => {
   const puuid = String(req.query.puuid || '');
   if (!puuid) throw httpError(400, 'puuid is required.');

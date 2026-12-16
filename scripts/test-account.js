@@ -33,6 +33,8 @@
 //   theme <themeKey|classic>   set + equip the theme in the open window
 //   snapshot save|load|list [name]
 //   offline on|off             simulate an internet drop in the open instance (checks every 15 s)
+//   arena demo|clear           demo Arena rank for the test summoner 'ttp-demo-arena' (no Riot calls):
+//                              current split + 2 past splits (one chest open, one claimed) + split intro
 // Sets: base, neon, lockin, worlds, ranked (unreleased sets are visible with "start --set2").
 // After a change the open window is reloaded automatically.
 
@@ -77,7 +79,7 @@ const setInfo = id => { const S = STK(); return S.getSet(id) || S.upcomingSet(id
 const setsArg = a => (a === 'all' ? SETS_ALL : [a]).map(id => { const s = setInfo(id); if (!s) die(`Unknown set: ${id}`); return s; });
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const allCosmetics = () => { const C = COS().COSMETICS; return (Array.isArray(C) ? C : Object.values(C)).map(c => c.id); };
-const PROMOS = ['gods-riot', 'gods-elder', 'gods-ultimate', 'gods-all', 'lp-500', 'lp-1000', 'lp-2000', 'lp-5000', 'climb-easy', 'climb-normal', 'climb-hard', 'climb-majestic'];
+const PROMOS = ['gods-riot', 'gods-elder', 'gods-ultimate', 'gods-all', 'lp-500', 'lp-1000', 'lp-2000', 'lp-5000', 'climb-easy', 'climb-normal', 'climb-hard', 'climb-majestic', 'ladder-gold', 'ladder-platinum', 'ladder-diamond', 'ladder-master'];
 
 // Level n = sum of the XP of all levels before it (curve from progression.js: 2000 + 100/level, max 4000)
 const xpForLevel = l => Math.min(4000, 2000 + 100 * (l - 1));
@@ -277,6 +279,51 @@ function stop() {
       const key = a[0] || 'classic';
       const r = await cdp(`localStorage.setItem('ttp_theme', ${JSON.stringify(key)}); location.reload(); return 1;`);
       console.log(r ? `Theme = ${key}` : 'no open window'); break;
+    }
+    case 'arena': {
+      // v6.33.0: Demo-Arena-Rang (Split-Historie, Truhe, Ladder-Promos) ohne Riot-Konto
+      const dir = path.join(UD, 'ttp-data', 'arena-rank');
+      fs.mkdirSync(dir, { recursive: true });
+      const f = path.join(dir, 'ttp-demo-arena.json');
+      if (a[0] === 'clear') {
+        try { fs.unlinkSync(f); } catch (e) {}
+        await change(st => { delete st.arenaSplitRewards; }, 'Arena demo removed');
+        break;
+      }
+      if (a[0] !== 'demo') die('arena demo [run] [many]|clear');
+      const withRun = a.includes('run'), many = a.includes('many');
+      const AR = require(path.join(REPO, 'server/lib/arenaRank.js'));
+      const now = Date.now(), cur = AR.splitIdAt(now);
+      const [y, n] = cur.split('-').map(Number);
+      const prev = k => { let yy = y, nn = n - k; while (nn < 1) { nn += 3; yy -= 1; } return `${yy}-${nn}`; };
+      const st = {
+        since: now - 300 * 86400000, processed: [], history: [], games: 162,
+        split: cur, splitGames: 25, boostTarget: 1200, // letzter Split endete in Gold -> Boost bis Gold
+        rank: { tier: 'BRONZE', div: 2, lp: 64 }, peak: { tier: 'BRONZE', div: 2, lp: 64, at: now - 3600000 },
+        splits: [
+          ...(many ? Array.from({ length: 9 }, (_, i) => { const T = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'GOLD', 'SILVER', 'DIAMOND'][i]; return { id: prev(11 - i), final: { tier: T, div: 3, lp: 20 }, peak: { tier: T, div: 2, lp: 50 }, games: 20 + i * 7 }; }) : []),
+          { id: prev(2), final: { tier: 'SILVER', div: 2, lp: 30 }, peak: { tier: 'SILVER', div: 1, lp: 12 }, games: 41 },
+          { id: prev(1), final: { tier: 'GOLD', div: 1, lp: 44 }, peak: { tier: 'PLATINUM', div: 4, lp: 18 }, games: 96 }
+        ]
+      };
+      fs.writeFileSync(f, JSON.stringify(st));
+      await change(s2 => { s2.arenaSplitRewards = { [prev(2)]: { at: new Date(now - 100 * 86400000).toISOString(), ranks: 3, per: 9, sets: ['base', 'worlds', 'neon'] } }; s2.promos = { ...(s2.promos || {}), owned: Object.fromEntries(Object.entries((s2.promos || {}).owned || {}).filter(([k]) => !k.startsWith('ladder-'))), packs: ((s2.promos || {}).packs || []).filter(k => !k.startsWith('ladder-')) }; },
+        `Arena demo: ${cur} Bronze II (split boost), ${prev(1)} peak Platinum IV (chest open), ${prev(2)} Silver I (claimed)`);
+      // laufende Arena-Challenge (Riot God, 1 Champion vor dem Ziel) - nur zur Ansicht
+      const runFile = path.join(UD, 'ttp-data', 'challenge-runs', `${require(path.join(REPO, 'server/lib/challengeRuns.js')).runKey('ttp-demo-arena', 'arena').replace(/[^\w-]/g, '_')}.json`);
+      try { fs.unlinkSync(runFile); } catch (e) {}
+      if (withRun) {
+        const r = await postJson(`http://localhost:${PORT()}/api/arena/start`, { puuid: 'ttp-demo-arena', variant: 'riot' });
+        if (!r.ok) console.log('Arena run could not start:', r.error || JSON.stringify(r).slice(0, 200));
+        else {
+          const rec = JSON.parse(fs.readFileSync(runFile, 'utf-8'));
+          rec.run.pool.slice(0, rec.run.pool.length - 1).forEach((k, i) => { rec.run.won[k] = { at: now - (i + 1) * 3600000, matchId: `DEMO_${i}` }; });
+          fs.writeFileSync(runFile, JSON.stringify(rec));
+          console.log('Arena challenge: Riot God, 59 / 60');
+        }
+      }
+      await cdp(`localStorage.setItem('ttp_active_puuid','ttp-demo-arena'); localStorage.setItem('ttp_arena_split_seen_ttp-demo-arena', ${JSON.stringify(prev(1))}); localStorage.removeItem('ttp_arena_rank_seen_ttp-demo-arena'); return 1;`);
+      break;
     }
     case 'offline': {
       const flag = path.join(UD, 'ttp-data', 'simulate-offline');

@@ -22,13 +22,15 @@ const POOL = [
   { id: 'ranked', since: '2026-11-10' }
 ];
 
-// SET ANKUENDIGEN: Zeile anhaengen + App-Update veroeffentlichen.
-//   announced = Tag des Updates (ab dann Popup, Shop-Karte, Anmeldung); NIE rueckdatieren
+// SET ANKUENDIGEN: Zeile { id, release } anhaengen + App-Update veroeffentlichen.
 //   release   = Erscheinungstag, 00:00 deutscher Zeit
+//   Popup, Shop-Karte und Anmeldung kommen genau TEASER_DAYS vorher (Nutzer 2026-12-16);
+//   ist der Tag naeher, sofort mit dem Update. (Alte Zeilen haben noch ein festes 'announced'.)
 // Alte Zeilen nie loeschen oder aendern, die 12 Wochen zaehlen ab dem letzten Release.
 // Hat die Automatik ein Set schon angekuendigt, bleibt es dabei.
 const ANNOUNCED = [
-  { id: 'worlds', announced: '2026-11-22', release: '2026-11-25' }    // Hommage an die Worlds
+  { id: 'worlds', announced: '2026-11-22', release: '2026-11-25' },   // Hommage an die Worlds
+  { id: 'ranked', release: '2026-12-25' }                              // zum Arena-Split-Reset am 1.1.
 ];
 
 const AUTO_WEEKS = 12;
@@ -81,7 +83,7 @@ function buildSchedule(pool, announced, seed) {
 // Ein Tippfehler kostet nur seine Zeile, nicht die App oder die schon erschienenen Sets
 const isDay = d => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && addDays(d, 0) === d;
 function validAnnouncements(pool, rows) {
-  return rows.filter(m => {
+  return rows.map(m => (m && !m.announced && isDay(m.release) ? { ...m, announced: addDays(m.release, -TEASER_DAYS) } : m)).filter(m => {
     const ok = pool.some(s => s.id === m.id) && isDay(m.announced) && isDay(m.release) && m.announced <= m.release;
     if (!ok) console.error('Invalid set announcement ignored:', JSON.stringify(m));
     return ok;

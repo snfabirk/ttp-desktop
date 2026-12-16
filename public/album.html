@@ -615,6 +615,12 @@
   .pb-grid .pc .pb-tip { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%) translateY(4px); width: 210px; z-index: 20; padding: 10px 12px; border-radius: 8px; border: 1px solid #c8aa6e; background: #10162a; box-shadow: 0 8px 22px rgba(0,0,0,.55); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, transform .15s; }
   .pb-grid .pc:nth-child(n+9) .pb-tip { top: auto; bottom: calc(100% + 8px); }
   .pb-grid .pc.empty:hover .pb-tip { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+  /* v6.32.1 (Nutzer): Tipps der linken Spalte ragten nach links unter die Binder-Ringe -
+     Randspalten nach innen ausrichten */
+  .pb-grid .pc:nth-child(4n+1) .pb-tip { left: 0; transform: translateY(4px); }
+  .pb-grid .pc:nth-child(4n+1).empty:hover .pb-tip { transform: translateY(0); }
+  .pb-grid .pc:nth-child(4n) .pb-tip { left: auto; right: 0; transform: translateY(4px); }
+  .pb-grid .pc:nth-child(4n).empty:hover .pb-tip { transform: translateY(0); }
   .pb-tip strong { display: block; font-family: 'Cinzel', Georgia, serif; color: #f0d9a0; font-size: .85rem; letter-spacing: .5px; margin-bottom: 4px; }
   .pb-tip span { display: block; color: #e8e2d0; font-size: .82rem; line-height: 1.4; }
   .pb-tip em { display: block; margin-top: 6px; font-style: normal; color: #c8aa6e; font-size: .78rem; }
@@ -2149,11 +2155,13 @@ document.getElementById('quitBtn').addEventListener('click', () => {
 // normalen Zoomgroesse, richtig angeordnet, Luecken ohne Platzhalter) und kippen
 // als EINE Einheit; Klick auf eine davon = Einzelansicht in normaler Groesse.
 let promoMode = false, promoState = null;
-const PR_CELLS = { gods: [0, 1, 4, 5], hoard: [2, 3, 6, 7], climb: [8, 9, 12, 13] };
+const PR_CELLS = { gods: [0, 1, 4, 5], hoard: [2, 3, 6, 7], climb: [8, 9, 12, 13], ladder: [10, 11, 14, 15] };
 const PR_HOW = {
   'gods-riot': 'Complete the Riot God Arena challenge', 'gods-elder': 'Complete the Elder God Arena challenge', 'gods-ultimate': 'Complete the Ultimate God Arena challenge', 'gods-all': 'Hold all three Arena god titles',
   'lp-500': 'Gain 500 LP in ranked', 'lp-1000': 'Gain 1,000 LP in ranked', 'lp-2000': 'Gain 2,000 LP in ranked', 'lp-5000': 'Gain 5,000 LP in ranked',
-  'climb-easy': 'Clear a challenge on Easy: LP goal + all trophies', 'climb-normal': 'Clear a challenge on Normal: LP goal + all trophies', 'climb-hard': 'Clear a challenge on Hard: LP goal + all trophies', 'climb-majestic': 'Clear a challenge on Majestic: LP goal + all trophies'
+  'climb-easy': 'Clear a challenge on Easy: LP goal + all trophies', 'climb-normal': 'Clear a challenge on Normal: LP goal + all trophies', 'climb-hard': 'Clear a challenge on Hard: LP goal + all trophies', 'climb-majestic': 'Clear a challenge on Majestic: LP goal + all trophies',
+  // v6.33.0: Arena-Rang - in irgendeinem Split erreicht, also nie verpassbar
+  'ladder-gold': 'Reach Gold in your Arena rank (any split)', 'ladder-platinum': 'Reach Platinum in your Arena rank (any split)', 'ladder-diamond': 'Reach Diamond in your Arena rank (any split)', 'ladder-master': 'Reach Master in your Arena rank (any split)'
 };
 const PR_LP = { 'lp-500': 500, 'lp-1000': 1000, 'lp-2000': 2000, 'lp-5000': 5000 };
 async function loadPromos() {
@@ -2176,7 +2184,7 @@ function renderPromoBook() {
           return `<div class="pc empty${packed ? ' packed' : ''}" data-i="${i}"><b>${c.name}</b><div class="pb-tip"><strong>${c.name} · ${c.title}</strong><span>${PR_HOW[id]}</span>${PR_LP[id] ? `<em>${Math.min(promoState.lpGained || 0, PR_LP[id]).toLocaleString('en-US')} / ${PR_LP[id].toLocaleString('en-US')} LP gained</em>` : ''}${packed ? '<em>✦ Earned - waiting in your promo packs</em>' : ''}</div></div>`; })();
   }
   grid.innerHTML = html;
-  const a = grid.querySelector('[data-i="10"]'), b = grid.querySelector('[data-i="15"]');
+  const a = grid.querySelector('[data-i="10"].future'), b = grid.querySelector('[data-i="15"].future');
   if (a && b) {
     const n = document.createElement('div'); n.className = 'pb-later'; n.textContent = 'MORE PROMOS LATER';
     Object.assign(n.style, { left: `${a.offsetLeft}px`, top: `${(a.offsetTop + b.offsetTop + b.offsetHeight) / 2 - 6}px`, width: `${b.offsetLeft + b.offsetWidth - a.offsetLeft}px` });
@@ -2187,7 +2195,7 @@ function renderPromoBook() {
   document.getElementById('pbCount').textContent = packs;
   document.getElementById('pbNote').textContent = packs
     ? 'You earned something special! Every pack holds exactly one promo - click to open.'
-    : 'Promos are earned, not bought: Arena god titles, LP you gain and challenges you clear. Hover an empty slot to see what it takes.';
+    : 'Promos are earned, not bought: Arena god titles, LP you gain, challenges you clear and your Arena rank. Hover an empty slot to see what it takes.';
 }
 // Wechsel Binder <-> Promo-Binder (Nutzer: wie zwischen den anderen Bindern): der alte
 // gleitet seitlich hinaus (leicht gedreht, kleiner), der neue gleitet von der anderen

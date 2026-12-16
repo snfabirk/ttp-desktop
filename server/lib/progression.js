@@ -1933,8 +1933,12 @@ function getOverview(context) {
 //   The Climb: Challenge geschafft (LP-Ziel + alle Trophaeen, difficultyClears)
 //     auf Easy/Normal/Hard/Majestic
 const PROMO_LP = [['lp-500', 500], ['lp-1000', 1000], ['lp-2000', 2000], ['lp-5000', 5000]];
-const PROMO_ORDER = ['gods-riot', 'gods-elder', 'gods-ultimate', 'gods-all', 'lp-500', 'lp-1000', 'lp-2000', 'lp-5000', 'climb-easy', 'climb-normal', 'climb-hard', 'climb-majestic'];
-function promoStatus(state, arenaTitles = []) {
+const PROMO_ORDER = ['gods-riot', 'gods-elder', 'gods-ultimate', 'gods-all', 'lp-500', 'lp-1000', 'lp-2000', 'lp-5000', 'climb-easy', 'climb-normal', 'climb-hard', 'climb-majestic',
+  'ladder-gold', 'ladder-platinum', 'ladder-diamond', 'ladder-master'];
+// v6.33.0 The Ladder: bester Arena-Rang (Stufe 1..10, irgendein Split, irgendein
+// verknuepfter Summoner) - Gold = 4, Platin = 5, Diamant = 7, Master = 8
+const PROMO_LADDER = [['ladder-gold', 4], ['ladder-platinum', 5], ['ladder-diamond', 7], ['ladder-master', 8]];
+function promoStatus(state, arenaTitles = [], arenaLadder = 0) {
   const t = new Set(arenaTitles);
   const since = state.promos.lpSince ? new Date(state.promos.lpSince).getTime() : Date.now();
   const lpGained = (state.lpBank.events || []).filter(e => (e.at || 0) >= since).reduce((a, e) => a + Math.max(0, e.gained || 0), 0);
@@ -1945,6 +1949,7 @@ function promoStatus(state, arenaTitles = []) {
     'climb-easy': !!clears.easy, 'climb-normal': !!clears.normal, 'climb-hard': !!clears.hard, 'climb-majestic': !!clears.majestic
   };
   PROMO_LP.forEach(([id, need]) => { earned[id] = lpGained >= need; });
+  PROMO_LADDER.forEach(([id, need]) => { earned[id] = arenaLadder >= need; });
   return { earned, lpGained };
 }
 function promoView(state, status) {
@@ -1955,27 +1960,47 @@ function promoView(state, status) {
   };
 }
 // Verdiente, aber noch nicht vergebene Promos als Packs ausgeben (idempotent)
-function getPromos({ arenaTitles = [] } = {}) {
+function getPromos({ arenaTitles = [], arenaLadder = 0 } = {}) {
   const state = readState();
   let changed = false;
   if (!state.promos.lpSince) { state.promos.lpSince = new Date().toISOString(); changed = true; }
-  const status = promoStatus(state, arenaTitles);
+  const status = promoStatus(state, arenaTitles, arenaLadder);
   PROMO_ORDER.forEach(id => {
     if (status.earned[id] && !state.promos.owned[id] && !state.promos.packs.includes(id)) { state.promos.packs.push(id); changed = true; }
   });
   if (changed) writeState(state);
   return promoView(state, status);
 }
-function openPromoPack({ arenaTitles = [] } = {}) {
+function openPromoPack({ arenaTitles = [], arenaLadder = 0 } = {}) {
   const state = readState();
   const id = state.promos.packs.shift();
   if (!id) return { ok: false, error: 'No promo pack to open.' };
   state.promos.owned[id] = Date.now();
   writeState(state);
-  return { ok: true, id, promos: promoView(state, promoStatus(state, arenaTitles)) };
+  return { ok: true, id, promos: promoView(state, promoStatus(state, arenaTitles, arenaLadder)) };
+}
+
+// ===== Arena-Split-Truhe (v6.33.0, Nutzer) =====
+// Pro erreichter Rang-Stufe (Iron = 1 ... Challenger = 10) 3 Booster von JEDEM
+// gerade veroeffentlichten Set (auch Special Sets). Einmal je Split und Konto.
+const SPLIT_BOOSTERS_PER_RANK = 3;
+function splitRewardsClaimed() { return { ...(readState().arenaSplitRewards || {}) }; }
+function claimSplitReward(splitId, ranks) {
+  if (!/^\d{4}-[1-3]$/.test(String(splitId)) || !(ranks >= 1 && ranks <= 10)) return { ok: false, error: 'Unknown split.' };
+  const state = readState();
+  state.arenaSplitRewards = state.arenaSplitRewards || {};
+  if (state.arenaSplitRewards[splitId]) return { ok: false, error: 'You already claimed this split reward.' };
+  STICKERS.refreshSets();
+  const sets = STICKERS.SETS.filter(st => st.released);
+  const per = ranks * SPLIT_BOOSTERS_PER_RANK;
+  sets.forEach(st => gainBoosters(state, st.id, per));
+  state.arenaSplitRewards[splitId] = { at: new Date().toISOString(), ranks, per, sets: sets.map(st => st.id) };
+  writeState(state);
+  return { ok: true, per, sets: sets.map(st => ({ id: st.id, name: st.name })), total: per * sets.length, newBoosters: state.newBoosters };
 }
 
 module.exports = {
+  splitRewardsClaimed, claimSplitReward, SPLIT_BOOSTERS_PER_RANK,
   getPromos, openPromoPack,
   setUserScope, setOnWrite, hasUserFile, claimLegacyState, legacyStateTime, exportState, importState,
   getOverview,

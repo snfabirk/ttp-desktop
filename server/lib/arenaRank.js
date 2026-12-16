@@ -42,6 +42,87 @@ const LP_TABLE = {
 
 const START_RANK = { tier: 'IRON', div: 4, lp: 0 };
 
+// v6.31.0 (Nutzerwunsch: Climb zu zaeh, viel RNG): zwei Boni, gelten nur fuer
+// neue Spiele - bereits gewertete Spiele werden nie neu berechnet.
+// - Serien-Bonus: Spiele mit Plus-LP in Folge -> ab dem 2. in Serie +4, +8,
+//   danach +12 extra (nur auf Plus-LP).
+// - Form-Bonus: Schnitt der letzten 15 Platzierungen (inkl. diesem Spiel,
+//   ab 8 Spielen) besser als der Neutralpunkt des Tiers -> Gewinne bis +50 %,
+//   Verluste bis -30 %. Schlechte Form bestraft nicht zusaetzlich.
+const STREAK_STEP = 4;
+const STREAK_MAX = 12;
+const FORM_WINDOW = 15;
+const FORM_MIN = 8;
+// Platzierungsschnitt, bei dem die Tabelle des Tiers im Mittel 0 LP ergibt
+const FORM_NEUTRAL = {
+  IRON: 4.6, BRONZE: 4.3, SILVER: 3.8, GOLD: 3.5, PLATINUM: 3.3, EMERALD: 3.1,
+  DIAMOND: 2.9, MASTER: 2.7, GRANDMASTER: 2.5, CHALLENGER: 2.3
+};
+
+// ----- Splits (v6.32.0, Nutzerwunsch "wie in League") -----
+// Drei Splits pro Jahr nach Berliner Kalender: Jan-Apr, Mai-Aug, Sep-Dez.
+// Neuer Split -> alle wieder Iron IV 0 LP. Split-Boost: anfangs +100 % auf
+// LP-Gewinne, der linear abnimmt, bis man wieder das TIER (nicht die
+// Division) erreicht, in dem man den letzten Split beendet hat; ab da normal.
+const berlinYM = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric' });
+function splitOf(t) {
+  const p = {};
+  berlinYM.formatToParts(new Date(t)).forEach(x => { if (x.type !== 'literal') p[x.type] = Number(x.value); });
+  return { year: p.year, n: Math.floor((p.month - 1) / 4) + 1 };
+}
+const splitKey = sp => `${sp.year}-${sp.n}`;
+const splitIdAt = t => splitKey(splitOf(t));
+// Erster Moment des naechsten Splits (Berliner Mitternacht)
+function splitEnd(t) {
+  const sp = splitOf(t);
+  const y = sp.n === 3 ? sp.year + 1 : sp.year;
+  const m = sp.n === 3 ? 1 : sp.n * 4 + 1;
+  const utc = Date.UTC(y, m - 1, 1);
+  const p = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    .formatToParts(new Date(utc - 12 * 3600000)).forEach(x => { if (x.type !== 'literal') p[x.type] = Number(x.value); });
+  const off = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - (utc - 12 * 3600000);
+  return utc - off;
+}
+const SPLIT_BOOST = 1.0;
+// Boost-Faktor 0..1: Ziel = Wert am Anfang des Tiers aus dem Vor-Split
+function splitBoost(rank, target) {
+  if (!target || target <= 0) return 0;
+  const v = value(rank);
+  return v >= target ? 0 : SPLIT_BOOST * (1 - v / target);
+}
+const tierStartValue = r => (isApex(r) ? APEX_START : TIERS.indexOf(r.tier) * 400);
+
+// Laufende Serie (Spiele mit Plus-LP am Stueck) aus der Historie
+function currentStreak(history) {
+  let n = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i];
+    if ((h.base != null ? h.base : h.delta) > 0) n++; else break;
+  }
+  return n;
+}
+// Form-Faktor 0..0.5 aus den letzten Platzierungen (6er-Skala)
+function formFactor(tier, placements) {
+  const last = placements.slice(-FORM_WINDOW);
+  if (last.length < FORM_MIN) return 0;
+  const avg = last.reduce((a, x) => a + x, 0) / last.length;
+  const edge = FORM_NEUTRAL[tier] - avg;
+  return edge > 0 ? Math.min(0.5, edge * 0.6) : 0;
+}
+// LP inkl. Boni. history = bisherige Spiele (vor diesem)
+function bonusDelta(rank, placement, teams, history, boostTarget) {
+  const base = lpFor(rank, placement, teams);
+  const slots = history.map(h => slotFor(h.placement, h.teams) + 1).concat(slotFor(placement, teams) + 1);
+  const f = formFactor(rank.tier, slots);
+  const formed = base > 0 ? Math.round(base * (1 + f)) : base < 0 ? Math.round(base * (1 - f * 0.6)) : 0;
+  const streak = base > 0 ? currentStreak(history) + 1 : 0;
+  const streakBonus = streak >= 2 ? Math.min(STREAK_MAX, STREAK_STEP * (streak - 1)) : 0;
+  // Split-Boost nur auf Gewinne, auf die Platz-LP (nicht auf Form/Serie)
+  const boost = base > 0 ? Math.round(base * splitBoost(rank, boostTarget)) : 0;
+  return { base, delta: formed + streakBonus + boost, form: formed - base, streak, streakBonus, boost };
+}
+
 const isApex = r => r.tier === 'MASTER' || r.tier === 'GRANDMASTER' || r.tier === 'CHALLENGER';
 function apexTier(lp) {
   return lp >= CHALLENGER_LP ? 'CHALLENGER' : lp >= GM_LP ? 'GRANDMASTER' : 'MASTER';
@@ -65,8 +146,8 @@ function lpFor(rank, placement, teams) {
 }
 
 // Rang nach einem Spiel. Liefert { rank, delta, change: 'promoted'|'demoted'|null }
-function apply(rank, placement, teams) {
-  const delta = lpFor(rank, placement, teams);
+function apply(rank, placement, teams, deltaOverride) {
+  const delta = deltaOverride != null ? deltaOverride : lpFor(rank, placement, teams);
   const before = value(rank);
   let r = { ...rank };
   if (isApex(r)) {
@@ -110,10 +191,34 @@ function fileFor(puuid) {
   return path.join(dataSubdir('arena-rank'), `${String(puuid).replace(/[^\w-]/g, '_')}.json`);
 }
 function empty() {
-  return { since: null, processed: [], rank: null, peak: null, history: [], games: 0 };
+  // split: aktueller Split; splits: abgeschlossene Splits (final/peak/games);
+  // boostTarget: Wert, bis zu dem der Split-Boost laeuft (0 = keiner)
+  return { since: null, processed: [], rank: null, peak: null, history: [], games: 0, split: null, splitGames: 0, splits: [], boostTarget: 0 };
+}
+// Auf den Split zum Zeitpunkt t vorspulen (veraendert s). Liefert true bei Wechsel.
+function rollover(s, t) {
+  if (!s.since) return false;
+  if (!s.split) s.split = splitIdAt(s.since); // Altstaende: Split ab Rang-Start
+  const id = splitIdAt(t);
+  if (id <= s.split) return false; // Keys "JJJJ-n" sind lexikografisch sortierbar
+  const final = s.rank || { ...START_RANK };
+  s.splits.push({ id: s.split, final: { ...final }, peak: s.peak ? { ...s.peak } : null, games: s.splitGames || 0 });
+  s.splits = s.splits.slice(-24);
+  // Boost nur, wenn im letzten Split tatsaechlich gespielt wurde
+  s.boostTarget = (s.splitGames || 0) > 0 ? tierStartValue(final) : 0;
+  s.split = id;
+  s.splitGames = 0;
+  s.rank = { ...START_RANK };
+  s.peak = null;
+  return true;
 }
 function read(puuid) {
-  try { return { ...empty(), ...JSON.parse(fs.readFileSync(fileFor(puuid), 'utf-8')) }; } catch (e) { return empty(); }
+  try {
+    const f = JSON.parse(fs.readFileSync(fileFor(puuid), 'utf-8'));
+    // Altstaende (vor v6.32.0): alle bisherigen Spiele gehoeren zum ersten Split
+    if (f.splitGames == null) f.splitGames = f.games || 0;
+    return { ...empty(), ...f };
+  } catch (e) { return empty(); }
 }
 function write(puuid, s) {
   try { fs.writeFileSync(fileFor(puuid), JSON.stringify(s)); } catch (e) {}
@@ -122,17 +227,22 @@ function write(puuid, s) {
 // Erster Kontakt: Zaehlstart setzen (keine Altdaten). Liefert den Stand.
 function ensureStarted(puuid, now = Date.now()) {
   const s = read(puuid);
-  if (!s.since) { s.since = now; s.rank = { ...START_RANK }; write(puuid, s); }
+  if (!s.since) { s.since = now; s.rank = { ...START_RANK }; s.split = splitIdAt(now); write(puuid, s); }
   return s;
 }
 
 // Ein gewertetes Spiel auf den Stand anwenden (veraendert s)
 function addGame(s, { matchId, at, placement, teams }) {
+  if (!s.split && s.since) s.split = splitIdAt(s.since);
+  if (s.split && splitIdAt(at) < s.split) return; // Nachzuegler aus einem alten Split
+  rollover(s, at);
   s.games += 1;
+  s.splitGames = (s.splitGames || 0) + 1;
   if (!s.rank) s.rank = { ...START_RANK };
-  const res = apply(s.rank, placement, teams);
+  const b = bonusDelta(s.rank, placement, teams, s.history, s.boostTarget);
+  const res = apply(s.rank, placement, teams, b.delta);
   s.rank = res.rank;
-  s.history.push({ matchId, at, placement, teams, delta: res.delta, change: res.change, after: { ...s.rank } });
+  s.history.push({ matchId, at, placement, teams, delta: res.delta, base: b.base, form: b.form, streak: b.streak, streakBonus: b.streakBonus, boost: b.boost, split: s.split, change: res.change, after: { ...s.rank } });
   if (value(s.rank) > value(s.peak)) s.peak = { ...s.rank, at };
   s.history = s.history.slice(-30);
 }
@@ -154,15 +264,38 @@ function processGames(puuid, games) {
   return true;
 }
 
+// ----- Split-Belohnungen + Ladder-Promos (v6.33.0) -----
+// Rang-Stufe 1..10 (Iron = 1 ... Challenger = 10) eines Rangs
+const ALL_TIERS = [...TIERS, 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const tierRank = r => (r && r.tier ? ALL_TIERS.indexOf(r.tier) + 1 : 0);
+// Bester je erreichter Rang (alle Splits, aktueller Rang + Peak) als Stufe 1..10
+function bestTier(puuid) {
+  const s = read(puuid);
+  if (!s.since) return 0;
+  const all = [s.rank, s.peak, ...s.splits.flatMap(x => [x.peak, x.final])];
+  return all.reduce((m, r) => Math.max(m, tierRank(r)), 0);
+}
+// Truhe eines abgeschlossenen Splits: Stufe des Peaks (Iron zaehlt mit),
+// nur wenn in dem Split gespielt wurde. Liefert { split, ranks } oder null.
+function splitReward(puuid, splitId, now = Date.now()) {
+  const s = read(puuid);
+  rollover(s, now);
+  const x = s.splits.find(sp => sp.id === splitId);
+  if (!x || !x.games) return null;
+  return { split: x.id, ranks: Math.max(tierRank(x.peak), tierRank(x.final)), peak: x.peak || x.final };
+}
+
 function label(r) {
   if (!r) return 'Unranked';
   const name = r.tier.charAt(0) + r.tier.slice(1).toLowerCase();
   return isApex(r) ? name : `${name} ${DIVS[r.div]}`;
 }
 
-function view(puuid) {
+function view(puuid, now = Date.now()) {
   const s = puuid ? read(puuid) : empty();
+  rollover(s, now); // nur fuer die Anzeige - gespeichert wird beim naechsten Spiel
   const r = s.rank || START_RANK;
+  const sp = splitOf(now);
   return {
     since: s.since,
     games: s.games,
@@ -171,8 +304,17 @@ function view(puuid) {
     table: LP_TABLE[r.tier], // LP-Tabelle des aktuellen Tiers (fuer den "?"-Hinweis)
     // LP je Spiel fuer die Liste "Recent Arena Games" (v6.19.1)
     deltas: Object.fromEntries(s.history.map(h => [h.matchId, h.delta])),
-    recent: s.history.slice(-10).reverse().map(h => ({ at: h.at, placement: h.placement, delta: h.delta, change: h.change || null, after: h.after || null }))
+    // v6.31.0: Aufschluesselung der Boni je Spiel + aktueller Stand
+    bonuses: Object.fromEntries(s.history.filter(h => h.base != null && (h.form || h.streakBonus || h.boost)).map(h => [h.matchId, { base: h.base, form: h.form, streak: h.streak, streakBonus: h.streakBonus, boost: h.boost || 0 }])),
+    // v6.32.0: Split-Infos
+    split: { year: sp.year, n: sp.n, endsAt: splitEnd(now), games: s.splitGames || 0 },
+    boost: Math.round(splitBoost(r, s.boostTarget) * 100),
+    boostUntil: s.boostTarget && splitBoost(r, s.boostTarget) > 0 ? label(s.boostTarget >= APEX_START ? { tier: 'MASTER' } : { tier: TIERS[Math.floor(s.boostTarget / 400)], div: 4 }).split(' ')[0] : null,
+    pastSplits: s.splits.slice().reverse().map(x => ({ id: x.id, final: { ...x.final, label: label(x.final) }, peak: x.peak ? { ...x.peak, label: label(x.peak) } : null, games: x.games })),
+    streak: currentStreak(s.history),
+    form: Math.round(formFactor(r.tier, s.history.map(h => slotFor(h.placement, h.teams) + 1)) * 100),
+    recent: s.history.slice(-10).reverse().map(h => ({ at: h.at, placement: h.placement, delta: h.delta, change: h.change || null, after: h.after || null, split: h.split || splitIdAt(h.at) }))
   };
 }
 
-module.exports = { LP_TABLE, START_RANK, apply, slotFor, value, label, ensureStarted, processGames, addGame, view, read };
+module.exports = { bestTier, splitReward, tierRank, LP_TABLE, START_RANK, apply, bonusDelta, splitIdAt, splitEnd, splitBoost, rollover, formFactor, currentStreak, slotFor, value, label, ensureStarted, processGames, addGame, view, read };

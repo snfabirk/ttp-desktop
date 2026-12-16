@@ -695,12 +695,85 @@
     <path d="${ROPE}" stroke="url(#clRope)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     <path d="${ROPE}" stroke="#fff4d0" stroke-width="2.6" fill="none" stroke-dasharray="1.2 3" opacity=".55"/>
     ${[[48, 290], [184, 274], [196, 124], [56, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#c8d0e0" stroke="#3a4050" stroke-width=".8"/>`).join('')}`;
+
+  // ===================== 4) The Ladder (v6.33.0, Arena-Rang) =====================
+  // EIN Bild: schwebende Kristall-Plattformen steigen im Zickzack von unten links
+  // (Gold) ueber unten rechts (Platin) und oben links (Diamant) nach oben rechts
+  // (Master). Leuchtende Stufen verbinden sie ueber die Fugen hinweg; hinter allem
+  // ein riesiges Wappen mit Fluegeln. Jeder Pony-Kopf bleibt auf EINER Karte.
+  const LAD = {
+    gold: { c1: '#fff0b0', c2: '#e8b440', c3: '#7a520e' },
+    plat: { c1: '#e0fff6', c2: '#5fd0b8', c3: '#1a5a54' },
+    dia: { c1: '#e8f2ff', c2: '#7aa8ff', c3: '#23306e' },
+    mas: { c1: '#f6e6ff', c2: '#b47aff', c3: '#3e1a6e' }
+  };
+  // Ponys mittig auf ihrer Karte (Nutzer): Kartenmitten x 60/180, y 84/252
+  const LAD_PLAT = [['gold', 60, 272, 72], ['plat', 180, 258, 66], ['dia', 60, 106, 62], ['mas', 180, 92, 66]];
+  function ladderScene() {
+    seed = 91;
+    let aur = '';
+    [[60, '#5fd0b8', .32], [86, '#b47aff', .28], [112, '#7aa8ff', .22]].forEach(([y, c, o], i) => {
+      aur += `<path d="M-20 ${y} C40 ${y - 30} 90 ${y + 24} 140 ${y - 6} C180 ${y - 26} 210 ${y + 10} 260 ${y - 14}" stroke="${c}" stroke-width="${22 - i * 5}" fill="none" opacity="${o}" stroke-linecap="round" filter="url(#ldBlur)"/>`;
+    });
+    // grosses Wappen mit Fluegeln hinter allem (ueber alle 4 Karten)
+    const wing = s => `<g transform="translate(120 160) scale(${s} 1)">${[0, 1, 2, 3, 4].map(i => `<path d="M14 ${-30 + i * 6} C${50 + i * 8} ${-70 + i * 14} ${88 + i * 4} ${-56 + i * 18} ${104 - i * 6} ${-30 + i * 20} C${70 - i * 4} ${-30 + i * 14} ${40} ${-14 + i * 6} 14 ${-6 + i * 6} Z" fill="#c8b8ff" opacity="${(.09 + i * .02).toFixed(2)}"/>`).join('')}</g>`;
+    const crest = `${wing(1)}${wing(-1)}
+      <path d="M120 78 L168 98 C168 150 152 196 120 226 C88 196 72 150 72 98 Z" fill="#a898e8" opacity=".1" stroke="#e8e0ff" stroke-width="1.4" stroke-opacity=".22"/>
+      <path d="M120 96 L152 110 C152 148 142 180 120 202 C98 180 88 148 88 110 Z" fill="none" stroke="#e8e0ff" stroke-width="1" opacity=".18"/>`;
+    const isle = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" opacity=".55"><path d="M-20 0 H20 L10 9 L2 20 L-6 12 L-14 7 Z" fill="#2a2058"/><path d="M-20 0 H20" stroke="#6a5aa8" stroke-width="1.2"/></g>`;
+    return `<defs>${lg('ldSky', [[0, '#070618'], [.35, '#1a1448'], [.7, '#3a2470'], [1, '#6a3a7a']])}<filter id="ldBlur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>${rg('ldStar', [[0, '#fff6e0', .9], [1, '#fff6e0', 0]])}</defs>
+      <rect width="240" height="336" fill="url(#ldSky)"/>${aur}${stars(80, 0, 260, 0, 240, 1)}${crest}
+      ${isle(20, 210, 1)}${isle(222, 150, .8)}${isle(130, 312, .7)}${isle(214, 300, 1.1)}
+      <path d="M-10 322 C40 312 90 324 130 316 C170 308 210 320 250 312 V336 H-10 Z" fill="#c8b8e8" opacity=".18"/>`;
+  }
+  function ladderMid() {
+    const plat = ([k, cx, y, w]) => {
+      const t = LAD[k], h = w * .55;
+      let shards = '';
+      for (let i = 0; i < 5; i++) { const x0 = cx - w / 2 + 4 + i * (w - 8) / 5, x1 = x0 + (w - 8) / 5, d = h * (.45 + ((i * 37) % 5) / 9); shards += `<path d="M${f1(x0)} ${y + 4} L${f1((x0 + x1) / 2)} ${f1(y + 4 + d)} L${f1(x1)} ${y + 4} Z" fill="url(#ld${k}S)" stroke="${t.c3}" stroke-width=".6"/>`; }
+      return `<path d="M${cx - w / 2} ${y} L${cx} ${y + h} L${cx + w / 2} ${y} Z" fill="url(#ld${k}S)" stroke="${t.c3}" stroke-width="1"/>${shards}
+        <ellipse cx="${cx}" cy="${y + 4}" rx="${w / 2}" ry="7" fill="${t.c3}"/>
+        <ellipse cx="${cx}" cy="${y}" rx="${w / 2}" ry="7" fill="url(#ld${k}T)" stroke="${t.c3}" stroke-width="1"/>
+        <ellipse cx="${cx}" cy="${y}" rx="${w / 2 - 6}" ry="4.2" fill="none" stroke="${t.c1}" stroke-width=".9" opacity=".8"/>`;
+    };
+    // Stufen entlang der Verbindungen (Farbe wechselt zum naechsten Tier)
+    const step = (x, y, k, s = 1) => { const t = LAD[k]; return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})"><path d="M-8 0 L8 0 L6 4 L-6 4 Z" fill="${t.c3}"/><path d="M-8 0 L-6 -2.4 L6 -2.4 L8 0 Z" fill="${t.c2}" stroke="${t.c1}" stroke-width=".5"/></g>`; };
+    const run = (x0, y0, x1, y1, n, k0, k1) => { let o = ''; for (let i = 1; i < n; i++) { const u = i / n; o += step(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 10, u < .5 ? k0 : k1, .9 + u * .1); } return o; };
+    let defs = '';
+    Object.entries(LAD).forEach(([k, t]) => { defs += lg(`ld${k}T`, [[0, t.c1], [.6, t.c2], [1, t.c3]], 1, 1) + lg(`ld${k}S`, [[0, t.c2], [1, t.c3]]); });
+    return `<defs>${defs}</defs>
+      ${run(98, 268, 146, 254, 5, 'gold', 'plat')}${run(150, 248, 90, 116, 8, 'plat', 'dia')}${run(94, 102, 146, 90, 5, 'dia', 'mas')}
+      ${LAD_PLAT.map(plat).join('')}
+      <path d="M180 92 L168 -4 H192 Z" fill="#f6e6ff" opacity=".12"/><path d="M180 92 L174 -4 H186 Z" fill="#fff" opacity=".12"/>`;
+  }
+  // Tier-Zubehoer (Kopf-Koordinaten 0..100)
+  const ladHelm = (a, b, c) => `<path d="M40 18 C46 4 70 2 82 14 L84 24 C70 16 52 16 42 26 Z" fill="${a}" stroke="${c}" stroke-width="1.4"/><path d="M60 6 C62 -4 70 -8 76 -6 C72 -2 70 4 70 10" fill="${b}" stroke="${c}" stroke-width="1"/>`;
+  const ladTiara = '<path d="M44 16 L50 0 L56 12 L64 -6 L72 12 L78 0 L84 16 Z" fill="#cfe2ff" stroke="#23306e" stroke-width="1.4"/><path d="M64 -6 L68 4 L64 12 L60 4 Z" fill="#ffffff" opacity=".8"/><path d="M50 0 L52 8 M78 0 L76 8" stroke="#fff" stroke-width="1" opacity=".7"/>';
+  const ladCape = '<path d="M60 70 C76 74 98 70 112 58 C114 78 108 96 96 106 C84 98 70 92 58 90 Z" fill="#6a2ab0" stroke="#2a0a4a" stroke-width="1.2"/><path d="M70 80 C84 82 98 76 108 66" stroke="#d8b0ff" stroke-width="1" fill="none" opacity=".6"/>';
+  function ladderPop() {
+    const ring = (cx, y, w, c) => `<ellipse class="ns" cx="${cx}" cy="${y}" rx="${w / 2 + 6}" ry="10" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 3" opacity=".8"/>`;
+    return `<defs>${coinDefs}${rg('ldG', [[0, '#fff2c0', .7], [1, '#fff2c0', 0]])}${rg('ldT', [[0, '#c0fff0', .6], [1, '#c0fff0', 0]])}${rg('ldB', [[0, '#cfe0ff', .7], [1, '#cfe0ff', 0]])}${rg('ldM', [[0, '#ecd0ff', .75], [1, '#ecd0ff', 0]])}</defs>
+      ${glow(60, 250, 34, 'ldG')}${ring(60, 272, 72, '#ffe08a')}
+      ${bust(38, 232, .44, { flip: true, body: '#f6d888', shade: '#a8740e', mane: '#c88a1a', rim: 'rgba(255,245,200,.9)', eye: 'happy', id: 'ldP0', extra: ladHelm('url(#cG)', '#e84a4a', '#6a4208') })}
+      ${coin(94, 258, 4.4)}${coin(102, 264, 3.4)}${coin(24, 262, 3.6)}
+      ${glow(180, 236, 30, 'ldT')}${ring(180, 258, 66, '#9af0dc')}
+      ${bust(158, 218, .44, { body: '#c8f4ea', shade: '#2a8a78', mane: '#1a5a54', rim: 'rgba(220,255,245,.9)', eye: 'open', id: 'ldP1', extra: ladHelm('#e8f8f4', '#5fd0b8', '#1a5a54') })}
+      ${gem(214, 236, .9, '#5fd0b8', '#1a7a6a')}${gem(146, 228, .7, '#9af0dc', '#2a8a78')}
+      ${glow(60, 84, 30, 'ldB')}${ring(60, 106, 62, '#b8d0ff')}
+      ${bust(38, 66, .44, { flip: true, body: '#dfe8ff', shade: '#5a70b8', mane: '#2a3a8a', rim: 'rgba(230,240,255,.95)', eye: 'carved', id: 'ldP2', extra: ladTiara })}
+      ${gem(22, 76, 1, '#9ac0ff', '#3a5ab8')}${gem(98, 72, .8, '#cfe0ff', '#5a70b8')}
+      ${glow(180, 68, 36, 'ldM')}${ring(180, 92, 66, '#dcb8ff')}
+      ${bust(158, 52, .44, { body: '#e6d4ff', shade: '#6a3ab0', mane: '#3e1a6e', rim: 'rgba(245,230,255,.95)', eye: 'carved', id: 'ldP3', extra: crownX, under: ladCape })}
+      ${spark(146, 40, .8, '#fff8e0', 'a-twinkle')}${spark(222, 56, .7, '#f0e0ff', 'a-twinkle d1')}${spark(18, 50, .6, '#e0ecff', 'a-twinkle d2')}${spark(108, 226, .6, '#e0fff6', 'a-twinkle d3')}${spark(16, 228, .6, '#fff8e0', 'a-twinkle d1')}`;
+  }
+
   const MOTIFS = [
     { id: 'pantheon', title: 'Hall of Gods', scene: hallScene(), mid: hallMid(), pops: Array(4).fill(hallPop), names: ['Riot God', 'Elder God', 'Ultimate God', 'Hall of Gods'], cells: [0, 1, 4, 5] },
     { id: 'hoard', title: "Dragon's Hoard", scene: hoardScene(), mid: hoardMid(), pops: Array(4).fill(hoardPop), names: ['500 LP', '1,000 LP', '2,000 LP', '5,000 LP'], cells: [2, 3, 6, 7] },
-    { id: 'climb', title: 'The Climb', scene: climbScene(), mid: climbMid(), pops: climbPops.map(fn => () => climbRope() + fn()), names: ['Majestic', 'Hard', 'Easy', 'Normal'], cells: [8, 9, 12, 13] }
+    { id: 'climb', title: 'The Climb', scene: climbScene(), mid: climbMid(), pops: climbPops.map(fn => () => climbRope() + fn()), names: ['Majestic', 'Hard', 'Easy', 'Normal'], cells: [8, 9, 12, 13] },
+    { id: 'ladder', title: 'The Ladder', scene: ladderScene(), mid: ladderMid(), pops: Array(4).fill(ladderPop), names: ['Diamond', 'Master', 'Gold', 'Platinum'], cells: [10, 11, 14, 15] }
   ];
-  const NUMS = { pantheon: [1, 2, 3, 4], hoard: [5, 6, 7, 8], climb: [12, 11, 9, 10] };
+  const NUMS = { pantheon: [1, 2, 3, 4], hoard: [5, 6, 7, 8], climb: [12, 11, 9, 10], ladder: [15, 16, 13, 14] };
 
   // ===================== Karte =====================
   const POP_SLABS = 12, MID_SLABS = 6;
@@ -746,8 +819,8 @@
   }
 
   // ===================== Zustand (Demo) =====================
-  const DEMO = { pantheon: [0, 2], hoard: [0, 1], climb: [0, 1, 2, 3] };
-  const PACKS_DEMO = [{ m: 'hoard', s: 2 }];
+  const DEMO = { pantheon: [0, 2], hoard: [0, 1], climb: [0, 1, 2, 3], ladder: [2] };
+  const PACKS_DEMO = [{ m: 'ladder', s: 3 }, { m: 'hoard', s: 2 }];
   let owned, packs;
   const motif = id => MOTIFS.find(m => m.id === id);
   const grid = document.getElementById('grid');
@@ -760,10 +833,12 @@
       html += owned[m.id].includes(slot) ? `<div class="cell" data-i="${i}">${card(m, slot, { flat: true })}</div>` : `<div class="cell empty" data-i="${i}"></div>`;
     }
     grid.innerHTML = html;
-    const a = grid.querySelector('[data-i="10"]'), b = grid.querySelector('[data-i="15"]');
+    const a = grid.querySelector('[data-i="10"].future'), b = grid.querySelector('[data-i="15"].future');
+    if (a && b) {
     const n = document.createElement('div'); n.className = 'future-note'; n.textContent = 'MORE PROMOS LATER';
     Object.assign(n.style, { left: `${a.offsetLeft}px`, top: `${(a.offsetTop + b.offsetTop + b.offsetHeight) / 2 - 6}px`, width: `${b.offsetLeft + b.offsetWidth - a.offsetLeft}px` });
     grid.appendChild(n);
+    }
     const pw = document.getElementById('packWrap');
     pw.classList.toggle('empty', !packs.length);
     document.getElementById('packCount').textContent = packs.length;
@@ -890,7 +965,7 @@
     if (reopen) openGroup(m);
   });
   markVars();
-  Object.assign(motif('climb'), VARIANTS.climb.C()); render();
+  Object.assign(motif('climb'), VARIANTS.climb.C());
 
   // Vorschau startet mit allem freigeschaltet (Nutzer) - 'Reset demo' zeigt Luecken + Pack
   unlockAll();

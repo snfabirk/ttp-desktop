@@ -27,6 +27,35 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.33.0',
+      date: '2026-12-16',
+      notable: [
+        "Split History: click the current split next to your Arena rank to see how you finished every split (with its peak and games).",
+        "Split chest: when a split ends you get 3 boosters of every released set for each rank you reached (Gold = 12 of each). A number on the split card shows chests waiting to be opened.",
+        "New promos in the promo binder: The Ladder - Gold, Platinum, Diamond and Master. You earn them by reaching that Arena rank in any split, so you can never miss them.",
+        "New profile widget: Arena Splits."
+      ]
+    },
+    {
+      version: '6.32.1',
+      date: '2026-12-16',
+      bugfixes: 1
+    },
+    {
+      version: '6.32.0',
+      date: '2026-12-16',
+      notable: [
+        "Arena splits: like in League, the Arena rank now has three splits per year (January-April, May-August, September-December). Every split starts again in Iron IV - but at first you gain double LP, shrinking step by step until you're back in the tier you ended the last split in. The rank card shows the current split and how many days are left, and a short note greets you when a new split begins."
+      ]
+    },
+    {
+      version: '6.31.0',
+      date: '2026-12-16',
+      notable: [
+        "Arena rank climbs faster: LP gains in a row now give a streak bonus (+4, +8, then +12 LP), and when your recent places are better than your rank asks for, you gain up to 50 % more LP and lose up to 30 % less. Your current streak and form are shown on the rank card, and a 🔥 marks bonus games in Recent Arena Games. Ranks you already earned stay as they are - the bonuses apply to new games."
+      ]
+    },
+    {
       version: '6.30.2',
       date: '2026-12-14',
       bugfixes: 1
