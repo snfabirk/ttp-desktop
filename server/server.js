@@ -1632,7 +1632,9 @@ function processArenaRank(puuid) {
       games.push({
         matchId: id, at: m.info.gameCreation,
         placement: me ? (me.placement || me.subteamPlacement || 0) : 0,
-        teams, remake: !me || (m.info.gameDuration || 0) < arena.MIN_GAME_SECONDS
+        teams, remake: !me || (m.info.gameDuration || 0) < arena.MIN_GAME_SECONDS,
+        // AFK-Schutz: Riot markiert einen AFK im eigenen Team (Duo oder Trio)
+        afk: !!(me && ((me.challenges && me.challenges.hadAfkTeammate) || parts.some(p => p !== me && p.playerSubteamId && p.playerSubteamId === me.playerSubteamId && p.wasAfk)))
       });
     }
     return arenaRank.processGames(puuid, games);

@@ -94,10 +94,13 @@ function splitBoost(rank, target) {
 const tierStartValue = r => (isApex(r) ? APEX_START : TIERS.indexOf(r.tier) * 400);
 
 // Laufende Serie (Spiele mit Plus-LP am Stueck) aus der Historie
+// AFK-Schutz (Nutzer 2026-12-16): Verlust-Spiel mit von Riot erkanntem AFK im eigenen Team
+const isShielded = h => !!(h && h.afk && (h.base != null ? h.base : h.delta) <= 0);
 function currentStreak(history) {
   let n = 0;
   for (let i = history.length - 1; i >= 0; i--) {
     const h = history[i];
+    if (isShielded(h)) continue;            // unterbricht die Serie nicht
     if ((h.base != null ? h.base : h.delta) > 0) n++; else break;
   }
   return n;
@@ -111,9 +114,11 @@ function formFactor(tier, placements) {
   return edge > 0 ? Math.min(0.5, edge * 0.6) : 0;
 }
 // LP inkl. Boni. history = bisherige Spiele (vor diesem)
-function bonusDelta(rank, placement, teams, history, boostTarget) {
+function bonusDelta(rank, placement, teams, history, boostTarget, afk) {
   const base = lpFor(rank, placement, teams);
-  const slots = history.map(h => slotFor(h.placement, h.teams) + 1).concat(slotFor(placement, teams) + 1);
+  // AFK-Verlust: 0 LP, zaehlt weder fuer Serie noch Form
+  if (afk && base <= 0) return { base, delta: 0, form: 0, streak: currentStreak(history), streakBonus: 0, boost: 0, shielded: true };
+  const slots = history.filter(h => !isShielded(h)).map(h => slotFor(h.placement, h.teams) + 1).concat(slotFor(placement, teams) + 1);
   const f = formFactor(rank.tier, slots);
   const formed = base > 0 ? Math.round(base * (1 + f)) : base < 0 ? Math.round(base * (1 - f * 0.6)) : 0;
   const streak = base > 0 ? currentStreak(history) + 1 : 0;
@@ -232,17 +237,17 @@ function ensureStarted(puuid, now = Date.now()) {
 }
 
 // Ein gewertetes Spiel auf den Stand anwenden (veraendert s)
-function addGame(s, { matchId, at, placement, teams }) {
+function addGame(s, { matchId, at, placement, teams, afk }) {
   if (!s.split && s.since) s.split = splitIdAt(s.since);
   if (s.split && splitIdAt(at) < s.split) return; // Nachzuegler aus einem alten Split
   rollover(s, at);
   s.games += 1;
   s.splitGames = (s.splitGames || 0) + 1;
   if (!s.rank) s.rank = { ...START_RANK };
-  const b = bonusDelta(s.rank, placement, teams, s.history, s.boostTarget);
+  const b = bonusDelta(s.rank, placement, teams, s.history, s.boostTarget, afk);
   const res = apply(s.rank, placement, teams, b.delta);
   s.rank = res.rank;
-  s.history.push({ matchId, at, placement, teams, delta: res.delta, base: b.base, form: b.form, streak: b.streak, streakBonus: b.streakBonus, boost: b.boost, split: s.split, change: res.change, after: { ...s.rank } });
+  s.history.push({ matchId, at, placement, teams, delta: res.delta, base: b.base, form: b.form, streak: b.streak, streakBonus: b.streakBonus, boost: b.boost, ...(afk ? { afk: true } : {}), split: s.split, change: res.change, after: { ...s.rank } });
   if (value(s.rank) > value(s.peak)) s.peak = { ...s.rank, at };
   s.history = s.history.slice(-30);
 }
@@ -305,7 +310,7 @@ function view(puuid, now = Date.now()) {
     // LP je Spiel fuer die Liste "Recent Arena Games" (v6.19.1)
     deltas: Object.fromEntries(s.history.map(h => [h.matchId, h.delta])),
     // v6.31.0: Aufschluesselung der Boni je Spiel + aktueller Stand
-    bonuses: Object.fromEntries(s.history.filter(h => h.base != null && (h.form || h.streakBonus || h.boost)).map(h => [h.matchId, { base: h.base, form: h.form, streak: h.streak, streakBonus: h.streakBonus, boost: h.boost || 0 }])),
+    bonuses: Object.fromEntries(s.history.filter(h => h.base != null && (h.form || h.streakBonus || h.boost || h.afk)).map(h => [h.matchId, { base: h.base, form: h.form, streak: h.streak, streakBonus: h.streakBonus, boost: h.boost || 0, afk: !!h.afk, shielded: isShielded(h) }])),
     // v6.32.0: Split-Infos
     split: { year: sp.year, n: sp.n, endsAt: splitEnd(now), games: s.splitGames || 0 },
     boost: Math.round(splitBoost(r, s.boostTarget) * 100),

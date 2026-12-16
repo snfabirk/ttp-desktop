@@ -27,6 +27,13 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.34.0',
+      date: '2026-12-16',
+      notable: [
+        "AFK protection in Arena: if Riot detects an AFK player in your team, a loss costs no Arena LP and keeps your streak and form. Marked with a shield in Recent Arena Games."
+      ]
+    },
+    {
       version: '6.33.0',
       date: '2026-12-16',
       notable: [

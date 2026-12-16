@@ -1,5 +1,8 @@
 # Internal Changelog
 
+## 6.34.0 - 2026-12-16
+- Arena AFK protection (user): a game counts as AFK when Riot sets `challenges.hadAfkTeammate` on me or `wasAfk` on anyone in my subteam (duo or trio, queue 1740/1750). AFK game with a loss (base <= 0): 0 LP, skipped by the streak (doesn't break it) and by the form window. AFK wins count normally. History entries carry `afk: true`; "Recent Arena Games" shows "🛡 ±0 LP" with a tooltip; rank hint explains it. Only new games - already processed games are never recalculated.
+
 ## 6.33.0 — 2026-12-16
 
 - Arena split rewards (user): chest per finished split = 3 boosters x rank step of the peak (Iron 1 ... Challenger 10) of EVERY released set incl. special (progression.claimSplitReward, state.arenaSplitRewards[splitId], once per split per account; POST /api/arena/split-reward validates via arenaRank.splitReward on the stored archive). Fits the Supabase booster budget (60/day, 3 days).
