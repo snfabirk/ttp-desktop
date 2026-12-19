@@ -93,7 +93,12 @@ const PACK = { common: 4, uncommon: 2 };      // + 1 Rare-Slot
 const ANIM_CHANCE = 0.10;                      // Rare-Slot: 83 % Holo, 10 % Animated, 7 % Full Art
 const FA_CHANCE = 0.07;                        // (v6.6.0, Nutzer; ohne FAs im Set: 90/10)
 const GOD_CHANCE = 0.005;                      // (v6.12.0, Nutzer) Godpack: alle 7 Karten sind Full Arts
-const DUPE_REFUND = { common: 3, uncommon: 8, holo: 50, anim: 300, fullart: 400 };
+// Dupe prices per set type. A pack of only dupes must always pay back clearly less than
+// the cheapest regular way to buy it (5-pack): regular ~72 of 120, special ~140 of 240.
+// (v6.34.2, user: with 3/8/50/300/400 regular boosters paid back 140 of 120 = endless coins)
+const DUPE_REFUND = { common: 2, uncommon: 4, holo: 25, anim: 150, fullart: 200 };
+const DUPE_REFUND_SPECIAL = { common: 3, uncommon: 8, holo: 50, anim: 300, fullart: 400 };
+const dupeRefund = set => (set && set.special ? DUPE_REFUND_SPECIAL : DUPE_REFUND);
 
 const getSet = id => SETS.find(s => s.id === id) || null;
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -141,4 +146,4 @@ function releaseWindowOpen(set, now = new Date()) {
   return start != null && t >= start && t < start + RELEASE_DAYS * 86400000;
 }
 
-module.exports = { SETS, refreshSets, teaserSet, upcomingSet, getSet, rollPack, setStatus, DUPE_REFUND, ANIM_CHANCE, FA_CHANCE, GOD_CHANCE, PACK, migrateBaseN, weekendWindow, availableNow, RELEASE_GIFT, releaseWindowOpen };
+module.exports = { SETS, refreshSets, teaserSet, upcomingSet, getSet, rollPack, setStatus, dupeRefund, ANIM_CHANCE, FA_CHANCE, GOD_CHANCE, PACK, migrateBaseN, weekendWindow, availableNow, RELEASE_GIFT, releaseWindowOpen };

@@ -661,6 +661,7 @@ function boosterSetsView(state) {
     special: !!st.special, available: STICKERS.availableNow(st),
     ...(st.special ? { opensAt: win.opensAt, closesAt: win.closesAt } : {}),
     owned: state.boosters[st.id] || 0,
+    dupeRefund: STICKERS.dupeRefund(st),
     total: st.stickers.length,
     collected: Object.keys(state.stickers[st.id] || {}).length
   }));
@@ -734,17 +735,17 @@ function sellDupes({ set, rarity, keep } = {}) {
   const state = readState();
   const sets = STICKERS.SETS.filter(st => !set || set === 'all' || st.id === set);
   let sold = 0, coins = 0;
-  const sellFrom = (col, list, r) => list.forEach(n => {
+  const sellFrom = (st, col, list, r) => list.forEach(n => {
     const extra = Math.max(0, (col[n] || 0) - 1 - keep);
     if (!extra) return;
     col[n] -= extra;
     sold += extra;
-    coins += extra * STICKERS.DUPE_REFUND[r];
+    coins += extra * STICKERS.dupeRefund(st)[r];
   });
   sets.forEach(st => {
     const col = state.stickers[st.id] || {};
-    st.stickers.forEach(s => { if (!rarity || rarity === 'all' || s.r === rarity) sellFrom(col, [s.n], s.r); });
-    if (!rarity || rarity === 'all' || rarity === 'fullart') sellFrom(state.fullArts[st.id] || {}, Object.keys(state.fullArts[st.id] || {}).map(Number), 'fullart');
+    st.stickers.forEach(s => { if (!rarity || rarity === 'all' || s.r === rarity) sellFrom(st, col, [s.n], s.r); });
+    if (!rarity || rarity === 'all' || rarity === 'fullart') sellFrom(st, state.fullArts[st.id] || {}, Object.keys(state.fullArts[st.id] || {}).map(Number), 'fullart');
   });
   if (!sold) return { ok: false, error: 'Nothing to sell.' };
   state.coins += coins;
@@ -884,7 +885,7 @@ function getAlbum() {
     setStatus: setStatusAll(state),
     tradeFee: TRADE_FEE,
     profileStickers: (state.profileLayout || []).filter(w => w && w.type === 'sticker' && w.config).map(w => profileKey(w.config)),
-    rates: { pack: STICKERS.PACK, animChance: STICKERS.ANIM_CHANCE, dupeRefund: STICKERS.DUPE_REFUND }
+    rates: { pack: STICKERS.PACK, animChance: STICKERS.ANIM_CHANCE }
   };
 }
 
@@ -1838,7 +1839,7 @@ function getShopState() {
     voucher: voucherView(state),
     boosters: boosterSetsView(state),
     upcomingSet: teaserView(state),
-    boosterRates: { pack: STICKERS.PACK, animChance: STICKERS.ANIM_CHANCE, faChance: STICKERS.FA_CHANCE, godChance: STICKERS.GOD_CHANCE, dupeRefund: STICKERS.DUPE_REFUND },
+    boosterRates: { pack: STICKERS.PACK, animChance: STICKERS.ANIM_CHANCE, faChance: STICKERS.FA_CHANCE, godChance: STICKERS.GOD_CHANCE },
     boosterBundle: BUNDLE_SIZE,
     boosterVouchers: state.boosterVouchers || 0,
     specialVouchers: state.specialVouchers || 0,

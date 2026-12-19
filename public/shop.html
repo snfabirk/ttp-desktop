@@ -780,7 +780,7 @@
     function renderBoosters() {
       const list = shop.boosters || [];
       const vouchers = shop.boosterVouchers || 0, specialV = shop.specialVouchers || 0;
-      const rt = shop.boosterRates || { animChance: .1, dupeRefund: { common: 3, uncommon: 8, holo: 50, anim: 300 } };
+      const rt = shop.boosterRates || { animChance: .1 };
       const one = b => {
         const btn = (q) => {
           const bundle = shop.boosterBundle || 5, full = b.price * q, cost = dealPrice(b.price * (q - Math.floor(q / bundle))), key = `${b.id}:${q}`, conf = boosterConfirm === key, short = shop.coins < cost;
@@ -806,7 +806,7 @@
             <span class="bown">You own <b>${b.owned}</b> unopened · album ${b.collected} / ${b.total}</span>
             ${b.special ? `<span class="bwhen${b.available ? ' open' : ''}">${whenHtml(b)}</span>` : ''}
             <span class="bbuy">${canBuy ? btn(1) + btn(5) + confirmHtml() : b.released ? '<em>Sat &amp; Sun only</em>' : '<em>coming later</em>'}</span>
-            <span class="rates" tabindex="0">Pull rates ?<span class="rates-pop">${b.total} stickers in this set. 7 stickers per booster: 4 common, 2 uncommon and 1 rare slot (Holo Rare ${Math.round((1 - rt.animChance - (rt.faChance || 0)) * 100)}% · Animated Rare ${Math.round(rt.animChance * 100)}%${rt.faChance ? ` · Full Art ${Math.round(rt.faChance * 100)}%` : ''}).${rt.godChance ? `<br>Godpack ${+(rt.godChance * 100).toFixed(2)}% per booster: all 7 stickers are Full Arts.` : ''}<br>Duplicates go to your Dupes in the Album - sell them for ${rt.dupeRefund.common} / ${rt.dupeRefund.uncommon} / ${rt.dupeRefund.holo} / ${rt.dupeRefund.anim}${rt.dupeRefund.fullart ? ` / ${rt.dupeRefund.fullart}` : ''}.${b.special ? '<br>Special boosters can only be bought on Saturdays and Sundays - you can open them any time.' : ''}</span></span>
+            <span class="rates" tabindex="0">Pull rates ?<span class="rates-pop">${b.total} stickers in this set. 7 stickers per booster: 4 common, 2 uncommon and 1 rare slot (Holo Rare ${Math.round((1 - rt.animChance - (rt.faChance || 0)) * 100)}% · Animated Rare ${Math.round(rt.animChance * 100)}%${rt.faChance ? ` · Full Art ${Math.round(rt.faChance * 100)}%` : ''}).${rt.godChance ? `<br>Godpack ${+(rt.godChance * 100).toFixed(2)}% per booster: all 7 stickers are Full Arts.` : ''}<br>Duplicates go to your Dupes in the Album - sell them for ${['common', 'uncommon', 'holo', 'anim', 'fullart'].map(r => b.dupeRefund[r]).join(' / ')}.${b.special ? '<br>Special boosters can only be bought on Saturdays and Sundays - you can open them any time.' : ''}</span></span>
           </span>
         </div>`;
       };

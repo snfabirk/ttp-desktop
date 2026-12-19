@@ -707,7 +707,7 @@
             <div><span class="dot" style="background:var(--c-holo)"></span><b>1×</b> <span style="color:var(--c-holo)">Holo Rare</span> 83% · <span style="color:var(--c-anim)">Animated Rare</span> 10% · <span style="color:var(--c-fa)">Full Art</span> 7%</div>
             <div><span class="dot" style="background:var(--c-fa)"></span><b>7×</b> <span style="color:var(--c-fa)">Full Art</span> in a Godpack (0.5% of boosters)</div>
             <div style="margin-top:6px" id="ratesSet"></div>
-            <div style="margin-top:4px">Duplicates go to your Dupes - sell them for 3 / 8 / 50 / 300 / 400 coins or keep them</div></span>
+            <div style="margin-top:4px">Duplicates go to your Dupes - sell them for <span id="ratesRefund"></span> coins or keep them</div></span>
           </span>
         </section>
         </div>
@@ -1718,6 +1718,7 @@ function rangesHtml() {
 }
 function renderRates() {
   const all = setCards(), cnt = r => all.filter(x => x.r === r).length;
+  document.getElementById('ratesRefund').textContent = ['common', 'uncommon', 'holo', 'anim', 'fullart'].map(r => cur().dupeRefund[r]).join(' / ');
   document.getElementById('ratesSet').textContent = `${cur().name}: ${all.length} stickers - ${cnt('common')} common, ${cnt('uncommon')} uncommon, ${cnt('holo')} holo rare, ${cnt('anim')} animated rare`;
 }
 function renderTabs() {
@@ -1849,7 +1850,6 @@ window.STICKERS.enableTilt(document.getElementById('binder'));
 let view = 'album', dupeSet = 'all', sellConfirm = null, dupeMsg = '';
 let keepN = (() => { try { return Math.max(0, Math.min(9, Number(localStorage.getItem('ttp_dupe_keep')) || 0)); } catch (e) { return 0; } })();
 const RORDER = ['fullart', 'anim', 'holo', 'uncommon', 'common'];
-const REFUND = { common: 3, uncommon: 8, holo: 50, anim: 300, fullart: 400 };
 const dupesOf = (id, n, fa) => Math.max(0, (((DATA && (fa ? DATA.fullArts : DATA.stickers)) || {})[id] || {})[n] - 1 || 0);
 const sellable = (id, s) => Math.max(0, dupesOf(id, s.n, s.fa) - keepN);
 // Eintraege einer Seltenheit: Full Arts sind FA-Versionen bestehender Karten
@@ -1872,7 +1872,7 @@ function renderDupes() {
       const list = dupeList(st.id, r);
       if (!list.length) return;
       const cnt = list.reduce((a, s) => a + dupesOf(st.id, s.n, s.fa), 0);
-      const sell = list.reduce((a, s) => a + sellable(st.id, s), 0), coins = sell * REFUND[r];
+      const sell = list.reduce((a, s) => a + sellable(st.id, s), 0), coins = sell * st.dupeRefund[r];
       allCount += sell; allCoins += coins;
       const key = `${st.id}:${r}`;
       groups += `<div class="dupe-group"><div class="dg-head">

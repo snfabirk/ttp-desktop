@@ -86,8 +86,8 @@ async function internetReachable() {
     return r.ok;
   } catch (e) { return false; }
 }
-async function checkConnection() {
-  lastCheck = Date.now();
+// One request to the online server: null = fine, otherwise the reason it failed
+async function probeServer() {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/username_available`, {
       method: 'POST',
@@ -95,9 +95,39 @@ async function checkConnection() {
       body: JSON.stringify({ name: 'healthcheck' }),
       signal: AbortSignal.timeout(8000)
     });
-    connection = r.ok ? 'ok' : (await internetReachable() ? 'unreachable' : 'offline');
-  } catch (e) {
-    connection = (await internetReachable()) ? 'unreachable' : 'offline';
+    return r.ok ? null : `HTTP ${r.status}`;
+  } catch (e) { return String((e.cause && e.cause.code) || e.name || e.message); }
+}
+// (v6.34.2) Why a check failed, kept on this PC only (ttp-data/connection.log)
+function logConnection(line) {
+  try {
+    const file = path.join(DATA_DIR, 'connection.log');
+    if (fs.existsSync(file) && fs.statSync(file).size > 100 * 1024) fs.renameSync(file, file + '.old');
+    fs.appendFileSync(file, `${new Date().toISOString()} ${line}\n`);
+  } catch (e) { /* diagnostics only */ }
+}
+// (v6.34.2) A single lost request is not an outage: while connected, the status only
+// changes after three failed checks in a row (a few seconds apart).
+const CONFIRM_TRIES = 2, CONFIRM_WAIT_MS = 3000;
+let checking = null;
+function checkConnection() {
+  if (!checking) checking = runConnectionCheck().finally(() => { checking = null; });
+  return checking;
+}
+async function runConnectionCheck() {
+  lastCheck = Date.now();
+  const before = connection;
+  const reasons = [];
+  let reason = await probeServer();
+  if (reason) reasons.push(reason);
+  for (let i = 0; reason && before === 'ok' && i < CONFIRM_TRIES; i++) {
+    await new Promise(r => setTimeout(r, CONFIRM_WAIT_MS));
+    reason = await probeServer();
+    if (reason) reasons.push(reason);
+  }
+  connection = !reason ? 'ok' : (await internetReachable() ? 'unreachable' : 'offline');
+  if (connection !== before ? before !== 'unknown' || reason : reasons.length && before === 'ok') {
+    logConnection(`${before} -> ${connection}${reasons.length ? ` (${reasons.join(', ')})` : ''}`);
   }
   if (connection === 'ok') {
     flushPending();
@@ -180,6 +210,7 @@ async function pushNow() {
     if (/TTP_IMPLAUSIBLE/.test(String(e && e.message))) {
       rejectedPush = { at: new Date().toISOString(), reason: String(e.message).replace(/^.*TTP_IMPLAUSIBLE:\s*/, '') };
       console.warn('Progress upload rejected by the server:', e.message);
+      logConnection(`upload rejected: ${rejectedPush.reason}`);
     }
     noteNetworkError(e);
   } finally {

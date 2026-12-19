@@ -27,6 +27,14 @@
 (function () {
   const CHANGELOG = [
     {
+      version: '6.34.2',
+      date: '2026-12-19',
+      notable: [
+        'Duplicates from regular sets now sell for 2 / 4 / 25 / 150 / 200 coins (half of before) - opening boosters paid back more than they cost. Special Sets stay the same.'
+      ],
+      bugfixes: 1
+    },
+    {
       version: '6.34.1',
       date: '2026-12-16',
       bugfixes: 1

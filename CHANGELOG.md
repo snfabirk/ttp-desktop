@@ -1,5 +1,10 @@
 # Internal Changelog
 
+## 6.34.2 - 2026-12-19
+- Fix (a friend saw a server drop while on a working Discord call): one failed check was enough to show "Server unreachable"/"Offline" for 15+ s. While connected, cloud.js now needs three failed checks in a row (3 s apart) and concurrent checks share one run. Failure reasons are logged locally in ttp-data/connection.log (100 KB, one .old file).
+- Fix (server only, supabase/015): opening 90 boosters at once (630 stickers) hit the plausibility guard (400 stickers/day) and the upload was refused. Opening owned boosters no longer uses sticker budget; budgets now 200 boosters / 1400 stickers a day (Arena split chests did not fit either). Rejected uploads are also written to connection.log.
+- Economy fix (user + friend): selling dupes of regular sets paid back ~140 coins per all-dupe pack, but a 5-pack costs 120 per booster = endless coins. Dupe prices are now per set type (stickers.dupeRefund(set)): regular 2/4/25/150/200 (~72 = 60 %), special unchanged 3/8/50/300/400 (~140 of 240 = 58 %). Applies to dupes already owned. Album + shop read the values from the set (boosterSetsView.dupeRefund).
+
 ## 6.34.1 - 2026-12-16
 - AFK protection never applies when I was AFK myself (`wasAfk` on me) - Riot could also set hadAfkTeammate on an AFK player's teammates and in theory on me. Recent games tag now reads "🛡 AFK · ±0 LP"; tooltip/hint say it only counts for AFK teammates.
 
